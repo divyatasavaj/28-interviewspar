@@ -1,0 +1,72 @@
+[
+  {
+    "file_id": "eval_01",
+    "filename": "eval_01_sde_clean.docx",
+    "format": "clean_docx",
+    "description": "Clean single-column standard SDE resume with clear sections, action verbs, and outcome metrics.",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_02",
+    "filename": "eval_02_frontend_twocolumn.pdf",
+    "format": "multi_column_pdf",
+    "description": "Two-column PDF layout with skills/education in left column and summary/projects/experience in right column.",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_03",
+    "filename": "eval_03_data_analyst_tables.docx",
+    "format": "table_docx",
+    "description": "DOCX resume with table-based technical skills, projects with verified time savings, and experience.",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_04",
+    "filename": "eval_04_backend_singlecol.pdf",
+    "format": "clean_pdf",
+    "description": "Single-column PDF with distributed systems project metrics, cloud infrastructure, and caching evidence.",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_05",
+    "filename": "eval_05_scanned_raster.pdf",
+    "format": "scanned_pdf",
+    "description": "Image-only/scanned PDF without extractable text layer, requiring OCR.",
+    "expected_status": "ocr_required"
+  },
+  {
+    "file_id": "eval_06",
+    "filename": "eval_06_corrupted_file.pdf",
+    "format": "corrupt_pdf",
+    "description": "Malformed PDF binary missing object dictionary and trailer.",
+    "expected_status": "pdf_read_error"
+  },
+  {
+    "file_id": "eval_07",
+    "filename": "eval_07_empty_doc.docx",
+    "format": "empty_docx",
+    "description": "Empty DOCX file containing no text paragraphs or tables.",
+    "expected_status": "empty_document"
+  },
+  {
+    "file_id": "eval_08",
+    "filename": "eval_08_ml_engineer_mixed.docx",
+    "format": "mixed_docx",
+    "description": "ML resume testing all four evidence strength levels: demonstrated_outcome, demonstrated_use, contextual_mention, and listed.",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_09",
+    "filename": "eval_09_devops_formatting.pdf",
+    "format": "varied_pdf",
+    "description": "DevOps resume with non-standard section titles (Core Competencies, Professional Experience History, Certifications & Credentials).",
+    "expected_status": "success"
+  },
+  {
+    "file_id": "eval_10",
+    "filename": "eval_10_minimal_header_only.docx",
+    "format": "minimal_docx",
+    "description": "Minimal resume with header and career objective only; verifies zero false-positive extractions.",
+    "expected_status": "success"
+  }
+]

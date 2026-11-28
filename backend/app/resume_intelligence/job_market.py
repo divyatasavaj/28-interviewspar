@@ -27,6 +27,7 @@ from .job_market_schemas import (
     NormalizedLocation,
     NormalizedSkillEvidence,
     QuarantinedRecord,
+    SeniorityLevel,
     UnknownSkillReview,
 )
 from .normalization import SkillNormalizer, normalize_term
@@ -197,6 +198,7 @@ def ingest_file(
     *,
     dataset_version: str,
     dry_run: bool = True,
+    allow_seniority: bool = False,
 ) -> IngestionResult:
     rows = load_input_records(path)
     return ingest_records(
@@ -204,6 +206,7 @@ def ingest_file(
         catalog,
         dataset_version=dataset_version,
         dry_run=dry_run,
+        allow_seniority=allow_seniority,
     )
 
 
@@ -213,6 +216,7 @@ def ingest_records(
     *,
     dataset_version: str,
     dry_run: bool = True,
+    allow_seniority: bool = False,
 ) -> IngestionResult:
     """Validate, normalize, deduplicate, and summarize permitted posting rows."""
 
@@ -267,6 +271,7 @@ def ingest_records(
             posting_input.title,
             experience_min_years=posting_input.experience_min_years,
             employment_type=posting_input.employment_type,
+            allow_seniority=allow_seniority,
         )
         if role_error is not None:
             quarantined.append(
@@ -294,6 +299,13 @@ def ingest_records(
             posting_input.source_posting_id,
             fingerprint,
         )
+        seniority = classify_seniority(
+            posting_input.title,
+            experience_min_years=posting_input.experience_min_years,
+            experience_max_years=posting_input.experience_max_years,
+            employment_type=posting_input.employment_type,
+            stated_seniority=posting_input.seniority,
+        )
         normalized = NormalizedJobPosting(
             record_id=record_id,
             content_fingerprint=fingerprint,
@@ -313,6 +325,7 @@ def ingest_records(
             experience_max_years=posting_input.experience_max_years,
             education=posting_input.education or "",
             employment_type=posting_input.employment_type or "",
+            seniority=seniority,
             posted_at=posting_input.posted_at,
             collected_at=posting_input.collected_at,
             source_license_status=source.status,
@@ -430,34 +443,82 @@ def apply_ingestion(database: Any, result: IngestionResult) -> None:
     )
 
 
+def classify_seniority(
+    title: str,
+    *,
+    experience_min_years: float | None = None,
+    experience_max_years: float | None = None,
+    employment_type: str | None = None,
+    stated_seniority: str | None = None,
+) -> SeniorityLevel:
+    """Classify posting into junior_intern, entry_level, experienced, or unspecified."""
+    if stated_seniority:
+        stated = normalize_term(stated_seniority)
+        if any(term in stated for term in ("intern", "trainee", "apprentice", "co-op", "coop")):
+            return "junior_intern"
+        if any(term in stated for term in ("entry", "junior", "associate", "fresher", "grad")):
+            return "entry_level"
+        if any(term in stated for term in ("senior", "sr", "lead", "principal", "staff", "manager", "architect", "exec", "director", "head", "vp")):
+            return "experienced"
+
+    emp_lower = (employment_type or "").casefold()
+    if (
+        _INTERNSHIP_RE.search(title)
+        or _INTERNSHIP_RE.search(emp_lower)
+        or re.search(r"\b(?:trainee|apprentice|co-?op)\b", title, re.IGNORECASE)
+    ):
+        return "junior_intern"
+
+    if _SENIORITY_RE.search(title):
+        return "experienced"
+    if experience_min_years is not None and experience_min_years >= 4.0:
+        return "experienced"
+
+    if (
+        _LEADING_ENTRY_RE.search(title)
+        or _TRAILING_ENTRY_RE.search(title)
+        or re.search(r"\b(?:fresher|associate|entry[- ]level|graduate)\b", title, re.IGNORECASE)
+    ):
+        return "entry_level"
+    if experience_min_years is not None and experience_min_years <= 3.0:
+        return "entry_level"
+    if experience_max_years is not None and experience_max_years <= 3.0:
+        return "entry_level"
+
+    return "unspecified"
+
+
 def resolve_job_role(
     catalog: ResumeIntelligenceCatalog,
     title: str,
     *,
     experience_min_years: float | None = None,
     employment_type: str | None = None,
+    allow_seniority: bool = False,
 ) -> tuple[str | None, tuple[str, str] | None]:
-    """Map a published title to an existing entry-level role ID."""
+    """Map a published title to an existing role ID."""
 
-    if _SENIORITY_RE.search(title):
-        return None, (
-            "out_of_scope_seniority",
-            "Senior, lead, manager, architect, and similar titles are outside the entry-level scope.",
-        )
-    if _INTERNSHIP_RE.search(title) or (
-        employment_type and _INTERNSHIP_RE.search(employment_type)
-    ):
-        return None, (
-            "out_of_scope_employment",
-            "Internship postings are excluded so they do not define full-time role requirements.",
-        )
+    if not allow_seniority:
+        if _SENIORITY_RE.search(title):
+            return None, (
+                "out_of_scope_seniority",
+                "Senior, lead, manager, architect, and similar titles are outside the entry-level scope.",
+            )
+        if _INTERNSHIP_RE.search(title) or (
+            employment_type and _INTERNSHIP_RE.search(employment_type)
+        ):
+            return None, (
+                "out_of_scope_employment",
+                "Internship postings are excluded so they do not define full-time role requirements.",
+            )
 
-    for candidate in _role_title_candidates(title):
+    for candidate in _role_title_candidates(title, strip_seniority=allow_seniority):
         role = catalog.resolve_role(candidate)
         if role is None:
             continue
         if (
-            experience_min_years is not None
+            not allow_seniority
+            and experience_min_years is not None
             and experience_min_years > role.entry_level_max_years
         ):
             return None, (
@@ -513,13 +574,21 @@ def _eligible_source(
     return source, None
 
 
-def _role_title_candidates(title: str) -> list[str]:
+def _role_title_candidates(title: str, strip_seniority: bool = False) -> list[str]:
     base = _PARENTHETICAL_RE.sub(" ", title)
     base = re.sub(r"\s+", " ", base).strip()
     candidates: list[str] = [base]
     without_leading = _LEADING_ENTRY_RE.sub("", base)
     candidates.append(without_leading)
     candidates.append(_TRAILING_ENTRY_RE.sub("", without_leading))
+    if strip_seniority:
+        without_senior = _SENIORITY_RE.sub(" ", base)
+        without_senior = _INTERNSHIP_RE.sub(" ", without_senior)
+        without_senior = re.sub(r"\s+", " ", without_senior).strip()
+        candidates.append(without_senior)
+        without_senior_lead = _LEADING_ENTRY_RE.sub("", without_senior)
+        candidates.append(without_senior_lead)
+        candidates.append(_TRAILING_ENTRY_RE.sub("", without_senior_lead))
     for value in list(candidates):
         candidates.extend(
             part.strip()
@@ -528,6 +597,16 @@ def _role_title_candidates(title: str) -> list[str]:
         )
     for value in list(candidates):
         candidates.append(_LEVEL_SUFFIX_RE.sub("", value).strip())
+    for value in list(candidates):
+        if re.search(r"\bengineer\b", value, re.IGNORECASE):
+            candidates.append(re.sub(r"\bengineer\b", "developer", value, flags=re.IGNORECASE))
+        elif re.search(r"\bdeveloper\b", value, re.IGNORECASE):
+            candidates.append(re.sub(r"\bdeveloper\b", "engineer", value, flags=re.IGNORECASE))
+        cleaned = value.strip().casefold()
+        if cleaned in {"frontend", "front end", "front-end"}:
+            candidates.append(f"{value} Developer")
+        elif cleaned in {"backend", "back end", "back-end"}:
+            candidates.append(f"{value} Developer")
     result: list[str] = []
     for value in candidates:
         key = _role_key(value)

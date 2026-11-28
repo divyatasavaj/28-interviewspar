@@ -46,12 +46,20 @@ def build_recommendations(
     assessment_id: str,
     context_kind: str,
     context_name: str,
+    is_validated_role: bool = False,
+    rubric_status: str | None = None,
 ) -> list[Recommendation]:
     """Create ranked recommendations without inventing resume facts."""
 
     candidates: list[_Candidate] = []
     for finding in findings:
-        candidate = _candidate_for_finding(finding, context_kind, context_name)
+        candidate = _candidate_for_finding(
+            finding,
+            context_kind,
+            context_name,
+            is_validated_role=is_validated_role,
+            rubric_status=rubric_status,
+        )
         if candidate is not None:
             candidates.append(candidate)
 
@@ -99,6 +107,8 @@ def _candidate_for_finding(
     finding: RequirementAssessment,
     context_kind: str,
     context_name: str,
+    is_validated_role: bool = False,
+    rubric_status: str | None = None,
 ) -> _Candidate | None:
     if finding.match_status is MatchStatus.NOT_EVALUATED:
         return None
@@ -107,7 +117,13 @@ def _candidate_for_finding(
     preferred = finding.requirement_type is RequirementType.PREFERRED
     related_skills = tuple(finding.matched_skill_ids or finding.skill_ids)
     related_requirements = (finding.requirement_id,)
-    why = _why_it_matters(finding, context_kind, context_name)
+    why = _why_it_matters(
+        finding,
+        context_kind,
+        context_name,
+        is_validated_role=is_validated_role,
+        rubric_status=rubric_status,
+    )
 
     if finding.match_status is MatchStatus.NOT_EVIDENCED:
         base = 100 if required else 60 if preferred else 30
@@ -116,15 +132,17 @@ def _candidate_for_finding(
             base=base,
             title=f"Develop {finding.display_name}",
             action=(
-                f"Plan a focused learning exercise for {finding.display_name}, then build a "
-                "small original example that lets you explain the concept and your decisions."
+                f"If you have genuine, unlisted experience with {finding.display_name}, describe "
+                "the actual projects or responsibilities where you applied it. If this is a new "
+                f"skill for your goals, complete a verifiable learning project before adding it to "
+                "your resume; do not add unconfirmed skills."
             ),
             why_it_matters=why,
             related_skill_ids=related_skills,
             related_requirement_ids=related_requirements,
             learning_activity=(
                 f"Complete a small, verifiable {finding.display_name} exercise. Add it to your "
-                "resume only after the work exists and you can explain it."
+                "resume only after genuine work exists and you can explain it."
             ),
         )
 
@@ -137,7 +155,7 @@ def _candidate_for_finding(
             action=(
                 f"If you have used {finding.display_name}, add a real project or work bullet "
                 "stating what you built, what you personally did, and a verified result. "
-                "Otherwise keep it listed without implying proficiency."
+                "Describe genuine experience clearly without implying proficiency from a list entry alone."
             ),
             why_it_matters=why,
             related_skill_ids=related_skills,
@@ -152,8 +170,9 @@ def _candidate_for_finding(
             base=base,
             title=f"Strengthen evidence for {finding.display_name}",
             action=(
-                f"Add context showing where and how you used {finding.display_name}. Prefer a "
-                "specific project or work example over another skills-list mention."
+                f"Add specific factual context showing where and how you used {finding.display_name}. "
+                "Prefer a specific project or work example over another skills-list mention without "
+                "embellishing your actual role."
             ),
             why_it_matters=why,
             related_skill_ids=related_skills,
@@ -173,8 +192,8 @@ def _candidate_for_finding(
             title=f"Add a verified outcome for {finding.display_name}",
             action=(
                 "If the project or work example produced a verifiable result, add that result "
-                "to the same bullet. If not, describe the scope and your contribution without "
-                "inventing a metric."
+                "to the same bullet. If not, describe the scope and your contribution accurately "
+                "without inventing a metric or achievement."
             ),
             why_it_matters=(
                 "The resume demonstrates practical use but does not yet connect it to a concrete outcome."
@@ -230,10 +249,20 @@ def _why_it_matters(
     finding: RequirementAssessment,
     context_kind: str,
     context_name: str,
+    is_validated_role: bool = False,
+    rubric_status: str | None = None,
 ) -> str:
     if context_kind == "role":
         importance = finding.importance or finding.requirement_type.value
-        return f"The {context_name} rubric classifies this skill as {importance}."
+        if is_validated_role:
+            return (
+                f"The approved {context_name} rubric classifies this requirement as {importance} "
+                "based on validated market evidence."
+            )
+        return (
+            f"The {context_name} rubric classifies this skill as {importance}. "
+            "Note: This role rubric is provisional and not yet backed by validated market weights."
+        )
     if finding.requirement_type is RequirementType.REQUIRED:
         return "The job description explicitly marks this skill as required."
     if finding.requirement_type is RequirementType.PREFERRED:

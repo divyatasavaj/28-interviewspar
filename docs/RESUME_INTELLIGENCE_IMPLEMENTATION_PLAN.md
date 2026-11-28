@@ -1349,3 +1349,88 @@ Before promoting a role rubric to evidence-backed status:
 - **Backend Tests**: 115/115 tests passed in 10.32s (`python -m pytest`).
 - **Frontend Linter**: Oxlint reported 0 errors across 51 files (`npm --prefix frontend run lint`).
 - **Production Build**: Vite compiled 53 modules in 671ms (`npm --prefix frontend run build`).
+
+
+---
+
+## W. Phase 7 Implementation Record: Market Evidence & Data Quality
+
+**Document version: 1.7**  
+**Status: Phase 7 Completed and Validated**
+
+Phase 7 upgrades the Resume Intelligence infrastructure to support evidence-backed role rubrics using real, legally permitted job-market data without rebuilding or breaking existing functionality.
+
+### W.1 Permitted Data Sources & Provenance Registry
+
+1. **Source Registry Addition**:
+   - Registered `licensed-local-dataset` in `backend/data/resume_intelligence/sources.v1.json` with `content_kind: "job_postings"`, `job_posting_import_allowed: true`, and `status: "approved_for_import"`.
+   - Permitted under verified data licenses (e.g., CC BY 4.0, CC0, Government Open Data License - India / GODL, or partner agreements).
+2. **Provenance & Privacy Preservation**:
+   - Records source name, source posting ID, URL where permitted, collection timestamp, posting date, location, role title, seniority, and license terms.
+   - Raw description text is evaluated in-memory for skill normalization and **never** stored in MongoDB or committed to the repository, respecting copyright and data retention constraints.
+   - Commercial scrapers or restricted platforms without explicit redistribution licenses (e.g. LinkedIn, Naukri, unapproved Adzuna feeds) remain strictly barred.
+
+### W.2 Role Normalization & Seniority Segmentation
+
+1. **Seniority Classification (`classify_seniority`)**:
+   - Partitions job postings into 4 distinct seniority tiers:
+     - `junior_intern`: Internship, trainee, apprentice, or co-op postings.
+     - `entry_level`: Junior, associate, entry-level, fresher, or 0–3 years of required experience.
+     - `experienced`: Senior, lead, staff, principal, architect, manager, or >= 4 years of required experience.
+     - `unspecified`: Baseline postings without explicit level or experience indicators.
+2. **Seniority-Aware Role Resolution**:
+   - `resolve_job_role(catalog, title, allow_seniority=False)` preserves full backward compatibility with Phase 3 entry-level quarantine checks.
+   - `resolve_job_role(catalog, title, allow_seniority=True)` canonicalizes role titles across all seniorities (e.g. "Senior Backend Developer" -> `backend-developer`), allowing target roles (Backend Developer, Frontend Developer, Data Analyst, Software Engineer, ML Engineer) to ingest and analyze multi-tier postings.
+
+### W.3 Statistical Market Evidence Aggregation
+
+Implemented in `backend/app/resume_intelligence/market_aggregation.py` with versioned contracts in `job_market_schemas.py`:
+
+1. **Documented Denominators**:
+   - For every role R and seniority S, the denominator N is defined as the total count of unique, non-duplicate eligible postings.
+   - Postings with zero detected skills are retained in N to prevent survivorship bias from inflating skill demand rates.
+2. **Frequency and Rate Calculation**:
+   - Required-skill frequency and rate: R / N
+   - Preferred-skill frequency and rate: P / N
+   - Overall skill mention frequency and rate: M / N
+3. **Data Quality & Missing Data Audits**:
+   - Explicit auditing and rates for: missing skills, missing employer, missing location, missing posting date, and missing experience range.
+4. **Deduplication Audits**:
+   - Separates source-record duplicates from content-fingerprint duplicates and tracks the duplicate rate.
+5. **Freshness Metrics**:
+   - Evaluates date ranges, temporal spans in days, and recency ratios against the configurable `recency_window_months`.
+
+### W.4 Evidence Quality Gates & Ethical Safeguards
+
+1. **Configurable Thresholds (`rubric_thresholds.v1.json`)**:
+   - Minimum sample size, unique employers, distinct sources, recency ratio, maximum duplicate rate, required skill coverage, extraction confidence, and India location ratio.
+2. **Explicit Blockers & Tier Enforcement**:
+   - If any quality check fails, `thresholds_met` is `false`, and `evidence_tier` is explicitly labeled `insufficient_market_evidence` with detailed blocker reasons.
+   - When all checks pass, the tier is set to `threshold_met_pending_review`; it **never** sets `validated` automatically.
+3. **Scoring Invariant**:
+   - Rubrics generated from market data maintain `status: "provisional"` and `weight_status: "pending_manual_validation"` with `weight: null`.
+   - The assessment scoring engine strictly refuses to calculate numerical scores without approved, human-validated weights (`score: null`, `score_status: "unavailable"`). Numerical scores are never published simply because market data was ingested.
+
+### W.5 CLI Usage Instructions
+
+```bash
+# Ingest local licensed dataset (dry-run with seniority breakdown and aggregation report)
+python -m app.resume_intelligence.ingest_job_market \
+  --input path/to/licensed_postings.csv \
+  --dataset-version 2026.10.22.1 \
+  --allow-seniority \
+  --aggregate \
+  --aggregation-output output/market-evidence-report.json
+
+# Persist normalized postings, review terms, and ingestion audit run to MongoDB
+python -m app.resume_intelligence.ingest_job_market \
+  --input path/to/licensed_postings.csv \
+  --dataset-version 2026.10.22.1 \
+  --allow-seniority \
+  --apply
+```
+
+### W.6 Verification Results
+
+- **Backend Tests**: 122/122 passed in 9.88s (`python -m pytest backend/tests`).
+- **Frontend Tests**: 7/7 passed in 21.5ms (`node frontend/tests/resume_intelligence.test.mjs`).

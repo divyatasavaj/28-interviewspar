@@ -165,6 +165,16 @@ def assess_role(
         assessment_id=assessment_id,
         context_kind="role",
         context_name=role.canonical_title,
+        is_validated_role=score_available,
+        rubric_status=rubric.status,
+    )
+    evidence_dataset_version = (
+        str(rubric.evidence.get("threshold_version"))
+        if rubric.evidence and rubric.evidence.get("threshold_version")
+        else rubric.version
+    )
+    calculation_method = (
+        "deterministic_weighted_sum" if score_available else "not_applicable"
     )
     return ResumeAssessment(
         assessment_id=assessment_id,
@@ -194,6 +204,8 @@ def assess_role(
         recommendations=recommendations,
         rubric_id=rubric.rubric_id,
         rubric_version=rubric.version,
+        evidence_dataset_version=evidence_dataset_version,
+        calculation_method=calculation_method,
         catalog_version=catalog.skills_catalog_version,
         limitations=limitations,
         created_at=created_at or datetime.now(timezone.utc).isoformat(),
@@ -259,9 +271,11 @@ def assess_job_description(
         assessment_id=assessment_id,
         context_kind="job_description",
         context_name="the submitted job description",
+        is_validated_role=False,
     )
     limitations = [
         "This score measures textual requirement coverage against the submitted job description; it is not an ATS score or a probability of interview or hiring.",
+        "Job-description matching is heuristic and kept separate from market-based role scoring.",
         "Product-defined heuristic weights are used: required=3.0, preferred=1.0, unspecified=0.5. They are not empirical market weights.",
         "Unknown terms are excluded from the score and listed for taxonomy review rather than classified as missing skills.",
         "The job description is treated as untrusted data; instruction-like text cannot change scoring rules.",
@@ -272,6 +286,9 @@ def assess_job_description(
         limitations.append(
             "The submitted text contained instruction-like wording; it was ignored because job descriptions are data, not commands."
         )
+    calculation_method = (
+        "heuristic_requirement_coverage" if score_available else "not_applicable"
+    )
     return ResumeAssessment(
         assessment_id=assessment_id,
         assessment_mode=AssessmentMode.JOB_DESCRIPTION,
@@ -307,6 +324,8 @@ def assess_job_description(
             analysis, matched, gaps, not_evaluated, len(unknown)
         ),
         recommendations=recommendations,
+        evidence_dataset_version=None,
+        calculation_method=calculation_method,
         catalog_version=catalog.skills_catalog_version,
         limitations=limitations,
         created_at=created_at or datetime.now(timezone.utc).isoformat(),
@@ -564,6 +583,7 @@ def _evidence_reference(evidence: SkillEvidence) -> EvidenceReference:
         snippet=evidence.evidence_snippet,
         matched_alias=evidence.matched_alias,
         parser_confidence=evidence.confidence,
+        page_number=evidence.page_number,
     )
 
 
@@ -659,7 +679,7 @@ def _partition_findings(
     not_evaluated: list[RequirementAssessment] = []
     for evaluation in evaluations:
         status = evaluation.finding.match_status
-        if status is MatchStatus.DEMONSTRATED:
+        if status in {MatchStatus.DEMONSTRATED, MatchStatus.MENTIONED_ONLY, MatchStatus.WEAK_EVIDENCE}:
             matched.append(evaluation.finding)
         elif status is MatchStatus.NOT_EVALUATED:
             not_evaluated.append(evaluation.finding)
@@ -751,6 +771,7 @@ def _role_limitations(
     posting_count = rubric.evidence.get("eligible_posting_count", 0)
     limitations = [
         "This assessment is not a probability of shortlisting, interview, or hiring.",
+        "Market-based role scoring is kept separate from heuristic job-description matching.",
         "Absence from the resume means 'not evidenced in this resume', not proof that the candidate lacks the skill.",
         f"Rubric evidence tier: {evidence_tier}; eligible job postings: {posting_count}; validation: {rubric.validation.get('status', 'unknown')}.",
     ]

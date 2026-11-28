@@ -11,6 +11,7 @@ import zipfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Callable
 
 from .catalog import ResumeIntelligenceCatalog, load_catalog
 from .normalization import SkillMatch, SkillNormalizer
@@ -54,33 +55,95 @@ _PROFILE_LINK_RE = re.compile(
 )
 _BULLET_RE = re.compile(r"^\s*(?:[-*•●▪◦]|\d+[.)])\s+")
 _OUTCOME_RE = re.compile(
-    r"\b\d+(?:\.\d+)?\s*(?:%|percent|ms|seconds?|minutes?|hours?|days?|weeks?|"
-    r"months?|users?|records?|requests?|transactions?|x)(?!\w)",
+    r"(?:\b\d+(?:\.\d+)?\s*(?:%|percent|ms|seconds?|minutes?|hours?|days?|weeks?|"
+    r"months?|users?|records?|requests?|req/s|events?/sec|transactions?|downloads?|stars?|"
+    r"x|bps|k|m|million|billion)(?!\w)|\b(?:saved|reduced|increased|boosted)\s+[$₹€£]\s*\d+|\bF1(?:\s*score)?\s*(?:of|=|:)?\s*\d+(?:\.\d+)?)",
     re.IGNORECASE,
 )
 _ACTION_VERBS = frozenset(
     {
         "analyzed",
+        "analyzing",
         "applied",
+        "applying",
         "architected",
+        "architecting",
+        "authored",
         "automated",
+        "automating",
         "built",
+        "build",
+        "building",
+        "collaborated",
+        "collaborating",
+        "configured",
+        "configuring",
+        "constructed",
+        "constructing",
+        "containerized",
+        "containerizing",
+        "containerize",
+        "contributed",
+        "contributing",
         "created",
+        "creating",
+        "debugged",
+        "debugging",
+        "delivered",
+        "delivering",
         "deployed",
+        "deploying",
         "designed",
+        "designing",
         "developed",
+        "developing",
         "engineered",
+        "engineering",
+        "established",
+        "establishing",
+        "executed",
+        "executing",
         "implemented",
+        "implementing",
         "improved",
+        "improving",
         "integrated",
+        "integrating",
         "launched",
+        "launching",
         "led",
+        "lead",
+        "leading",
         "maintained",
+        "maintaining",
+        "managed",
+        "managing",
         "migrated",
+        "migrating",
+        "modeled",
+        "modeling",
+        "monitored",
+        "monitoring",
         "optimized",
+        "optimizing",
+        "orchestrated",
+        "orchestrating",
+        "programmed",
+        "programming",
         "reduced",
+        "reducing",
+        "refactored",
+        "refactoring",
+        "resolved",
+        "resolving",
         "scaled",
+        "scaling",
+        "spearheaded",
+        "spearheading",
         "tested",
+        "testing",
+        "trained",
+        "training",
     }
 )
 _DEGREE_RE = re.compile(
@@ -117,11 +180,18 @@ _COMPANY_HINT_RE = re.compile(
 class ResumeParseError(ValueError):
     """A user-safe resume parsing failure with an API status code."""
 
-    def __init__(self, message: str, status_code: int, code: str):
+    def __init__(
+        self,
+        message: str,
+        status_code: int,
+        code: str,
+        recoverable: bool = False,
+    ):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
         self.code = code
+        self.recoverable = recoverable or (code == "ocr_required")
 
 
 @dataclass(frozen=True)
@@ -132,6 +202,7 @@ class ExtractedDocument:
     size_bytes: int
     sha256: str
     page_count: int | None
+    page_spans: tuple[tuple[int, int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -182,12 +253,103 @@ def _normalizer() -> SkillNormalizer:
     return SkillNormalizer(_catalog().skills.values())
 
 
+def _page_for_offset(
+    page_spans: tuple[tuple[int, int, int], ...] | None,
+    offset: int,
+) -> int | None:
+    if not page_spans:
+        return None
+    for page_num, start, end in page_spans:
+        if start <= offset <= end:
+            return page_num
+    if offset < page_spans[0][1]:
+        return page_spans[0][0]
+    return page_spans[-1][0]
+
+
+def _extract_page_text_column_aware(page) -> str:
+    try:
+        words = page.extract_words(x_tolerance=3, y_tolerance=3)
+    except Exception:
+        words = None
+    if not words:
+        return page.extract_text() or ""
+
+    width = float(page.width)
+    midpoint = width / 2.0
+
+    lines_by_y: dict[int, list[dict]] = {}
+    for w in sorted(words, key=lambda item: (round(item["top"] / 4) * 4, item["x0"])):
+        y = round(w["top"] / 4) * 4
+        lines_by_y.setdefault(y, []).append(w)
+
+    starts_in_right = [
+        lw for lw in lines_by_y.values() if lw[0]["x0"] >= midpoint - 20
+    ]
+    starts_in_left = [
+        lw for lw in lines_by_y.values() if lw[0]["x0"] < midpoint - 20
+    ]
+    left_crosses_midpoint = sum(
+        1 for lw in starts_in_left if lw[-1]["x1"] > midpoint + 20
+    )
+
+    is_multi_column = len(starts_in_right) >= 2 and left_crosses_midpoint == 0
+
+    if is_multi_column:
+        left_words = [w for w in words if w["x1"] <= midpoint + 20]
+        right_words = [w for w in words if w["x0"] >= midpoint - 20]
+
+        def group_into_lines(col_words):
+            sorted_words = sorted(
+                col_words, key=lambda w: (round(w["top"] / 4) * 4, w["x0"])
+            )
+            lines: list[str] = []
+            curr_line: list[str] = []
+            curr_y = None
+            for w in sorted_words:
+                y = round(w["top"] / 4) * 4
+                if curr_y is None or abs(y - curr_y) <= 4:
+                    curr_line.append(w["text"])
+                    curr_y = y
+                else:
+                    lines.append(" ".join(curr_line))
+                    curr_line = [w["text"]]
+                    curr_y = y
+            if curr_line:
+                lines.append(" ".join(curr_line))
+            return "\n".join(lines)
+
+        left_text = group_into_lines(left_words).strip()
+        right_text = group_into_lines(right_words).strip()
+        if left_text and right_text:
+            return left_text + "\n\n" + right_text
+    return page.extract_text() or ""
+
+
+def _attempt_system_ocr(content: bytes) -> str | None:
+    try:
+        import pytesseract  # type: ignore
+        import pdfplumber
+
+        extracted_parts = []
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
+            for page in pdf.pages:
+                image = page.to_image(resolution=150).original
+                text = pytesseract.image_to_string(image)
+                if text.strip():
+                    extracted_parts.append(text)
+        return "\n\n".join(extracted_parts).strip() if extracted_parts else None
+    except Exception:
+        return None
+
+
 def extract_document(
     filename: str | None,
     content_type: str | None,
     content: bytes,
     *,
     max_bytes: int = MAX_FILE_BYTES,
+    ocr_engine: Callable[[bytes], str] | None = None,
 ) -> ExtractedDocument:
     """Validate and extract text without executing or persisting the upload."""
 
@@ -226,12 +388,13 @@ def extract_document(
                 415,
                 "invalid_file_signature",
             )
-        text, page_count = _extract_pdf(content)
+        text, page_count, page_spans = _extract_pdf(content, ocr_engine=ocr_engine)
         media_type = "application/pdf"
     else:
         _validate_docx_archive(content)
         text = _extract_docx(content)
         page_count = None
+        page_spans = ()
         media_type = next(iter(EXPECTED_MEDIA_TYPES[extension]))
 
     cleaned = _clean_text(text)
@@ -260,10 +423,14 @@ def extract_document(
         size_bytes=len(content),
         sha256=hashlib.sha256(content).hexdigest(),
         page_count=page_count,
+        page_spans=page_spans,
     )
 
 
-def _extract_pdf(content: bytes) -> tuple[str, int]:
+def _extract_pdf(
+    content: bytes,
+    ocr_engine: Callable[[bytes], str] | None = None,
+) -> tuple[str, int, tuple[tuple[int, int, int], ...]]:
     try:
         import pdfplumber
 
@@ -276,10 +443,19 @@ def _extract_pdf(content: bytes) -> tuple[str, int]:
                     "too_many_pages",
                 )
             page_text = []
-            for page in pdf.pages:
-                extracted = page.extract_text() or ""
-                if extracted.strip():
-                    page_text.append(extracted)
+            page_spans_list: list[tuple[int, int, int]] = []
+            current_offset = 0
+            for page_num, page in enumerate(pdf.pages, start=1):
+                extracted = _extract_page_text_column_aware(page)
+                cleaned_page = _clean_text(extracted)
+                if cleaned_page:
+                    start_offset = current_offset
+                    end_offset = current_offset + len(cleaned_page)
+                    page_spans_list.append((page_num, start_offset, end_offset))
+                    page_text.append(cleaned_page)
+                    current_offset = end_offset + 2
+                else:
+                    page_spans_list.append((page_num, current_offset, current_offset))
     except ResumeParseError:
         raise
     except Exception as exc:
@@ -291,13 +467,29 @@ def _extract_pdf(content: bytes) -> tuple[str, int]:
 
     text = "\n\n".join(page_text).strip()
     if sum(character.isalnum() for character in text) < 20:
+        if ocr_engine is not None:
+            try:
+                ocr_text = ocr_engine(content)
+                if ocr_text and sum(character.isalnum() for character in ocr_text) >= 20:
+                    cleaned_ocr = _clean_text(ocr_text)
+                    ocr_spans = ((1, 0, len(cleaned_ocr)),)
+                    return cleaned_ocr, page_count, ocr_spans
+            except Exception:
+                pass
+        else:
+            ocr_text = _attempt_system_ocr(content)
+            if ocr_text and sum(character.isalnum() for character in ocr_text) >= 20:
+                cleaned_ocr = _clean_text(ocr_text)
+                ocr_spans = ((1, 0, len(cleaned_ocr)),)
+                return cleaned_ocr, page_count, ocr_spans
+
         raise ResumeParseError(
             "This PDF contains no extractable text. It may be a scanned image; "
             "OCR is required before resume analysis.",
             422,
             "ocr_required",
         )
-    return text, page_count
+    return text, page_count, tuple(page_spans_list)
 
 
 def _validate_docx_archive(content: bytes) -> None:
@@ -432,7 +624,17 @@ _HEADING_MAP = {
     "certification": "certifications",
     "certificates": "certifications",
     "licenses": "certifications",
+    "certificates and credentials": "certifications",
     "certifications and courses": "certifications",
+    "certifications & licenses": "certifications",
+    "licenses and certifications": "certifications",
+    "work history": "experience",
+    "professional background": "experience",
+    "relevant experience": "experience",
+    "educational background": "education",
+    "skills & proficiencies": "skills",
+    "key technical skills": "skills",
+    "projects & achievements": "projects",
     "awards": "awards",
     "achievements": "awards",
     "honors": "awards",
@@ -460,15 +662,23 @@ def _classify_heading(value: str) -> str | None:
         return _HEADING_MAP[key]
     if re.fullmatch(r"(?:technical|core|key)\s+skills(?:\s*(?:&|and)\s*tools)?", key):
         return "skills"
-    if re.fullmatch(r"(?:academic|personal|key)?\s*projects", key):
+    if re.fullmatch(r"(?:core|key)\s+competencies", key):
+        return "skills"
+    if re.fullmatch(r"skills(?:\s*(?:&|and)\s*proficiencies)?", key):
+        return "skills"
+    if re.fullmatch(r"(?:academic|personal|key)?\s*projects(?:\s*(?:&|and)\s*achievements)?", key):
         return "projects"
     if re.fullmatch(
         r"(?:work|professional|employment|industry)?\s*experience(?:\s+history)?",
         key,
     ):
         return "experience"
+    if re.fullmatch(r"(?:work|employment)\s+history", key):
+        return "experience"
     if re.fullmatch(r"(?:academic|educational)\s+(?:background|qualifications)", key):
         return "education"
+    if re.fullmatch(r"(?:certificates?|certifications?)(?:\s*(?:&|and)\s*(?:credentials?|licenses?))?", key):
+        return "certifications"
     return None
 
 
@@ -572,6 +782,7 @@ def _extract_skill_evidence(
     sections: tuple[_Section, ...],
     catalog: ResumeIntelligenceCatalog,
     normalizer: SkillNormalizer,
+    page_spans: tuple[tuple[int, int, int], ...] = (),
 ) -> list[SkillEvidence]:
     occurrences: dict[str, list[_Occurrence]] = {}
     for match in normalizer.normalize(text):
@@ -624,6 +835,7 @@ def _extract_skill_evidence(
                 catalog_version=catalog.skills_catalog_version,
                 confidence=round(best.match.confidence, 3),
                 context_validated=best.match.context_validated,
+                page_number=_page_for_offset(page_spans, best.match.start),
             )
         )
     return sorted(evidence, key=lambda item: item.canonical_name.casefold())
@@ -756,6 +968,7 @@ def _extract_projects(
     lines: tuple[_Line, ...],
     catalog: ResumeIntelligenceCatalog,
     normalizer: SkillNormalizer,
+    page_spans: tuple[tuple[int, int, int], ...] = (),
 ) -> list[ProjectEvidence]:
     projects: list[ProjectEvidence] = []
     for block in _section_blocks(section, lines):
@@ -776,6 +989,7 @@ def _extract_projects(
                     catalog.skills[skill_id].canonical_name for skill_id in skill_ids
                 ],
                 span=SourceSpan(start=block.start, end=block.end),
+                page_number=_page_for_offset(page_spans, block.start),
             )
         )
     return projects
@@ -796,6 +1010,7 @@ def _extract_experience(
     section: _Section,
     lines: tuple[_Line, ...],
     normalizer: SkillNormalizer,
+    page_spans: tuple[tuple[int, int, int], ...] = (),
 ) -> list[WorkExperienceEvidence]:
     entries: list[WorkExperienceEvidence] = []
     for block in _section_blocks(section, lines):
@@ -835,13 +1050,16 @@ def _extract_experience(
                 description=_block_description(block, skip_lines=used_lines),
                 skill_ids=skill_ids,
                 span=SourceSpan(start=block.start, end=block.end),
+                page_number=_page_for_offset(page_spans, block.start),
             )
         )
     return entries
 
 
 def _extract_education(
-    section: _Section, lines: tuple[_Line, ...]
+    section: _Section,
+    lines: tuple[_Line, ...],
+    page_spans: tuple[tuple[int, int, int], ...] = (),
 ) -> list[EducationEvidence]:
     entries: list[EducationEvidence] = []
     for block in _section_blocks(section, lines):
@@ -880,13 +1098,16 @@ def _extract_education(
                 year=(year_match.group(0).strip()[:40] if year_match else ""),
                 description=_clean_fragment(content, 600),
                 span=SourceSpan(start=block.start, end=block.end),
+                page_number=_page_for_offset(page_spans, block.start),
             )
         )
     return entries
 
 
 def _extract_certifications(
-    section: _Section, lines: tuple[_Line, ...]
+    section: _Section,
+    lines: tuple[_Line, ...],
+    page_spans: tuple[tuple[int, int, int], ...] = (),
 ) -> list[CertificationEvidence]:
     entries: list[CertificationEvidence] = []
     for block in _section_blocks(section, lines):
@@ -921,6 +1142,7 @@ def _extract_certifications(
                 issuer=issuer[:160],
                 description=_block_description(block),
                 span=SourceSpan(start=block.start, end=block.end),
+                page_number=_page_for_offset(page_spans, block.start),
             )
         )
     return entries
@@ -982,11 +1204,16 @@ def parse_resume_analysis(
     catalog: ResumeIntelligenceCatalog | None = None,
     normalizer: SkillNormalizer | None = None,
     max_bytes: int = MAX_FILE_BYTES,
+    ocr_engine: Callable[[bytes], str] | None = None,
 ) -> ResumeAnalysis:
     """Extract a resume and return validated, evidence-backed structured data."""
 
     document = extract_document(
-        filename, content_type, content, max_bytes=max_bytes
+        filename,
+        content_type,
+        content,
+        max_bytes=max_bytes,
+        ocr_engine=ocr_engine,
     )
     return analyze_extracted_document(
         document, catalog=catalog, normalizer=normalizer
@@ -1012,6 +1239,7 @@ def analyze_extracted_document(
         internal_sections,
         active_catalog,
         active_normalizer,
+        page_spans=document.page_spans,
     )
     projects: list[ProjectEvidence] = []
     experience: list[WorkExperienceEvidence] = []
@@ -1021,17 +1249,38 @@ def analyze_extracted_document(
         if section.section_type == "projects":
             projects.extend(
                 _extract_projects(
-                    section, lines, active_catalog, active_normalizer
+                    section,
+                    lines,
+                    active_catalog,
+                    active_normalizer,
+                    page_spans=document.page_spans,
                 )
             )
         elif section.section_type == "experience":
             experience.extend(
-                _extract_experience(section, lines, active_normalizer)
+                _extract_experience(
+                    section,
+                    lines,
+                    active_normalizer,
+                    page_spans=document.page_spans,
+                )
             )
         elif section.section_type == "education":
-            education.extend(_extract_education(section, lines))
+            education.extend(
+                _extract_education(
+                    section,
+                    lines,
+                    page_spans=document.page_spans,
+                )
+            )
         elif section.section_type == "certifications":
-            certifications.extend(_extract_certifications(section, lines))
+            certifications.extend(
+                _extract_certifications(
+                    section,
+                    lines,
+                    page_spans=document.page_spans,
+                )
+            )
 
     schema_sections = [
         ResumeSection(
@@ -1041,6 +1290,7 @@ def analyze_extracted_document(
             span=SourceSpan(start=section.start, end=section.end),
             line_start=section.line_start,
             line_end=section.line_end,
+            page_number=_page_for_offset(document.page_spans, section.start),
         )
         for section in internal_sections
     ]

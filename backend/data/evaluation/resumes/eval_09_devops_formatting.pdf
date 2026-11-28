@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 745 >>
+stream
+BT
+/F1 11 Tf
+72 720 Td
+(Suresh Kumar) Tj
+0 -16 Td
+(suresh.k@example.com | Hyderabad, India) Tj
+0 -16 Td
+(CORE COMPETENCIES) Tj
+0 -16 Td
+(Linux, Terraform, AWS, CI/CD, Jenkins, Docker) Tj
+0 -16 Td
+(KEY PROJECTS) Tj
+0 -16 Td
+(Infrastructure Automation) Tj
+0 -16 Td
+(Automated multi-cloud infrastructure provisioning using Terraform across production clusters.) Tj
+0 -16 Td
+(PROFESSIONAL EXPERIENCE HISTORY) Tj
+0 -16 Td
+(DevOps Engineer at CloudWorks) Tj
+0 -16 Td
+(Feb 2023 - Present) Tj
+0 -16 Td
+(Configured CI/CD deployment pipelines, cutting release cycle time by 60%.) Tj
+0 -16 Td
+(Administered Linux servers and Jenkins build pipelines.) Tj
+0 -16 Td
+(CERTIFICATIONS & CREDENTIALS) Tj
+0 -16 Td
+(AWS Certified Solutions Architect - Amazon) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1107
+%%EOF

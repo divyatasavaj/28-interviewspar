@@ -13,6 +13,14 @@ INGESTION_RESULT_SCHEMA_VERSION = "job-market-ingestion-v1"
 GENERATED_RUBRIC_SCHEMA_VERSION = "role-rubric-evidence-v1"
 
 
+SeniorityLevel = Literal[
+    "junior_intern",
+    "entry_level",
+    "experienced",
+    "unspecified",
+]
+
+
 class JobPostingInput(BaseModel):
     """Minimal permitted posting fields accepted from CSV, JSON, or an adapter."""
 
@@ -31,6 +39,7 @@ class JobPostingInput(BaseModel):
     experience_max_years: float | None = Field(default=None, ge=0, le=50)
     education: str | None = Field(default=None, max_length=300)
     employment_type: str | None = Field(default=None, max_length=80)
+    seniority: str | None = Field(default=None, max_length=80)
     posted_at: date | None = None
     collected_at: date
 
@@ -110,6 +119,7 @@ class NormalizedJobPosting(BaseModel):
     experience_max_years: float | None = None
     education: str = ""
     employment_type: str = ""
+    seniority: SeniorityLevel = "entry_level"
     posted_at: date | None = None
     collected_at: date
     source_license_status: str
@@ -287,3 +297,125 @@ class GeneratedRoleRubric(BaseModel):
         if self.evidence.eligible_posting_count != self.sample_size:
             raise ValueError("sample_size must equal eligible posting count")
         return self
+
+
+AGGREGATION_SCHEMA_VERSION = "market-evidence-aggregation-v1"
+REPORT_SCHEMA_VERSION = "market-evidence-report-v1"
+
+
+class SkillFrequencyStats(BaseModel):
+    """Frequency and rate calculation for a skill against a documented denominator."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    skill_id: str
+    canonical_name: str
+    required_count: int = Field(ge=0)
+    required_rate: float = Field(ge=0.0, le=1.0)
+    preferred_count: int = Field(ge=0)
+    preferred_rate: float = Field(ge=0.0, le=1.0)
+    mention_count: int = Field(ge=0)
+    mention_rate: float = Field(ge=0.0, le=1.0)
+    denominator: int = Field(ge=0)
+
+
+class MissingDataStats(BaseModel):
+    """Audit of missing or unpopulated fields across eligible postings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total_postings: int = Field(ge=0)
+    missing_skills_count: int = Field(ge=0)
+    missing_skills_rate: float = Field(ge=0.0, le=1.0)
+    missing_employer_count: int = Field(ge=0)
+    missing_employer_rate: float = Field(ge=0.0, le=1.0)
+    missing_location_count: int = Field(ge=0)
+    missing_location_rate: float = Field(ge=0.0, le=1.0)
+    missing_posted_date_count: int = Field(ge=0)
+    missing_posted_date_rate: float = Field(ge=0.0, le=1.0)
+    missing_experience_count: int = Field(ge=0)
+    missing_experience_rate: float = Field(ge=0.0, le=1.0)
+
+
+class DeduplicationStats(BaseModel):
+    """Statistics comparing raw input records to eligible unique postings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total_input_postings: int = Field(ge=0)
+    eligible_unique_count: int = Field(ge=0)
+    source_record_duplicates: int = Field(ge=0)
+    content_duplicates: int = Field(ge=0)
+    duplicate_rate: float = Field(ge=0.0, le=1.0)
+
+
+class FreshnessStats(BaseModel):
+    """Posting age distribution relative to reference date and recency window."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recency_window_months: int = Field(ge=1)
+    recent_postings_count: int = Field(ge=0)
+    recency_ratio: float = Field(ge=0.0, le=1.0)
+    earliest_posted_date: date | None = None
+    latest_posted_date: date | None = None
+    temporal_span_days: int = Field(ge=0)
+
+
+class QualityGateEvaluation(BaseModel):
+    """Evaluation against configured thresholds. Does not approve weights."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    thresholds_met: bool
+    evidence_tier: Literal[
+        "taxonomy_only",
+        "insufficient_market_evidence",
+        "threshold_met_pending_review",
+        "validated",
+    ]
+    confidence: Literal["low", "medium", "high"]
+    checks: dict[str, bool] = Field(default_factory=dict)
+    blockers: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+
+
+class RoleSeniorityAggregation(BaseModel):
+    """Reproducible skill statistics for a specific role and seniority group."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["market-evidence-aggregation-v1"] = (
+        AGGREGATION_SCHEMA_VERSION
+    )
+    role_id: str
+    canonical_title: str
+    seniority: SeniorityLevel
+    denominator: int = Field(ge=0)
+    denominator_definition: str
+    skill_frequencies: list[SkillFrequencyStats] = Field(default_factory=list)
+    missing_data: MissingDataStats
+    deduplication: DeduplicationStats
+    freshness: FreshnessStats
+    source_distribution: dict[str, int] = Field(default_factory=dict)
+    unique_employers_count: int = Field(ge=0)
+    india_location_ratio: float = Field(ge=0.0, le=1.0)
+    quality_gate: QualityGateEvaluation
+
+
+class MarketEvidenceReport(BaseModel):
+    """Comprehensive multi-role market evidence report with documented provenance."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal["market-evidence-report-v1"] = (
+        REPORT_SCHEMA_VERSION
+    )
+    dataset_version: str
+    as_of_date: date
+    generated_at: str
+    total_input_postings: int = Field(ge=0)
+    total_accepted_postings: int = Field(ge=0)
+    total_unique_postings: int = Field(ge=0)
+    aggregations: list[RoleSeniorityAggregation] = Field(default_factory=list)
+

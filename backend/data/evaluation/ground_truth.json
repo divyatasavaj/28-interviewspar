@@ -1,0 +1,400 @@
+[
+  {
+    "file_id": "eval_01",
+    "filename": "eval_01_sde_clean.docx",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "skills",
+      "projects",
+      "experience",
+      "education",
+      "certifications"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "python",
+        "canonical_name": "Python",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "fastapi",
+        "canonical_name": "FastAPI",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "docker",
+        "canonical_name": "Docker",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "postgresql",
+        "canonical_name": "PostgreSQL",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "git",
+        "canonical_name": "Git",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "linux",
+        "canonical_name": "Linux",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "aws",
+        "canonical_name": "Amazon Web Services",
+        "expected_section": "certifications",
+        "expected_evidence_strength": "contextual_mention"
+      }
+    ],
+    "negative_skills": [
+      "react",
+      "java",
+      "kubernetes",
+      "go"
+    ]
+  },
+  {
+    "file_id": "eval_02",
+    "filename": "eval_02_frontend_twocolumn.pdf",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "skills",
+      "education",
+      "summary",
+      "projects",
+      "experience",
+      "certifications"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "react",
+        "canonical_name": "React",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "typescript",
+        "canonical_name": "TypeScript",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "nextjs",
+        "canonical_name": "Next.js",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "redux",
+        "canonical_name": "Redux",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "html",
+        "canonical_name": "HTML",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "css",
+        "canonical_name": "CSS",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "javascript",
+        "canonical_name": "JavaScript",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "tailwind-css",
+        "canonical_name": "Tailwind CSS",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      }
+    ],
+    "negative_skills": [
+      "python",
+      "docker",
+      "c-plus-plus"
+    ]
+  },
+  {
+    "file_id": "eval_03",
+    "filename": "eval_03_data_analyst_tables.docx",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "skills",
+      "projects",
+      "experience",
+      "education"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "python",
+        "canonical_name": "Python",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "pandas",
+        "canonical_name": "pandas",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "tableau",
+        "canonical_name": "Tableau",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "sql",
+        "canonical_name": "SQL",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "power-bi",
+        "canonical_name": "Power BI",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "excel",
+        "canonical_name": "Microsoft Excel",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "numpy",
+        "canonical_name": "NumPy",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      }
+    ],
+    "negative_skills": [
+      "java",
+      "react",
+      "c-sharp"
+    ]
+  },
+  {
+    "file_id": "eval_04",
+    "filename": "eval_04_backend_singlecol.pdf",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "summary",
+      "skills",
+      "projects",
+      "experience"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "go",
+        "canonical_name": "Go",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "microservices",
+        "canonical_name": "Microservices",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "apache-kafka",
+        "canonical_name": "Apache Kafka",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "redis",
+        "canonical_name": "Redis",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "kubernetes",
+        "canonical_name": "Kubernetes",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "java",
+        "canonical_name": "Java",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "spring-boot",
+        "canonical_name": "Spring Boot",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      }
+    ],
+    "negative_skills": [
+      "python",
+      "react",
+      "flutter"
+    ]
+  },
+  {
+    "file_id": "eval_05",
+    "filename": "eval_05_scanned_raster.pdf",
+    "expected_status": "ocr_required",
+    "expected_sections": [],
+    "expected_skills": [],
+    "negative_skills": []
+  },
+  {
+    "file_id": "eval_06",
+    "filename": "eval_06_corrupted_file.pdf",
+    "expected_status": "pdf_read_error",
+    "expected_sections": [],
+    "expected_skills": [],
+    "negative_skills": []
+  },
+  {
+    "file_id": "eval_07",
+    "filename": "eval_07_empty_doc.docx",
+    "expected_status": "empty_document",
+    "expected_sections": [],
+    "expected_skills": [],
+    "negative_skills": []
+  },
+  {
+    "file_id": "eval_08",
+    "filename": "eval_08_ml_engineer_mixed.docx",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "summary",
+      "skills",
+      "projects",
+      "experience"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "pytorch",
+        "canonical_name": "PyTorch",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "python",
+        "canonical_name": "Python",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "docker",
+        "canonical_name": "Docker",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "scikit-learn",
+        "canonical_name": "scikit-learn",
+        "expected_section": "summary",
+        "expected_evidence_strength": "contextual_mention"
+      },
+      {
+        "skill_id": "tensorflow",
+        "canonical_name": "TensorFlow",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      }
+    ],
+    "negative_skills": [
+      "java",
+      "kubernetes",
+      "sql"
+    ]
+  },
+  {
+    "file_id": "eval_09",
+    "filename": "eval_09_devops_formatting.pdf",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "skills",
+      "projects",
+      "experience",
+      "certifications"
+    ],
+    "expected_skills": [
+      {
+        "skill_id": "ci-cd",
+        "canonical_name": "CI/CD",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_outcome"
+      },
+      {
+        "skill_id": "terraform",
+        "canonical_name": "Terraform",
+        "expected_section": "projects",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "linux",
+        "canonical_name": "Linux",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "jenkins",
+        "canonical_name": "Jenkins",
+        "expected_section": "experience",
+        "expected_evidence_strength": "demonstrated_use"
+      },
+      {
+        "skill_id": "docker",
+        "canonical_name": "Docker",
+        "expected_section": "skills",
+        "expected_evidence_strength": "listed"
+      },
+      {
+        "skill_id": "aws",
+        "canonical_name": "Amazon Web Services",
+        "expected_section": "certifications",
+        "expected_evidence_strength": "contextual_mention"
+      }
+    ],
+    "negative_skills": [
+      "react",
+      "c-plus-plus",
+      "php"
+    ]
+  },
+  {
+    "file_id": "eval_10",
+    "filename": "eval_10_minimal_header_only.docx",
+    "expected_status": "success",
+    "expected_sections": [
+      "header",
+      "summary"
+    ],
+    "expected_skills": [],
+    "negative_skills": [
+      "python",
+      "react",
+      "docker",
+      "java"
+    ]
+  }
+]

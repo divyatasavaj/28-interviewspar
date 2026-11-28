@@ -106,6 +106,7 @@ class EvidenceReference(BaseModel):
     snippet: str = Field(min_length=1, max_length=240)
     matched_alias: str
     parser_confidence: float = Field(ge=0.0, le=1.0)
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class RequirementAssessment(BaseModel):
@@ -214,6 +215,8 @@ class ResumeAssessment(BaseModel):
     recommendations: list[Recommendation] = Field(default_factory=list)
     rubric_id: str | None = None
     rubric_version: str | None = None
+    evidence_dataset_version: str | None = None
+    calculation_method: str = "deterministic_weighted_sum"
     catalog_version: str
     scoring_policy_version: str = ASSESSMENT_SCORING_POLICY_VERSION
     limitations: list[str] = Field(min_length=1)

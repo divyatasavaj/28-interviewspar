@@ -215,7 +215,12 @@ class RoleAssessmentTests(unittest.TestCase):
             created_at=CREATED_AT,
         )
 
-        finding = assessment.skill_gaps[0]
+        # WEAK_EVIDENCE skills are present in the resume (partially matched),
+        # so they belong in matched_requirements, not skill_gaps.
+        finding = next(
+            f for f in assessment.matched_requirements
+            if f.match_status is MatchStatus.WEAK_EVIDENCE
+        )
         self.assertIs(finding.match_status, MatchStatus.WEAK_EVIDENCE)
         self.assertEqual(assessment.score_components[0].evidence_factor, 0.5)
         self.assertEqual(assessment.score, 50.0)

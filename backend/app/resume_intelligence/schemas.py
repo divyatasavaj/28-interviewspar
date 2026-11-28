@@ -70,6 +70,7 @@ class ResumeSection(BaseModel):
     span: SourceSpan
     line_start: int = Field(ge=0)
     line_end: int = Field(ge=0)
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class SkillEvidence(BaseModel):
@@ -88,6 +89,7 @@ class SkillEvidence(BaseModel):
     catalog_version: str
     confidence: float = Field(ge=0.0, le=1.0)
     context_validated: bool = False
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class ProjectEvidence(BaseModel):
@@ -98,6 +100,7 @@ class ProjectEvidence(BaseModel):
     technology_skill_ids: list[str] = Field(default_factory=list)
     technology_names: list[str] = Field(default_factory=list)
     span: SourceSpan
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class WorkExperienceEvidence(BaseModel):
@@ -109,6 +112,7 @@ class WorkExperienceEvidence(BaseModel):
     description: str = Field(default="", max_length=1200)
     skill_ids: list[str] = Field(default_factory=list)
     span: SourceSpan
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class EducationEvidence(BaseModel):
@@ -119,6 +123,7 @@ class EducationEvidence(BaseModel):
     year: str = Field(default="", max_length=40)
     description: str = Field(default="", max_length=600)
     span: SourceSpan
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class CertificationEvidence(BaseModel):
@@ -128,6 +133,7 @@ class CertificationEvidence(BaseModel):
     issuer: str = Field(default="", max_length=160)
     description: str = Field(default="", max_length=600)
     span: SourceSpan
+    page_number: int | None = Field(default=None, ge=1)
 
 
 class ExtractionStats(BaseModel):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from datetime import date
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Sequence
 
 from .catalog import load_catalog
 from .job_market import TARGET_ROLE_IDS, apply_ingestion, ingest_file
+from .market_aggregation import aggregate_market_evidence
 from .rubric_builder import (
     apply_generated_rubrics,
     build_target_rubrics,
@@ -52,6 +54,22 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional directory for generated rubric JSON files.",
     )
     parser.add_argument(
+        "--allow-seniority",
+        action="store_true",
+        help="Ingest all seniority levels (junior/intern, entry-level, experienced) instead of quarantining non-entry-level titles.",
+    )
+    parser.add_argument(
+        "--aggregate",
+        action="store_true",
+        help="Compute role and seniority-level market evidence aggregation.",
+    )
+    parser.add_argument(
+        "--aggregation-output",
+        type=Path,
+        default=None,
+        help="Optional file path for market evidence aggregation JSON report.",
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="Write normalized records to MongoDB using idempotent upserts.",
@@ -79,14 +97,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         catalog,
         dataset_version=args.dataset_version,
         dry_run=not args.apply,
+        allow_seniority=args.allow_seniority,
     )
+
+    as_of_date = args.as_of_date
+    if as_of_date is None:
+        collected = [item.collected_at for item in result.postings]
+        as_of_date = max(collected) if collected else date.today()
 
     rubrics = []
     if args.generate_rubrics or args.role or args.rubric_output:
-        as_of_date = args.as_of_date
-        if as_of_date is None:
-            collected = [item.collected_at for item in result.postings]
-            as_of_date = max(collected) if collected else date.today()
         rubrics = build_target_rubrics(
             catalog,
             result.postings,
@@ -118,6 +138,39 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.rubric_output is not None:
         paths = write_rubric_documents(args.rubric_output, rubrics)
         print(f"Wrote {len(paths)} rubric document(s) to {args.rubric_output}.")
+
+    if args.aggregate or args.aggregation_output:
+        report = aggregate_market_evidence(
+            result.postings,
+            catalog,
+            thresholds,
+            dataset_version=result.dataset_version,
+            as_of_date=as_of_date,
+            role_ids=args.role or TARGET_ROLE_IDS,
+            confidence_policy=threshold_document.confidence_policy,
+        )
+        print(f"Market Evidence Aggregation: {len(report.aggregations)} role-seniority group(s) analyzed.")
+        for agg in report.aggregations:
+            qg = agg.quality_gate
+            print(
+                f"  [{agg.role_id} / {agg.seniority}]: N={agg.denominator} eligible | "
+                f"tier={qg.evidence_tier} | confidence={qg.confidence} | "
+                f"top skills={len(agg.skill_frequencies)}"
+            )
+            for top_skill in agg.skill_frequencies[:5]:
+                print(
+                    f"    - {top_skill.canonical_name}: req={top_skill.required_count} ({top_skill.required_rate:.1%}), "
+                    f"pref={top_skill.preferred_count} ({top_skill.preferred_rate:.1%}), "
+                    f"mention={top_skill.mention_count} ({top_skill.mention_rate:.1%}) [N={top_skill.denominator}]"
+                )
+        if args.aggregation_output is not None:
+            output_path = Path(args.aggregation_output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(
+                json.dumps(report.model_dump(mode="json"), indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(f"Wrote aggregation report to {output_path}.")
 
     if not args.apply:
         print("Dry run only; no database connection was opened.")

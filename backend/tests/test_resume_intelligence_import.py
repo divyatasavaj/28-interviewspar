@@ -28,7 +28,7 @@ class ImportDocumentTests(unittest.TestCase):
         cls.documents = prepare_documents(cls.catalog)
 
     def test_documents_match_catalog_counts(self) -> None:
-        self.assertEqual(len(self.documents["source_registry"]), 9)
+        self.assertEqual(len(self.documents["source_registry"]), 10)
         self.assertEqual(len(self.documents["skill_taxonomy"]), 132)
         self.assertEqual(len(self.documents["role_taxonomy"]), 35)
         self.assertEqual(len(self.documents["role_rubrics"]), 5)

@@ -24,7 +24,7 @@ class CatalogDataTests(unittest.TestCase):
         cls.catalog = load_catalog(DATA_DIR)
 
     def test_expected_catalog_counts(self) -> None:
-        self.assertEqual(len(self.catalog.sources), 9)
+        self.assertEqual(len(self.catalog.sources), 10)
         self.assertEqual(len(self.catalog.roles), 35)
         self.assertEqual(len(self.catalog.rubrics), 5)
         self.assertGreaterEqual(len(self.catalog.skills), 120)

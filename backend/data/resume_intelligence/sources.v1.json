@@ -245,6 +245,33 @@
       ],
       "verified_on": "2026-10-21",
       "verification_note": "Project-owned curation; no external dataset is represented."
+    },
+    {
+      "source_id": "licensed-local-dataset",
+      "content_kind": "job_postings",
+      "job_posting_import_allowed": true,
+      "name": "Locally supplied licensed job postings",
+      "official_url": null,
+      "format": "CSV, JSON",
+      "acquisition_method": "Authorized local import of job-posting records under data license, open data grant (CC0 / CC BY / GODL-India), or employer partner agreement",
+      "version": "2026-10-22.1",
+      "geographic_scope": "India",
+      "license": {
+        "name": "Permitted Data License",
+        "url": null,
+        "redistribution": "allowed_with_attribution",
+        "commercial_use": "allowed_with_attribution",
+        "attribution": "Supplied under authorized license for skill extraction, qualification analysis, and aggregate rubric evidence."
+      },
+      "permitted_use": "Role mapping, skill extraction, deduplication, seniority breakdown, and statistical evidence aggregation without persisting raw job description text.",
+      "retention_scope": "Normalized skill identifiers, source metadata, provenance references, and aggregate statistics only. Raw description text is strictly ephemeral and never stored.",
+      "status": "approved_for_import",
+      "limitations": [
+        "Sample represents supplied licensed records only.",
+        "Raw job descriptions are discarded after skill extraction and not retained."
+      ],
+      "verified_on": "2026-10-22",
+      "verification_note": "Registered authorized source for Phase 7 permitted local dataset ingestion."
     }
   ]
 }
