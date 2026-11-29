@@ -1,0 +1,77 @@
+import test,{after,before} from 'node:test';
+import assert from 'node:assert/strict';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createServer} from 'vite';
+
+let server,Assignment,Attendance,ReleaseFeedback,FinancialControls;
+before(async()=>{
+  server=await createServer({server:{middlewareMode:true,ws:false},appType:'custom',logLevel:'error'});
+  ({Assignment,Attendance,ReleaseFeedback}=await server.ssrLoadModule('/src/components/recruitment/InterviewDetail.jsx'));
+  ({FinancialControls}=await server.ssrLoadModule('/src/components/recruitment/Finance.jsx'));
+});
+after(async()=>{await server?.close();});
+
+const render=(Component,props)=>renderToStaticMarkup(createElement(Component,props));
+const booking={_id:'interview-one',version:3,status:'scheduled',access:'candidate',
+  job_snapshot:{domain:'Backend'},availability:[],candidate_joined_at:null,interviewer_joined_at:null};
+
+test('participants confirm attendance once and retain a visible confirmation',()=>{
+  const waiting=render(Attendance,{booking});
+  assert.match(waiting,/Confirm I joined the interview/);
+  const confirmed=render(Attendance,{booking:{...booking,candidate_joined_at:'2030-01-01T10:00:00Z'}});
+  assert.match(confirmed,/Your attendance is confirmed/);
+  assert.doesNotMatch(confirmed,/Confirm I joined the interview|type="submit"/);
+  const interviewer=render(Attendance,{booking:{...booking,status:'in_progress',access:'interviewer',interviewer_joined_at:'2030-01-01T10:00:00Z'}});
+  assert.match(interviewer,/Your attendance is confirmed/);
+  assert.doesNotMatch(interviewer,/Confirm I joined the interview/);
+});
+
+test('hiring staff can inspect attendance without confirming on behalf of participants',()=>{
+  const html=render(Attendance,{booking:{...booking,access:'owner'}});
+  assert.match(html,/Candidate attendance|Interviewer attendance/);
+  assert.doesNotMatch(html,/type="submit"|Your attendance is confirmed/);
+  assert.equal(render(Attendance,{booking:{...booking,status:'reviewed'}}),'');
+});
+
+test('missing domain expertise explains the next step instead of showing an unusable assignment form',()=>{
+  const html=render(Assignment,{booking,professionals:[{_id:'other',name:'Other expert',headline:'HR interviewer',expertise:['HR'],availability:[]} ]});
+  assert.match(html,/No approved interviewer currently matches Backend/);
+  assert.match(html,/administrator/);
+  assert.doesNotMatch(html,/<form|Offer interview assignment/);
+  const available=render(Assignment,{booking,professionals:[{_id:'expert',name:'Backend expert',headline:'Backend interviewer',expertise:['backend'],availability:[]} ]});
+  assert.match(available,/Backend expert/);
+  assert.match(available,/Offer interview assignment/);
+});
+
+test('a missing pricing policy explains setup and cannot create a quotation with an empty selector',()=>{
+  const html=render(FinancialControls,{booking:{...booking,status:'offered'},policies:[]});
+  assert.match(html,/Create a test pricing policy in Administration/);
+  assert.match(html,/No default prices or commissions/);
+  assert.doesNotMatch(html,/name="policy"|type="submit"/);
+});
+
+test('releasing a corrected evaluation clearly distinguishes current and previously shared revisions',()=>{
+  const html=render(ReleaseFeedback,{booking:{...booking,status:'reviewed',evaluation:{revision:2},
+    feedback_released:true,released_evaluation_revision:1,feedback_up_to_date:false}});
+  assert.match(html,/Evaluation revision 2 has not been released/);
+  assert.match(html,/candidate still sees revision 1/);
+  assert.match(html,/Release updated feedback/);
+  assert.match(html,/<details[^>]* open=""/);
+});
+
+test('a changed hiring decision needs release even when the evaluation revision is unchanged',()=>{
+  const html=render(ReleaseFeedback,{booking:{...booking,status:'reviewed',evaluation:{revision:1},
+    feedback_released:true,released_evaluation_revision:1,feedback_up_to_date:false}});
+  assert.match(html,/latest company decision has not been released/);
+  assert.doesNotMatch(html,/Evaluation revision 1 has not been released|Feedback is up to date/);
+});
+
+test('up-to-date feedback retains saved college sharing and permits an intentional sharing update',()=>{
+  const html=render(ReleaseFeedback,{booking:{...booking,status:'reviewed',evaluation:{revision:1},college_id:'college-one',
+    feedback_released:true,released_evaluation_revision:1,release_to_college:true,feedback_up_to_date:true}});
+  assert.match(html,/Feedback is up to date/);
+  assert.match(html,/Update feedback sharing|Update released feedback/);
+  assert.match(html,/<input[^>]*checked=""[^>]*name="share_college"|<input[^>]*name="share_college"[^>]*checked=""/);
+  assert.doesNotMatch(html,/<details[^>]* open=""/);
+});

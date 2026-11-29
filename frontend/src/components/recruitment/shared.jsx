@@ -1,7 +1,10 @@
 import {useState} from 'react';
+import {Link,useLocation} from 'react-router-dom';
 import {dateLabel,localInput,request,text} from '../../utils/recruitment';
 
 export function ResourceStatus({resource}) {
+  const {pathname,search,hash}=useLocation();
+  if(resource.status===401)return <p role="alert" className="recruit-error">Your session has ended. <Link className="text-action" to="/login" state={{returnTo:{pathname,search,hash}}}>Sign in again</Link></p>;
   if(resource.error)return <p role="alert" className="recruit-error">{resource.error} <button type="button" onClick={resource.retry}>Retry</button></p>;
   if(resource.loading && !resource.data)return <p role="status">Loading…</p>;
   return null;

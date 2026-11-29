@@ -122,8 +122,6 @@ def save_booking(db, booking, expected_version, session):
 
 
 def role_for_booking(db, booking, user, session=None):
-    if admin(user):
-        return "admin"
     uid = user_id(user)
     if booking.get("candidate_user_id") == uid:
         return "candidate"
@@ -131,6 +129,8 @@ def role_for_booking(db, booking, user, session=None):
         return "invitee"
     if booking.get("interviewer_id") == uid:
         return "interviewer"
+    if admin(user):
+        return "admin"
     membership = db.recruitment_memberships.find_one({
         "_id": key(booking["org_id"], uid), "active": True,
     }, session=session)
@@ -147,7 +147,24 @@ def role_for_booking(db, booking, user, session=None):
 
 
 def require_booking_staff(db, booking, user, owner=False, session=None):
+    if user_id(user) in {booking.get("candidate_user_id"), booking.get("interviewer_id")}:
+        raise HTTPException(403, "Another hiring team member must manage your interview's company review and approvals.")
     return org_access(db, booking["org_id"], user, write=True, owner=owner, session=session)
+
+
+def disclosed_decision(booking):
+    """Keep the outcome paired with the evidence the company actually released."""
+    if "released_decision" in booking:
+        return booking["released_decision"]
+    # Preserve proven pre-release outcomes from older records. A later decision
+    # cannot be inferred to belong to an earlier disclosure.
+    released = booking.get("released_evaluation")
+    current = booking.get("evaluation")
+    decision_at, released_at = booking.get("decision_at"), booking.get("released_at")
+    if (released and current and released["revision"] == current["revision"]
+            and decision_at and released_at and decision_at <= released_at):
+        return booking.get("decision", "pending")
+    return "pending"
 
 
 def booking_view(db, booking, user, session=None):
@@ -170,9 +187,15 @@ def booking_view(db, booking, user, session=None):
     else:
         output["evaluation"] = (booking.get("released_evaluation")
                                 if role != "college" or booking.get("release_to_college") else None)
-        if not output["evaluation"]:
-            output["decision"] = "pending"
+        output["decision"] = disclosed_decision(booking) if output["evaluation"] else "pending"
     output["feedback_released"] = bool(booking.get("released_evaluation"))
+    if role in {"owner", "recruiter", "viewer", "admin"}:
+        released_revision = (booking.get("released_evaluation") or {}).get("revision")
+        output["released_evaluation_revision"] = released_revision
+        output["release_to_college"] = bool(booking.get("release_to_college"))
+        output["feedback_up_to_date"] = bool(released_revision
+            and released_revision == (booking.get("evaluation") or {}).get("revision")
+            and booking.get("decision", "pending") == disclosed_decision(booking))
     if role in {"owner", "recruiter", "viewer", "admin"} or (role in {"candidate", "interviewer"} and booking["status"] in {"scheduled", "in_progress", "evaluated", "reviewed", "correction_requested"}):
         output["meeting_url"] = booking.get("meeting_url")
     quote = db.recruitment_quotes.find_one({"_id": booking.get("quote_id")}, session=session) if booking.get("quote_id") else None

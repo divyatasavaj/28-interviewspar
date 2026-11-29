@@ -15,7 +15,7 @@ export function InvitationReview({invitationId,token,revision,onDone}) {
         ...(token?{token}:{}),consent:form.has('consent'),
         availability:invitation.kind==='candidate'?readWindow(form):[],
         share_with_employers:form.has('employer_sharing'),
-      })} onDone={onDone} button="Accept invitation">
+      })} onDone={result=>onDone(result,invitation,true)} button="Accept invitation">
         {invitation.kind==='candidate' && <>
           <h3>Your availability</h3><AvailabilityFields/>
           <p>Your name, invitation details, attendance confirmations and interview evaluation are shared with the hiring company and assigned interviewer. Feedback is released by the company. Private practice history is separate.</p>
@@ -25,7 +25,7 @@ export function InvitationReview({invitationId,token,revision,onDone}) {
           <label className="recruit-checkbox"><input type="checkbox" name="employer_sharing"/>Allow this college to share my name and email with its partner employers after screening.</label></>}
         <label className="recruit-checkbox"><input type="checkbox" name="consent" required/>{invitation.kind==='candidate'?'I understand this is a company recruitment interview and consent to the stated information sharing.':'I agree to join this organization or placement workflow as described.'}</label>
       </Form>
-      <Form submit={()=>request('/invitations/'+invitationId+'/decline',{})} onDone={onDone} button="Decline invitation"/>
+      <Form submit={()=>request('/invitations/'+invitationId+'/decline',{})} onDone={result=>onDone(result,invitation,false)} button="Decline invitation"/>
     </>}
   </section>;
 }

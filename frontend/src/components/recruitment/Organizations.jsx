@@ -223,10 +223,13 @@ function College({organization,revision,onRefresh,onOpen}) {
           })} onDone={onRefresh} button="Save screening">
             <Field label="Screening outcome"><select name="outcome" defaultValue={student.screening}><option value="pending">Pending</option><option value="passed">Passed</option><option value="not_selected">Not selected</option></select></Field><Note label="Screening evidence"/>
           </Form>
-          {student.screening==='passed' && student.share_with_employers && <Form submit={form=>request('/openings/'+text(form,'job')+'/referrals',{student_id:student._id,round_label:text(form,'round')})} onDone={onRefresh} button="Refer to partner company">
+          {student.screening==='passed' && student.share_with_employers && <>
+            <ResourceStatus resource={partners}/>
+            {partners.data && !partners.data.items.length && <p className="recruit-help">No partner opening is available yet. Ask the hiring company to add this college to an open hiring role, then refresh the workspace.</p>}
+            {!!partners.data?.items.length && <Form submit={form=>request('/openings/'+text(form,'job')+'/referrals',{student_id:student._id,round_label:text(form,'round')})} onDone={onRefresh} button="Refer to partner company">
             <Field label="Partner opening"><select name="job" required><option value="">Choose an authorized opening</option>{partners.data?.items.map(job=><option key={job._id} value={job._id}>{job.title}</option>)}</select></Field>
             <Field label="Interview round" name="round" defaultValue="Technical round" maxLength={100}/>
-          </Form>}
+          </Form>}</>}
         </>}
       </details>)}
     </section>
@@ -237,7 +240,7 @@ function College({organization,revision,onRefresh,onOpen}) {
 export default function Organizations({organization,revision,onRefresh,onOpen}) {
   const jobs=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/openings':null,revision);
   const bookings=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
-  const directory=useResource('/directory');
+  const directory=useResource('/directory',revision);
   const [jobId,setJobId]=useState('');
   const [filter,setFilter]=useState('all');
   const [offset,setOffset]=useState(0);
@@ -263,7 +266,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
     <Team organization={organization} onRefresh={onRefresh}/>
     <PendingInvitations organization={organization} onRefresh={onRefresh}/>
     {organization.kind==='college' ? <College organization={organization} revision={revision} onRefresh={onRefresh} onOpen={onOpen}/> : <>
-      {writable && <OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} onRefresh={onRefresh}/>}
+      {writable && <><ResourceStatus resource={directory}/><OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} onRefresh={onRefresh}/></>}
       <ResourceStatus resource={jobs}/>
       {!!jobs.data?.items.length && <section className="recruit-panel">
         <Field label="Hiring opening"><select value={job?._id || ''} onChange={event=>setJobId(event.target.value)}>{jobs.data.items.map(item=><option key={item._id} value={item._id}>{item.title} · {item.status}</option>)}</select></Field>
@@ -274,7 +277,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
       {job && writable && <CandidateInvites key={job._id} job={job} onRefresh={onRefresh}/>}
       {job && writable && job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} colleges={directory.data?.colleges || []} job={job} onRefresh={onRefresh}/>}
       <section className="recruit-panel"><h3>Candidate interviews</h3><ResourceStatus resource={bookings}/>
-        <Field label="Filter progress"><select value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">All loaded interviews</option>{['invited','awaiting_assignment','offered','scheduled','in_progress','evaluated','reviewed','cancelled','no_show'].map(value=><option value={value} key={value}>{statusLabel(value)}</option>)}</select></Field>
+        <Field label="Filter progress"><select value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">All loaded interviews</option>{['invited','awaiting_assignment','offered','declined','scheduled','in_progress','evaluated','reviewed','cancelled','no_show'].map(value=><option value={value} key={value}>{statusLabel(value)}</option>)}</select></Field>
         <BookingTable items={items.filter(item=>filter==='all'||item.status===filter)} onOpen={onOpen}/>
         {items.length>=100 && more && <button className="text-action" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Loading…':'Load more interviews'}</button>}
         {loadError && <p role="alert">{loadError}</p>}

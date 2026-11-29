@@ -152,6 +152,8 @@ def run(client, db):
     check("Integer quotation arithmetic is exact and remains test-only",
           row["quote"]["company_total_minor"]==111800 and booking(expert)["quote"]["interviewer_net_minor"]==87200)
     call("POST",f"/bookings/{bid}/quote/approve",recruiter,{"version":row["version"]},404)
+    db.users.update_one({"_id": ObjectId(expert["id"])}, {"$set": {"recruitment_admin": True}})
+    assert booking(expert)["access"] == "interviewer"
     action(expert,"accept_offer",conflict_clear=True)
     assert booking(candidate)["meeting_url"].startswith("https://")
     assert "quote" not in booking(viewer)
@@ -168,6 +170,8 @@ def run(client, db):
     call("POST",f"/bookings/{bid}/finance-events",operator,{**collect,"note":"Different request under the same key"},409)
     check("No live settlement route exists and duplicate company collection is prevented")
 
+    db.users.update_one({"_id": ObjectId(candidate["id"])}, {"$set": {"recruitment_admin": True}})
+    assert booking(candidate)["access"] == "candidate" and "quote" not in booking(candidate)
     action(candidate,"join")
     row = action(expert,"join")
     evaluation = {"version":row["version"],"ratings":[
@@ -181,6 +185,11 @@ def run(client, db):
         {"criterion_id":"api","score":500,"evidence":"Invalid score outside configured bounds."}]},422)
     call("POST",f"/bookings/{bid}/evaluation",expert,evaluation)
     assert booking(candidate)["evaluation"] is None
+    for participant in [expert, candidate]:
+        call("POST",f"/bookings/{bid}/actions",participant,{"version":booking(participant)["version"],"action":"review"},403)
+    check("Administrator participants can accept, attend and evaluate without seeing unreleased candidate feedback or self-reviewing")
+    db.users.update_one({"_id": ObjectId(expert["id"])}, {"$set": {"recruitment_admin": False}})
+    db.users.update_one({"_id": ObjectId(candidate["id"])}, {"$set": {"recruitment_admin": False}})
     action(owner,"review")
     action(owner,"shortlist",note="Proceed to a company final round.")
     action(owner,"release_feedback")
@@ -189,9 +198,18 @@ def run(client, db):
     revised = {**evaluation,"version":booking(expert)["version"]}
     call("POST",f"/bookings/{bid}/evaluation",expert,revised)
     assert booking(candidate)["evaluation"]["revision"]==1
+    assert booking()["decision"] == "pending" and booking(candidate)["decision"] == "shortlist"
     action(owner,"review")
     check("Corrections retain evaluation history and preserve the previously released revision",
           len(booking()["evaluation_history"])==1)
+    action(owner,"reject",note="Revised evidence requires a different synthetic company outcome.")
+    assert booking(candidate)["decision"] == "shortlist"
+    action(owner,"release_feedback")
+    assert booking(candidate)["evaluation"]["revision"] == 2 and booking(candidate)["decision"] == "reject"
+    action(owner,"hold",note="Pending a further company discussion.")
+    assert booking(candidate)["decision"] == "reject"
+    action(owner,"release_feedback")
+    check("Corrected evaluations reset company decisions and newly changed outcomes stay hidden until explicit release",booking(candidate)["decision"] == "hold")
 
     case = call("POST","/cases",candidate,{"booking_id":bid,"kind":"dispute","message":"Please review this synthetic concern before settlement."},201)
     payout = {"idempotency_key":"test-payout-one","action":"payout","note":"Clearly simulated interviewer settlement."}

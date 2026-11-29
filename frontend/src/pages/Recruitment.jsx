@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import DashboardNavbar from '../components/DashboardNavbar';
 import Organizations,{OrganizationCreator} from '../components/recruitment/Organizations';
@@ -8,6 +8,7 @@ import Inbox,{InvitationReview} from '../components/recruitment/Inbox';
 import InterviewDetail from '../components/recruitment/InterviewDetail';
 import {Field,ResourceStatus} from '../components/recruitment/shared';
 import {dateLabel} from '../utils/recruitment';
+import {acceptedInvitationDestination,recruitmentView} from '../utils/recruitmentNavigation';
 import {useResource} from '../components/recruitment/useRecruitmentResource';
 import '../styles/recruitment.css';
 
@@ -17,28 +18,55 @@ export default function Recruitment() {
   const [params]=useSearchParams();
   const location=useLocation(),navigate=useNavigate();
   const requestedView=params.get('view');
-  const view=['inbox','organizations','professional','admin'].includes(requestedView)?requestedView:'inbox';
   const organizationId=params.get('org');
   const bookingId=params.get('interview');
   const invitationId=params.get('invite');
   const token=new URLSearchParams(location.hash.slice(1)).get('token');
   const workspace=useResource('/workspace',revision);
+  const view=recruitmentView(requestedView,workspace.data);
+  useEffect(()=>{
+    if(!workspace.data || ['inbox','organizations','professional','admin'].includes(requestedView))return;
+    const query=new URLSearchParams(location.search);query.set('view',view);
+    navigate({pathname:location.pathname,search:'?'+query,hash:location.hash},{replace:true});
+  },[workspace.data,requestedView,view,location.pathname,location.search,location.hash,navigate]);
   const selectedId=organizationId || workspace.data?.organizations[0]?._id;
   const organization=useResource(view==='organizations' && selectedId?'/organizations/'+selectedId:null,revision);
   const cases=useResource('/cases',revision);
+  const detail=useRef(null);
+  const hasWorkspace=Boolean(workspace.data);
+  useEffect(()=>{
+    if(!bookingId && !invitationId)return;
+    detail.current?.focus({preventScroll:true});
+    detail.current?.scrollIntoView({block:'start',behavior:'instant'});
+  },[bookingId,invitationId,hasWorkspace]);
+  useEffect(()=>{
+    let lastRefresh=performance.now();
+    const refreshOnReturn=()=>{
+      const stamp=performance.now();
+      if(document.visibilityState!=='visible' || stamp-lastRefresh<1000)return;
+      lastRefresh=stamp;setRevision(value=>value+1);
+    };
+    window.addEventListener('focus',refreshOnReturn);
+    document.addEventListener('visibilitychange',refreshOnReturn);
+    return()=>{window.removeEventListener('focus',refreshOnReturn);document.removeEventListener('visibilitychange',refreshOnReturn);};
+  },[]);
   const refresh=result=>{
     if(typeof result?.message==='string' && !result._id)setNotice(result.message);
     setRevision(value=>value+1);
   };
   function change(next,replace=false){
+    setNotice('');
     const query=new URLSearchParams(next);
     navigate({pathname:'/recruitment',search:'?'+query,hash:''},{replace});
   }
   const openInterview=id=>change({view,...(selectedId?{org:selectedId}:{}),interview:id});
   const closeInterview=()=>change({view,...(selectedId?{org:selectedId}:{})});
-  const afterAcceptance=()=>{refresh();change({view:'inbox'},true);};
+  const afterAcceptance=(result,invitation,accepted)=>{
+    refresh();change(acceptedInvitationDestination(invitation,accepted),true);
+    setNotice(result?.message || 'Invitation updated.');
+  };
   const user=workspace.data?.user;
-  const tabs=[['inbox','My invitations'],['organizations','Organizations'],['professional','Interviewer work'],...(user?.admin?[['admin','Administration']]:[])];
+  const tabs=[['inbox','My interviews & invites'],['organizations','Organizations'],['professional','Interviewer work'],...(user?.admin?[['admin','Administration']]:[])];
   return <div className="recruitment">
     <DashboardNavbar name={user?.name}/>
     <main className="workspace-page recruit-page page-enter">
@@ -49,10 +77,12 @@ export default function Recruitment() {
       {notice && <div className="recruit-save-notice" role="status"><span>{notice}</span><button type="button" className="text-action" aria-label="Dismiss confirmation" onClick={()=>setNotice('')}>Dismiss</button></div>}
       {workspace.data && <>
         {!user.email_verified && <p className="recruit-test-banner">Verify your email before creating or managing an organization, accepting invitations, or receiving professional approval. <Link className="text-action" to="/account?tab=profile">Open email verification</Link></p>}
-        <nav className="page-tabs" aria-label="Recruitment sections">{tabs.map(([key,label])=><Link key={key} to={'/recruitment?view='+key} aria-current={view===key?'page':undefined}>{label}</Link>)}</nav>
+        <nav className="page-tabs" aria-label="Recruitment sections">{tabs.map(([key,label])=><Link key={key} to={'/recruitment?'+new URLSearchParams({view:key,...(key==='organizations' && selectedId?{org:selectedId}:{})})} onClick={()=>setNotice('')} aria-current={view===key?'page':undefined}>{label}</Link>)}</nav>
         {!invitationId && !bookingId && <p className="recruit-step">{view==='inbox'?'Invited to an interview? Review your invitation below, share your availability, and follow the confirmed schedule.':view==='organizations'?'Hiring or coordinating placements? Choose an organization or create one below, then add an opening or invite students.':view==='professional'?'Want to conduct interviews? Apply with your professional experience, then manage approved assignments here.':'Review verification evidence, configure test quotations, and resolve cases from this workspace.'}</p>}
-        {invitationId && <InvitationReview invitationId={invitationId} token={token} revision={revision} onDone={afterAcceptance}/>}
-        {bookingId && <InterviewDetail key={bookingId} bookingId={bookingId} revision={revision} onRefresh={refresh} onClose={closeInterview} isAdmin={user.admin}/>}
+        {(invitationId || bookingId) && <div ref={detail} className="recruit-detail-anchor" tabIndex={-1} aria-label={invitationId?'Invitation details':'Interview details'}>
+          {invitationId && <InvitationReview key={invitationId} invitationId={invitationId} token={token} revision={revision} onDone={afterAcceptance}/>}
+          {bookingId && <InterviewDetail key={bookingId} bookingId={bookingId} revision={revision} onRefresh={refresh} onClose={closeInterview} isAdmin={user.admin}/>}
+        </div>}
         {view==='inbox' && <Inbox workspace={workspace.data} onOpen={openInterview} onInvitation={id=>change({view:'inbox',invite:id})}/>}
         {view==='professional' && <ProfessionalWork workspace={workspace.data} onRefresh={refresh} onOpen={openInterview}/>}
         {view==='organizations' && <>

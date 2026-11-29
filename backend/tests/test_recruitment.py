@@ -1,12 +1,19 @@
 """Money, consent and recruitment input boundaries; live transactions have a separate runner."""
 from datetime import datetime, timedelta, timezone
+import os
 import unittest
 
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+# These pure boundary checks must not load a personal Atlas URI from .env when
+# run on their own. The local URI is never queried by these tests.
+os.environ.setdefault("MONGODB_URL", "mongodb://127.0.0.1:27017/recruitment_unit")
+os.environ.setdefault("JWT_SECRET", "test-only-recruitment-boundary-key-with-enough-entropy")
+
 from app.recruitment.finance import calculate, rate
 from app.recruitment.schemas import Acceptance, Assignment, Opening, Pricing, Rating
+from app.recruitment.core import booking_view, disclosed_decision, require_booking_staff, role_for_booking
 
 
 def policy(**overrides):
@@ -21,6 +28,66 @@ def policy(**overrides):
 
 
 class RecruitmentBoundaryTests(unittest.TestCase):
+    def test_administrator_participant_scope_still_allows_their_interview_actions(self):
+        user = {"_id": "person", "email": "person@example.com", "email_verified": True, "recruitment_admin": True}
+        self.assertEqual(role_for_booking(None, {"candidate_user_id": "person"}, user), "candidate")
+        self.assertEqual(role_for_booking(None, {"candidate_user_id": None, "candidate_email": "person@example.com"}, user), "invitee")
+        self.assertEqual(role_for_booking(None, {"candidate_user_id": "other", "interviewer_id": "person"}, user), "interviewer")
+        self.assertEqual(role_for_booking(None, {"candidate_user_id": "other", "interviewer_id": "expert"}, user), "admin")
+
+    def test_participants_cannot_use_admin_privilege_to_approve_their_own_company_review(self):
+        for field in ["candidate_user_id", "interviewer_id"]:
+            with self.subTest(field=field), self.assertRaises(HTTPException) as caught:
+                require_booking_staff(None, {field: "person"}, {"_id": "person", "recruitment_admin": True})
+            self.assertEqual(caught.exception.status_code, 403)
+
+    def test_released_decisions_stay_with_their_released_feedback_for_candidates_and_colleges(self):
+        booking = {
+            "candidate_user_id": "candidate", "candidate_email": "candidate@example.com",
+            "org_id": "company", "college_id": "college", "college_consent": True,
+            "release_to_college": True, "status": "reviewed", "decision": "reject",
+            "evaluation": {"revision": 2, "internal_notes": "private"},
+            "released_evaluation": {"revision": 1}, "released_decision": "shortlist",
+        }
+        candidate = booking_view(None, booking, {"_id": "candidate", "recruitment_admin": True})
+        self.assertEqual(candidate["access"], "candidate")
+        self.assertEqual(candidate["evaluation"], {"revision": 1})
+        self.assertEqual(candidate["decision"], "shortlist")
+        self.assertNotIn("evaluation_history", candidate)
+        self.assertNotIn("release_to_college", candidate)
+        staff = booking_view(None, booking, {"_id": "operator", "recruitment_admin": True})
+        self.assertEqual(staff["released_evaluation_revision"], 1)
+        self.assertTrue(staff["release_to_college"])
+        self.assertFalse(staff["feedback_up_to_date"])
+        same_revision = {**booking, "evaluation": {"revision": 1}}
+        self.assertFalse(booking_view(None, same_revision, {"_id": "operator", "recruitment_admin": True})["feedback_up_to_date"])
+        same_revision["decision"] = "shortlist"
+        self.assertTrue(booking_view(None, same_revision, {"_id": "operator", "recruitment_admin": True})["feedback_up_to_date"])
+
+        class Memberships:
+            def find_one(self, query, **kwargs):
+                from app.recruitment.core import key
+                return {"role": "owner"} if query["_id"] == key("college", "coordinator") else None
+        class Database:
+            recruitment_memberships = Memberships()
+        college = booking_view(Database(), booking, {"_id": "coordinator"})
+        self.assertEqual(college["access"], "college")
+        self.assertEqual(college["evaluation"], {"revision": 1})
+        self.assertEqual(college["decision"], "shortlist")
+        booking["release_to_college"] = False
+        hidden = booking_view(Database(), booking, {"_id": "coordinator"})
+        self.assertIsNone(hidden["evaluation"])
+        self.assertEqual(hidden["decision"], "pending")
+
+    def test_legacy_outcomes_need_evidence_that_they_predated_the_matching_release(self):
+        released_at = datetime.now(timezone.utc)
+        booking = {"decision": "shortlist", "evaluation": {"revision": 1}, "released_evaluation": {"revision": 1},
+                   "decision_at": released_at - timedelta(minutes=1), "released_at": released_at}
+        self.assertEqual(disclosed_decision(booking), "shortlist")
+        self.assertEqual(disclosed_decision({**booking, "decision_at": released_at + timedelta(minutes=1)}), "pending")
+        self.assertEqual(disclosed_decision({**booking, "evaluation": {"revision": 2}}), "pending")
+        self.assertEqual(disclosed_decision({"decision": "hire"}), "pending")
+
     def test_minor_unit_rounding_is_half_up_without_floating_point(self):
         self.assertEqual(rate(1, 5000), 1)
         self.assertEqual(rate(1, 4999), 0)

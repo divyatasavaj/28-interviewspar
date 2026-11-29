@@ -57,6 +57,7 @@
 .recruit-table details { min-width:180px; max-width:360px; }
 .recruit-empty { color:var(--muted); padding:16px 0; }
 .recruit-detail { border:2px solid var(--action); scroll-margin-top:92px; }
+.recruit-detail-anchor { scroll-margin-top:92px; }
 .recruit-detail-heading { display:flex; justify-content:space-between; gap:18px; align-items:flex-start; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:18px; }
 .recruit-detail-heading>button { flex-shrink:0; }
 .recruit-detail-heading h2 { margin:6px 0; }

@@ -176,15 +176,19 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
             released = deepcopy(booking["evaluation"])
             released.pop("internal_notes", None)
             booking.update(released_evaluation=released, released_at=now(),
+                           released_decision=booking.get("decision", "pending"),
+                           released_decision_revision=released["revision"],
                            release_to_college=body.release_to_college and bool(booking.get("college_consent")))
         elif operation in {"shortlist", "hold", "reject", "hire"}:
             if status != "reviewed":
                 raise HTTPException(409, "Review the evaluation before making a hiring decision.")
-            booking.update(decision=operation, decision_note=body.note, decision_at=now())
+            booking.update(decision=operation, decision_note=body.note, decision_at=now(),
+                           decision_revision=booking["evaluation"]["revision"])
         else:
             raise HTTPException(422, "Unsupported interview action")
         save_booking(db, booking, body.version, session)
-        audit(db, user, operation, booking_id, booking["org_id"], {"note": body.note}, session)
+        audit(db, user, operation, booking_id, booking["org_id"],
+              {"note": body.note, "evaluation_revision": (booking.get("evaluation") or {}).get("revision")}, session)
         return booking_view(db, booking, user, session)
     return transact(db, action)
 
@@ -217,6 +221,10 @@ def submit_evaluation(booking_id: str, body: schema.Evaluation, db=Depends(recru
             **body.model_dump(exclude={"version"}), "revision": len(history) + 1,
             "submitted_at": now(), "interviewer_id": user_id(user),
         }
+        # A corrected evaluation needs a fresh company decision. Previously
+        # released evidence/outcomes stay intact until another explicit release.
+        booking.update(decision="pending", decision_note="", decision_at=None,
+                       decision_revision=None, reviewed_at=None)
         booking["status"] = "evaluated"
         if booking["finance"]["payout_status"] != "test_paid":
             booking["finance"]["payout_status"] = "pending_review"

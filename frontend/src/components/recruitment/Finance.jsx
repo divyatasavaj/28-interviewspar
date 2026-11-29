@@ -94,11 +94,11 @@ export function FinancialControls({booking,policies,onRefresh}) {
   return <section className="recruit-panel">
     <h3>Administrator · test finance</h3>
     <p>These actions create simulated records. They cannot collect money or transfer funds.</p>
-    {['offered','declined'].includes(booking.status) && <Form submit={form=>request('/bookings/'+booking._id+'/quote',{
+    {['offered','declined'].includes(booking.status) && (policies.length ? <Form submit={form=>request('/bookings/'+booking._id+'/quote',{
       version:booking.version,policy_id:text(form,'policy'),
     })} onDone={onRefresh} button="Create quotation">
       <Field label="Explicit pricing policy"><select required name="policy"><option value="">Choose a test policy</option>{policies?.map(policy=><option value={policy._id} key={policy._id}>{policy.name} · {policy.currency} · {dateLabel(policy.created_at)}</option>)}</select></Field>
-    </Form>}
+    </Form> : <p>Create a test pricing policy in Administration before creating this quotation. No default prices or commissions are applied.</p>)}
     {booking.quote?.approved_at && <Form submit={form=>request('/bookings/'+booking._id+'/finance-events',{
       idempotency_key:key,action:operation,mode:'test',note:text(form,'note'),
       ...(operation==='refund' && text(form,'amount')?{amount_minor:amountToMinor(text(form,'amount'),booking.quote.currency_decimals)}:{}),

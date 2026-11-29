@@ -4,21 +4,58 @@ import {dateLabel,iso,localInput,readWindow,request,statusLabel,text} from '../.
 import {useResource} from './useRecruitmentResource';
 import {CaseForm,FinancialControls,QuoteBreakdown,Statement} from './Finance';
 
-function Assignment({booking,professionals,onRefresh}) {
+export function Assignment({booking,professionals,onRefresh}) {
   const [professionalId,setProfessionalId]=useState(booking.interviewer_id || '');
+  const matching=professionals.filter(item=>item.expertise.some(domain=>domain.toLowerCase()===booking.job_snapshot.domain.toLowerCase()));
   const professional=professionals.find(item=>item._id===professionalId);
   return <details className="recruit-disclosure"><summary>{booking.interviewer_id?'Reschedule / change interviewer':'Assign a verified interviewer'}</summary>
     <p>The appointment must fit both availability windows. The professional must accept any new offer.</p>
+    {!matching.length ? <p className="recruit-help">No approved interviewer currently matches {booking.job_snapshot.domain}. Ask an administrator to approve a professional with this expertise, or check the opening's domain before inviting more candidates.</p> : <>
     <div className="recruit-fields"><section><h4>Candidate availability</h4><WindowList windows={booking.availability}/></section>
       {professional && <section><h4>{professional.name} · availability</h4><WindowList windows={professional.availability}/></section>}</div>
     <Form submit={form=>request('/bookings/'+booking._id+'/assignment',{
       version:booking.version,interviewer_id:professionalId,start:iso(text(form,'start')),end:iso(text(form,'end')),meeting_url:text(form,'meeting_url'),
     })} onDone={onRefresh} button="Offer interview assignment">
-      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>setProfessionalId(event.target.value)}><option value="">Choose matching expertise</option>{professionals.filter(item=>item.expertise.some(domain=>domain.toLowerCase()===booking.job_snapshot.domain.toLowerCase())).map(item=><option key={item._id} value={item._id}>{item.name} · {item.headline}</option>)}</select></Field>
+      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>setProfessionalId(event.target.value)}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.name} · {item.headline}</option>)}</select></Field>
       <div className="recruit-fields"><Field label="Interview start (your local time)" name="start" type="datetime-local" defaultValue={localInput(booking.start)}/><Field label="Interview end (your local time)" name="end" type="datetime-local" defaultValue={localInput(booking.end)}/></div>
       <Field label="Company meeting link (HTTPS)" name="meeting_url" type="url" maxLength={2000} defaultValue={booking.meeting_url}/>
     </Form>
+    </>}
   </details>;
+}
+
+export function Attendance({booking,onRefresh}) {
+  if(!['scheduled','in_progress'].includes(booking.status))return null;
+  const participant=['candidate','interviewer'].includes(booking.access);
+  const confirmed=booking.access==='candidate'?booking.candidate_joined_at:booking.interviewer_joined_at;
+  return <>
+    {participant && (confirmed ? <p role="status">Your attendance is confirmed.</p> :
+      <SimpleAction path={'/bookings/'+booking._id+'/actions'} body={{version:booking.version,action:'join'}} label="Confirm I joined the interview" onDone={onRefresh}/>)}
+    <p>Candidate attendance: {booking.candidate_joined_at?'confirmed':'not confirmed'} · Interviewer attendance: {booking.interviewer_joined_at?'confirmed':'not confirmed'}</p>
+  </>;
+}
+
+export function ReleaseFeedback({booking,onRefresh}) {
+  const revision=booking.evaluation?.revision;
+  const updatedEvaluation=booking.feedback_released && booking.released_evaluation_revision!==revision;
+  const releaseState=JSON.stringify([booking._id,booking.feedback_released,booking.released_evaluation_revision,booking.release_to_college]);
+  return <section className="recruit-evaluation">
+    <h3>Candidate feedback</h3>
+    <p role="status">{booking.feedback_up_to_date?'Feedback is up to date. The candidate can see the latest released evaluation and company decision.':
+      !booking.feedback_released?'The reviewed evaluation has not been released to the candidate.':
+      updatedEvaluation?`Evaluation revision ${revision} has not been released. The candidate still sees revision ${booking.released_evaluation_revision}.`:
+      'The latest company decision has not been released. The candidate still sees the previously released decision.'}</p>
+    <details className="recruit-disclosure" open={!booking.feedback_up_to_date}>
+      <summary>{booking.feedback_up_to_date?'Update feedback sharing':'Release reviewed feedback'}</summary>
+      <Form key={releaseState} submit={form=>request('/bookings/'+booking._id+'/actions',{
+        version:booking.version,action:'release_feedback',release_to_college:form.has('share_college'),
+      })} onDone={onRefresh} button={booking.feedback_up_to_date?'Update released feedback':booking.feedback_released?'Release updated feedback':'Release feedback to candidate'}>
+        <p>Releasing shares the rubric, evidence, strengths, development areas, recommendation and company decision. Internal notes stay private.</p>
+        {booking.college_id && <label className="recruit-checkbox"><input type="checkbox" name="share_college" defaultChecked={Boolean(booking.release_to_college)}/>Also share released feedback with the consented referring college.</label>}
+        {booking.feedback_released && booking.college_id && <p className="recruit-help">Keep this checked to retain the college's access. Unchecking removes the college's access to released feedback.</p>}
+      </Form>
+    </details>
+  </section>;
 }
 
 function EvaluationForm({booking,onRefresh}) {
@@ -68,13 +105,13 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
   const record=useResource('/bookings/'+bookingId,revision);
   const booking=record.data;
   const staff=booking && ['owner','recruiter','admin'].includes(booking.access);
+  const oversight=isAdmin && booking?.access==='admin';
   const pool=useResource(staff?'/professionals?org_id='+booking.org_id:null,revision);
-  const policies=useResource(isAdmin?'/pricing':null,revision);
+  const policies=useResource(oversight?'/pricing':null,revision);
   if(!booking)return <section className="recruit-panel"><ResourceStatus resource={record}/><button type="button" className="text-action" onClick={onClose}>Close details</button></section>;
   const path='/bookings/'+booking._id+'/actions';
   const canCancel=['owner','recruiter','admin','candidate','interviewer'].includes(booking.access) &&
     ['invited','awaiting_assignment','offered','declined','scheduled','in_progress'].includes(booking.status);
-  const participant=['candidate','interviewer'].includes(booking.access);
   return <section className="recruit-detail recruit-panel" aria-labelledby="recruit-detail-title">
     <header className="recruit-detail-heading"><div><p>{booking.org_name} · Recruitment interview</p>
       <h2 id="recruit-detail-title">{booking.job_snapshot.title}</h2>
@@ -88,7 +125,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       <ul>{booking.job_snapshot.criteria.map(criterion=><li key={criterion.id}><strong>{criterion.label} / {criterion.max_score}</strong><p>{criterion.guidance}</p></li>)}</ul>
     </details>
     {booking.access==='candidate' && ['awaiting_assignment','offered','declined','scheduled'].includes(booking.status) && <details className="recruit-disclosure"><summary>Update my availability</summary>
-      <Form key={'availability-'+booking.version} submit={form=>request('/bookings/'+booking._id+'/availability',{
+      <Form key={'availability-'+JSON.stringify(booking.availability)} submit={form=>request('/bookings/'+booking._id+'/availability',{
         version:booking.version,availability:readWindow(form),
       },'PUT')} onDone={onRefresh} button="Save my availability">
         <AvailabilityFields windows={booking.availability}/>
@@ -96,7 +133,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       </Form>
     </details>}
     {staff && ['awaiting_assignment','declined','offered','scheduled'].includes(booking.status) && <>
-      <ResourceStatus resource={pool}/><Assignment key={booking._id+':'+booking.version} booking={booking} professionals={pool.data?.items || []} onRefresh={onRefresh}/>
+      <ResourceStatus resource={pool}/>{pool.data && <Assignment key={JSON.stringify([booking._id,booking.interviewer_id,booking.start,booking.end,booking.meeting_url])} booking={booking} professionals={pool.data.items} onRefresh={onRefresh}/>}
     </>}
     <QuoteBreakdown quote={booking.quote}/>
     {booking.finance && <p>{'collection_status' in booking.finance && <>Test collection: {statusLabel(booking.finance.collection_status)} · </>}Test payout: {statusLabel(booking.finance.payout_status)}</p>}
@@ -110,11 +147,9 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     </>}
     {booking.meeting_url && <div className="recruit-meeting"><a className="spar-button secondary" href={booking.meeting_url} target="_blank" rel="noopener noreferrer">Open company meeting</a>
       <p>The meeting is hosted by the company. Attendance below is a participant confirmation.</p></div>}
-    {participant && ['scheduled','in_progress'].includes(booking.status) &&
-      <SimpleAction path={path} body={{version:booking.version,action:'join'}} label="Confirm I joined the interview" onDone={onRefresh}/>}
-    {booking.status==='in_progress' && <p>Candidate attendance: {booking.candidate_joined_at?'confirmed':'not confirmed'} · Interviewer attendance: {booking.interviewer_joined_at?'confirmed':'not confirmed'}</p>}
+    <Attendance booking={booking} onRefresh={onRefresh}/>
     {booking.access==='interviewer' && ['in_progress','correction_requested'].includes(booking.status) && (
-      booking.candidate_joined_at && booking.interviewer_joined_at ? <EvaluationForm key={booking.version} booking={booking} onRefresh={onRefresh}/>
+      booking.candidate_joined_at && booking.interviewer_joined_at ? <EvaluationForm key={booking._id+':'+(booking.evaluation?.revision || 0)} booking={booking} onRefresh={onRefresh}/>
         : <p>Both participants must confirm attendance before the evaluation is submitted.</p>)}
     <EvaluationView booking={booking}/>
     {staff && booking.status==='evaluated' && <SimpleAction path={path} body={{version:booking.version,action:'review'}} label="Approve evaluation review" onDone={onRefresh}/>}
@@ -124,10 +159,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
         <Field label="Decision"><select required name="decision"><option value="">Choose a decision</option><option value="shortlist">Shortlist for final round</option><option value="hold">Hold</option><option value="reject">Do not proceed</option><option value="hire">Hire after company final review</option></select></Field>
         <Field label="Company notes"><textarea name="note" maxLength={2000}/></Field>
       </Form>
-      <Form submit={form=>request(path,{version:booking.version,action:'release_feedback',release_to_college:form.has('share_college')})} onDone={onRefresh} button={booking.feedback_released?'Release current feedback revision':'Release feedback to candidate'}>
-        <p>Releasing shares the rubric, evidence, strengths, development areas, and recommendation. Internal notes stay private.</p>
-        {booking.college_id && <label className="recruit-checkbox"><input type="checkbox" name="share_college"/>Also share released feedback with the consented referring college.</label>}
-      </Form>
+      <ReleaseFeedback booking={booking} onRefresh={onRefresh}/>
     </>}
     {booking.decision!=='pending' && <p>Company decision: {statusLabel(booking.decision)}</p>}
     {canCancel && <ActionReason path={path} version={booking.version} action="cancel" label="Cancel interview" onDone={onRefresh}/>}
@@ -139,7 +171,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     {['owner','recruiter','interviewer','admin'].includes(booking.access) && booking.quote_id &&
       <Statement bookingId={booking._id} revision={revision}/>}
     {['owner','recruiter','candidate','interviewer','admin'].includes(booking.access) && <CaseForm bookingId={booking._id} onRefresh={onRefresh}/>}
-    {isAdmin && <FinancialControls booking={booking} policies={policies.data?.items || []} onRefresh={onRefresh}/>}
+    {oversight && <><ResourceStatus resource={policies}/>{policies.data && <FinancialControls booking={booking} policies={policies.data.items} onRefresh={onRefresh}/>}</>}
   </section>;
 }
 
@@ -148,9 +180,13 @@ function nextStep(booking) {
   if(booking.status==='invited')return 'The candidate must accept their verified-email invitation and share availability before scheduling.';
   if(['awaiting_assignment','declined'].includes(booking.status))return staff?'Next: choose an approved professional and offer a time within both availability windows.':'The company will coordinate a suitable interviewer and schedule.';
   if(booking.status==='offered')return booking.access==='interviewer'?'Review the role, rubric, schedule and approved compensation before accepting this offer.':!staff?'The company and professional are confirming this offer. Your schedule becomes confirmed after the professional accepts.':!booking.quote?'Next: a platform administrator creates an explicit test quotation for this assignment.':!booking.quote.approved_at?'Next: the company owner approves the test quotation.':'The professional must accept this offer to confirm the schedule.';
-  if(['scheduled','in_progress'].includes(booking.status))return 'Open the company meeting at the agreed time and confirm attendance here. End the call in the meeting app. The interviewer then submits the evaluation here.';
+  if(['scheduled','in_progress'].includes(booking.status)){
+    if(booking.access==='interviewer' && booking.interviewer_joined_at)return booking.candidate_joined_at?'Both participants confirmed attendance. Finish the call in the meeting app, then submit the professional evaluation below.':'Your attendance is confirmed. Wait for the candidate to confirm attendance before submitting the evaluation.';
+    if(booking.access==='candidate' && booking.candidate_joined_at)return 'Your attendance is confirmed. End the call in the meeting app when finished. The interviewer submits the evaluation, and the company releases your feedback.';
+    return staff?'The schedule is confirmed. Participants join through the company meeting link and confirm attendance. The assigned professional then submits the evaluation.':'Open the company meeting at the agreed time, then confirm your attendance here. End the call in the meeting app when finished.';
+  }
   if(booking.status==='correction_requested')return booking.access==='interviewer'?'Revise the evaluation using the company correction note. The previous submitted revision stays in the record.':'The interviewer is revising the evaluation. Previously released feedback stays available.';
   if(booking.status==='evaluated')return staff?'Next: review the evidence, approve it or request a correction. Then record a decision and release feedback.':'The company is reviewing the submitted evaluation.';
-  if(booking.status==='reviewed')return staff?'Record your final-round shortlist or hiring decision. Release the reviewed feedback when appropriate.':'The interview is complete. Feedback is available when the company releases it.';
+  if(booking.status==='reviewed')return staff?(booking.feedback_up_to_date?'Reviewed feedback is released. You can record or update the company decision below; release feedback again after changing that decision.':'Record your final-round shortlist or hiring decision. Release the reviewed feedback when appropriate.'):'The interview is complete. Feedback is available when the company releases it.';
   return 'This interview has ended. Contact the company or raise a support case if the outcome needs review.';
 }

@@ -2,6 +2,11 @@
 
 This extends the supported React → FastAPI → MongoDB application. Open
 **Recruitment** from the signed-in workspace. Personal practice remains separate.
+The initial section follows your current work; explicit tab choices stay in the
+URL. **My interviews & invites** contains personal recruitment invitations and
+candidate interviews. Returning from another tab refreshes status. Accepting an
+interview invitation opens that interview; accepting a team invitation opens its
+organization.
 The full scope, permissions, flows, roadmap and launch decisions are in
 [RECRUITMENT_PLAN.md](RECRUITMENT_PLAN.md).
 
@@ -62,6 +67,12 @@ read the current stored privilege. Restrict shell/database access accordingly.
 9. Record a shortlist/hold/reject/hire decision and separately release feedback.
    Candidate feedback excludes internal hiring notes. The company retains final
    hiring authority; the practice classifier does not rank applicants.
+
+A corrected evaluation requires a fresh company decision. Previously released
+evidence and outcomes remain unchanged until another explicit release. The UI
+shows whether feedback is current or awaits release. Administrators participating
+as candidates/interviewers retain participant controls; another hiring team member
+must manage their approvals and review.
 
 Company-provided links are intentionally the first-release meeting mechanism.
 Attendance is self-attested; it is not independent proof of presence or duration.
@@ -184,6 +195,8 @@ approval, attendance, evaluation, feedback, cases and test finance. Create a
 college or team invitation to verify those paths. Stop with Ctrl-C to clean up
 the preview services, synthetic database and account file. Do not open a real
 meeting or enter real candidate/payment data into this disposable preview.
+Preview URLs and credentials are temporary. Keep this command running in your
+own terminal while testing; old links stop working when their preview ends.
 
 The participant screens were verified with the managed browser. Standalone Chrome
 automation stalled locally during role handoffs; no full automated recruitment
