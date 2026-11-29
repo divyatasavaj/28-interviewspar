@@ -3,6 +3,7 @@ import {Link,useNavigate,useParams} from 'react-router-dom';
 import {apiRequest,answerInterview} from '../api/auth';
 import {useInterviewCall} from '../hooks/useInterviewCall';
 import CallRoom from '../components/interview/CallRoom';
+import {clearSpokenDraft} from '../utils/spokenDraft';
 import {clearCodeDraft,readCodeDraft} from '../utils/codeDraft';
 
 export default function InterviewPage(){
@@ -17,14 +18,14 @@ export default function InterviewPage(){
   const started=useRef(Date.now()),requestId=useRef(null),gate=useRef(false);
   const finishDialog=useRef(null),finishTrigger=useRef(null),solutionDraft=useRef(null);
   const question=session?.current_question;
-  const call=useInterviewCall(question,()=>{requestId.current=null;});
+  const call=useInterviewCall(question,()=>{requestId.current=null;},sessionId);
 
   useEffect(()=>{
     let alive=true;
     setSession(null);
     setError('');
     apiRequest(`/interview/${sessionId}/voice`,{method:'POST'}).then(next=>{
-      if(next.status==='completed')clearCodeDraft(sessionId);
+      if(next.status==='completed'){clearCodeDraft(sessionId);clearSpokenDraft(sessionId);}
       if(alive)setSession(next);
     }).catch(failure=>{if(alive)setError(failure.message);});
     return()=>{alive=false;};
@@ -48,6 +49,7 @@ export default function InterviewPage(){
 
   function accept(next){
     clearCodeDraft(sessionId);
+    clearSpokenDraft(sessionId);
     setSession(next);
     requestId.current=null;
     if(next.status==='completed'){
@@ -75,7 +77,9 @@ export default function InterviewPage(){
     setError(failure.message);
     if(failure.status===409){
       try{
-        setSession(await apiRequest(`/interview/${sessionId}`));
+        const current=await apiRequest(`/interview/${sessionId}`);
+        if(current.status==='completed')accept(current);
+        else setSession(current);
         requestId.current=null;
       }catch(reloadError){setError(reloadError.message);}
     }
@@ -116,6 +120,7 @@ export default function InterviewPage(){
         const next=await saveAnswer(false,solution);
         call.leave();
         clearCodeDraft(sessionId);
+        clearSpokenDraft(sessionId);
         setSession(next);
         requestId.current=null;
         if(next.status==='completed'){setFinishOpen(false);accept(next);return;}

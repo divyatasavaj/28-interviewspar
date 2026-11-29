@@ -8,6 +8,7 @@ import InterviewAnalytics from '../components/InterviewAnalytics';
 import usePreparation from '../hooks/usePreparation';
 import LoadingCards from '../components/LoadingCards';
 import { questionPracticeLink } from '../utils/practice';
+import {clearSpokenDraft} from '../utils/spokenDraft';
 import {clearCodeDraft} from '../utils/codeDraft';
 
 function roundLabel(round) {
@@ -152,6 +153,7 @@ export default function InterviewReportPage() {
     try {
       await apiRequest(`/interview/${sessionId}`, { method: 'DELETE' });
       clearCodeDraft(sessionId);
+      clearSpokenDraft(sessionId);
       navigate('/dashboard');
     } catch (failure) {
       setError(failure.message);
@@ -194,6 +196,7 @@ export default function InterviewReportPage() {
       <header className="report-heading flex flex-wrap items-start justify-between gap-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your interview feedback</h1>
+          <p className="mt-2 text-sm text-gray-600">{report.target_role || report.domain} · {report.coding_only ? 'Coding' : report.interview_type === 'hr' ? 'HR & behavioral' : report.coding_practice ? 'Coding + spoken' : 'Technical & behavioral'}</p>
           <p className="mt-2 text-sm text-gray-600">Answered {report.answered} of {report.total} · {report.skipped} skipped{report.duration_minutes ? ` · ${report.duration_minutes}-minute target` : ''}
             {report.status === 'active' && <Link className="ml-3 text-primary underline print:hidden" to={`/interview/${sessionId}`}>Resume interview</Link>}
           </p>

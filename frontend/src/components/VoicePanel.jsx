@@ -27,6 +27,7 @@ export default function VoicePanel({ call, disabled = false, submitError, onSubm
       <p role="status">{phase}</p>
       {guidance && <p>{guidance}</p>}
     </div>
+    {call.restoredDraft && <p role="status" className="spoken-draft-note">Your transcript was restored from this tab. Review it or record again. Measurements from the earlier recording are unavailable.</p>}
     <div className="call-transcript" role="log" aria-label="Spoken answer transcript" aria-live="polite">
       <span className="call-caption-label">Your spoken answer</span>
       <p>{voiceText}{interim && <span className="interim-caption"> {interim}</span>}
