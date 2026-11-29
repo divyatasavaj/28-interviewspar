@@ -21,10 +21,10 @@ afterEach(() => {
 test('signup adapts the FastAPI token and sends the canonical request', async () => {
   globalThis.fetch = async (url, options) => {
     assert.equal(url, '/api/auth/signup');
-    assert.deepEqual(JSON.parse(options.body), {name:'Candidate', email:'candidate@example.com', password:'synthetic-pass'});
+    assert.deepEqual(JSON.parse(options.body), {name:'Candidate', email:'candidate@example.com', password:'synthetic-pass', accepted_terms:true, terms_version:'test-terms', privacy_version:'test-privacy'});
     return Response.json({access_token:'synthetic-token'});
   };
-  assert.equal((await signup('Candidate', 'candidate@example.com', 'synthetic-pass')).token, 'synthetic-token');
+  assert.equal((await signup('Candidate', 'candidate@example.com', 'synthetic-pass', {accepted_terms:true, terms_version:'test-terms', privacy_version:'test-privacy'})).token, 'synthetic-token');
 });
 
 test('expired authentication preserves status and clears the token', async () => {

@@ -104,6 +104,7 @@ class InterviewOptionsTests(unittest.TestCase):
         self.assertEqual(len(self.db.role_requests.docs), 1)
         self.assertEqual(self.db.role_requests.docs[0]["note"], "Updated")
         account = self.client.post("/api/auth/signup", json={
+            **flow_tests.POLICY_ACCEPTANCE,
             "name": "Another candidate", "email": "role-request@example.com", "password": "Another-test-pass-872",
         }).json()
         other_headers = {"Authorization": "Bearer " + account["access_token"]}

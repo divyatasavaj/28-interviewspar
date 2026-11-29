@@ -2,6 +2,7 @@ import { useState } from "react"
 import AuthLayout from "../components/AuthLayout"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { signup, setToken } from "../api/auth"
+import { usePublicPolicies } from "../hooks/usePublicPolicies"
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -11,6 +12,8 @@ export default function Signup() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  const policies = usePublicPolicies()
 
   function isValidEmail(e) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
@@ -32,13 +35,25 @@ export default function Signup() {
       setError("Password must be at least 8 characters")
       return
     }
+    if (!accepted || !policies.data) {
+      setError("Please review the current Terms and Privacy Notice, then agree to continue.")
+      return
+    }
     setBusy(true)
     try {
-      const data = await signup(name, email, password)
+      const data = await signup(name, email, password, {
+        accepted_terms: true,
+        terms_version: policies.data.terms_version,
+        privacy_version: policies.data.privacy_version,
+      })
       setToken(data.token)
       navigate(state?.returnTo || "/dashboard", { replace: true })
     } catch (err) {
       setError(err.message)
+      if (err.status === 409 && /polic/i.test(err.message)) {
+        setAccepted(false)
+        policies.retry()
+      }
     } finally {
       setBusy(false)
     }
@@ -102,9 +117,16 @@ export default function Signup() {
               />
             </div>
             <p id="signup-password-help" className="text-xs text-gray-500">Use at least 8 characters (up to 72).</p>
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-6 text-gray-600">
+              <div className="flex items-start gap-3"><input id="signup-terms" type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} disabled={!policies.data || busy} className="mt-1"/>
+                <label htmlFor="signup-terms">I agree to the <Link className="font-semibold text-primary underline" to="/terms" target="_blank" rel="noreferrer">Terms</Link> and have read the <Link className="font-semibold text-primary underline" to="/privacy" target="_blank" rel="noreferrer">Privacy Notice</Link>.</label></div>
+              <p className="mt-2 text-xs">Camera, microphone, optional AI, and recruitment sharing have separate permissions.</p>
+              {!policies.data && !policies.error && <p className="mt-2 text-xs" role="status">Loading current policies…</p>}
+              {policies.error && <p className="mt-2 text-xs" role="alert">Policies could not load. <button className="underline" type="button" onClick={policies.retry}>Retry</button></p>}
+            </div>
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || !policies.data}
               className="spar-button w-full"
             >
               {busy ? "Creating account…" : "Sign Up"}

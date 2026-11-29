@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, StrictBool, field_validator
 
 
 # ── Auth ──
@@ -10,6 +10,9 @@ class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     password: str
+    accepted_terms: StrictBool = False
+    terms_version: str = Field(default="", max_length=80)
+    privacy_version: str = Field(default="", max_length=80)
 
     @field_validator("name")
     @classmethod

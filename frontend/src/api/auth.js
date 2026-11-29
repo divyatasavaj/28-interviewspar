@@ -39,10 +39,11 @@ function authResult(data) {
   }
   return {...data, token:data.access_token};
 }
-export async function signup(name, email, password) {
-  const data = await apiRequest("/auth/signup", {method:"POST",body:JSON.stringify({name,email,password})});
+export async function signup(name, email, password, acceptance = {}) {
+  const data = await apiRequest("/auth/signup", {method:"POST",body:JSON.stringify({name,email,password,...acceptance})});
   return authResult(data);
 }
+export const getPolicies = () => apiRequest('/policies');
 export async function login(email,password) {
   const data = await apiRequest("/auth/login", {method:"POST",body:JSON.stringify({email,password})});
   return authResult(data);

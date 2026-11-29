@@ -609,6 +609,8 @@ try {
   await click('button[type="submit"]');
   await waitFor(hasText('at least 8 characters'),'short-password message');
   await fill('#signup-password','Browser-test-password-826');
+  await waitFor('document.querySelector("#signup-terms") && !document.querySelector("#signup-terms").disabled','current signup policies');
+  await click('#signup-terms');
   await click('button[type="submit"]');
   await waitFor('location.pathname==="/dashboard" && document.querySelector("h1")','signed-in dashboard');
   check('Signup validation and successful registration', true);

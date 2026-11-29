@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import Brand from "./Brand"
+import PolicyLinks from "./PolicyLinks"
 
 export default function AuthLayout({ children }) {
   return (
@@ -18,6 +19,7 @@ export default function AuthLayout({ children }) {
             <Link className="text-sm text-gray-600 hover:underline md:ml-auto" to="/">← Back to home</Link>
           </div>
           {children}
+          <div className="mt-8 border-t border-gray-200 pt-5"><PolicyLinks /></div>
         </div>
       </section>
     </main>

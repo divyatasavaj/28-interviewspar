@@ -1,9 +1,12 @@
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {parseCandidatesCsv} from '../../utils/recruitmentCsv';
 import AuditTrail from './AuditTrail';
 import {Field,Form,InvitationLink,Note,ResourceStatus} from './shared';
 import {dateLabel,names,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
+import {BookingTable,BookingFilters,BookingPagination} from './BookingList';
+import {useBookingList} from './useBookingList';
+export {BookingTable} from './BookingList';
 
 function OrganizationFields({organization}) {
   return <>
@@ -100,10 +103,16 @@ function CriteriaFields({criteria=[]}) {
   </section>;
 }
 
-function OpeningForm({orgId,colleges,onRefresh,job}) {
+function OpeningForm({orgId,colleges,onRefresh,job,templates=[]}) {
+  const [templateId,setTemplateId]=useState('');
+  const preset=job || templates.find(item=>item._id===templateId)?.opening;
   return <details className="recruit-panel recruit-disclosure">
     <summary>{job?'Edit opening for future invitations':'Create a hiring opening'}</summary>
-    <Form submit={form=>{
+    {!job && !!templates.length && <Field label="Start with a saved template"><select value={templateId} onChange={event=>setTemplateId(event.target.value)}>
+      <option value="">Start from a blank opening</option>{templates.map(item=><option value={item._id} key={item._id}>{item.name}</option>)}
+    </select></Field>}
+    {!job && <p className="recruit-help">Create role → Invite candidates → Book → Review → Decide. Templates fill the form below; review and edit everything before creating the opening.</p>}
+    <Form key={job?job._id+':'+job.version:templateId} submit={form=>{
       const labels=form.getAll('criterion_label'),maxima=form.getAll('criterion_max'),guidance=form.getAll('criterion_guidance');
       const criteria=form.getAll('criterion_id').map((id,index)=>({id,label:labels[index].trim(),max_score:Number(maxima[index]),guidance:guidance[index].trim()}));
       return request(job?'/openings/'+job._id:'/organizations/'+orgId+'/openings',{
@@ -113,18 +122,51 @@ function OpeningForm({orgId,colleges,onRefresh,job}) {
       },job?'PUT':'POST');
     }} onDone={onRefresh} button={job?'Save opening changes':'Create opening'}>
       <div className="recruit-fields">
-        <Field label="Position title" name="title" minLength={2} maxLength={160} defaultValue={job?.title}/>
-        <Field label="Interview domain" name="domain" minLength={2} maxLength={80} placeholder="e.g. Backend" defaultValue={job?.domain}/>
-        <Field label="Experience expectations" name="experience" minLength={2} maxLength={200} defaultValue={job?.experience}/>
-        <Field label="Required skills (comma separated)" name="skills" maxLength={1000} defaultValue={job?.skills.join(', ')}/>
+        <Field label="Position title" name="title" minLength={2} maxLength={160} defaultValue={preset?.title}/>
+        <Field label="Interview domain" name="domain" minLength={2} maxLength={80} placeholder="e.g. Backend" defaultValue={preset?.domain}/>
+        <Field label="Experience expectations" name="experience" minLength={2} maxLength={200} defaultValue={preset?.experience}/>
+        <Field label="Required skills (comma separated)" name="skills" maxLength={1000} defaultValue={preset?.skills.join(', ')}/>
       </div>
-      <Field label="Role and responsibilities"><textarea required name="description" minLength={20} maxLength={10000} rows={4} defaultValue={job?.description}/></Field>
-      <Field label="Candidate/interviewer instructions"><textarea name="instructions" maxLength={4000} rows={3} defaultValue={job?.instructions}/></Field>
-      <CriteriaFields criteria={job?.criteria}/>
+      <Field label="Role and responsibilities"><textarea required name="description" minLength={20} maxLength={10000} rows={4} defaultValue={preset?.description}/></Field>
+      <Field label="Candidate/interviewer instructions"><textarea name="instructions" maxLength={4000} rows={3} defaultValue={preset?.instructions}/></Field>
+      <CriteriaFields criteria={preset?.criteria}/>
       <p className="recruit-help">Define job-related criteria. Each invitation keeps its own copy, so later openings cannot change an agreed rubric.</p>
       {!!colleges.length && <fieldset className="recruit-checkboxes"><legend>Partner colleges (optional)</legend>
         {colleges.map(college=><label key={college._id}><input type="checkbox" name="college" value={college._id} defaultChecked={job?.partner_college_ids.includes(college._id)}/>{college.name}</label>)}
       </fieldset>}
+    </Form>
+  </details>;
+}
+
+function TemplateLibrary({organization,resource,offset,setOffset,onRefresh}) {
+  return <details className="recruit-panel recruit-disclosure"><summary>Saved role and evaluation templates</summary>
+    <p>Only this company can access these starting points. Candidate details, partner access, and interview records are never copied. Choose a saved template in “Create a hiring opening”.</p>
+    <ResourceStatus resource={resource}/>
+    {resource.data && <>
+      {!resource.data.items.length && <p>Save a hiring opening below as your first reusable template.</p>}
+      <ul className="recruit-list">{resource.data.items.map(item=><li key={item._id}>
+        <div><strong>{item.name}</strong><small>{item.opening.title} · {item.opening.criteria.length} evaluation criteria</small></div>
+        {organization.access!=='viewer' && <Form submit={()=>request('/organizations/'+organization._id+'/templates/'+item._id,undefined,'DELETE')} onDone={onRefresh} button="Remove template"/>}
+      </li>)}</ul>
+      <nav className="recruit-inline-actions" aria-label="Template pages">
+        <span>{resource.data.total} saved templates</span>
+        <button type="button" className="text-action" disabled={resource.loading || !offset} onClick={()=>setOffset(value=>Math.max(0,value-25))}>Previous templates</button>
+        <button type="button" className="text-action" disabled={resource.loading || !resource.data.has_more} onClick={()=>setOffset(value=>value+25)}>Next templates</button>
+      </nav>
+    </>}
+  </details>;
+}
+
+function SaveTemplate({organization,job,onRefresh}) {
+  return <details className="recruit-disclosure"><summary>Save this role and rubric as a template</summary>
+    <Form submit={form=>request('/organizations/'+organization._id+'/templates',{
+      name:text(form,'template_name'),opening:{
+        title:job.title,domain:job.domain,experience:job.experience,skills:job.skills,
+        description:job.description,instructions:job.instructions,criteria:job.criteria,partner_college_ids:[],
+      },
+    })} onDone={onRefresh} button="Save reusable template">
+      <Field label="Template name" name="template_name" minLength={2} maxLength={120} defaultValue={job.title.slice(0,120)}/>
+      <p className="recruit-help">Saves role details and evaluation criteria. Existing interviews keep their agreed rubric.</p>
     </Form>
   </details>;
 }
@@ -168,25 +210,12 @@ function CandidateInvites({job,onRefresh}) {
   </section>;
 }
 
-export function BookingTable({items=[],onOpen}) {
-  if(!items.length)return <p className="recruit-empty">No interviews in this view yet.</p>;
-  return <div className="recruit-table-wrap" role="region" aria-label="Recruitment interviews" tabIndex={0}>
-    <table className="recruit-table"><thead><tr><th>Candidate / opening</th><th>Progress</th><th>Schedule</th><th>Decision</th><th>Action</th></tr></thead>
-      <tbody>{items.map(item=><tr key={item._id}>
-        <td><strong>{item.candidate_name}</strong><small>{item.job_snapshot.title} · {item.round_label}</small></td>
-        <td>{statusLabel(item.status)}</td><td>{dateLabel(item.start)}</td><td>{statusLabel(item.decision)}</td>
-        <td><button className="text-action" onClick={()=>onOpen(item._id)}>Open interview</button></td>
-      </tr>)}</tbody>
-    </table>
-  </div>;
-}
-
 function Comparison({items,job}) {
   const evaluated=items.filter(item=>item.job_id===job?._id && item.evaluation);
   if(!evaluated.length)return null;
   const comparable=evaluated.filter(item=>JSON.stringify(item.job_snapshot.criteria)===JSON.stringify(job.criteria));
   return <details className="recruit-panel recruit-disclosure"><summary>Compare submitted evaluations · {job.title}</summary>
-    <p>Review the criterion scales and supporting evidence. The company makes the final decision.</p>
+    <p>Compares evaluated candidates on the current interview page only. Search or change pages above to review other candidates. The company makes the final decision.</p>
     {comparable.length<evaluated.length && <p>{evaluated.length-comparable.length} evaluations use an earlier rubric. Open those interviews individually to review their agreed criteria.</p>}
     <div className="recruit-table-wrap" role="region" aria-label="Candidate comparison" tabIndex={0}>
       <table className="recruit-table"><thead><tr><th>Candidate</th>{job.criteria.map(row=><th key={row.id}>{row.label} / {row.max_score}</th>)}<th>Recommendation</th><th>Evidence</th></tr></thead>
@@ -238,49 +267,50 @@ function College({organization,revision,onRefresh,onOpen}) {
 }
 
 export default function Organizations({organization,revision,onRefresh,onOpen}) {
-  const jobs=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/openings':null,revision);
-  const bookings=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
+  const [openingPage,setOpeningPage]=useState({offset:0,q:'',status:'all'});
+  const jobs=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/openings?'+new URLSearchParams({...openingPage,limit:'25'}):null,revision);
+  const {resource:bookings,filters,setFilters}=useBookingList(organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
   const directory=useResource('/directory',revision);
+  const [templateOffset,setTemplateOffset]=useState(0);
+  const templates=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/templates?offset='+templateOffset:null,revision);
   const [jobId,setJobId]=useState('');
-  const [filter,setFilter]=useState('all');
-  const [offset,setOffset]=useState(0);
-  const [extra,setExtra]=useState([]);
-  const [loadError,setLoadError]=useState('');
-  const [loadingMore,setLoadingMore]=useState(false);
-  const [more,setMore]=useState(true);
-  useEffect(()=>{setExtra([]);setOffset(0);setMore(true);},[revision]);
   const writable=organization.access!=='viewer';
   const job=jobs.data?.items.find(item=>item._id===jobId) || jobs.data?.items[0];
-  const items=[...(bookings.data?.items || []),...extra].filter((item,index,all)=>all.findIndex(row=>row._id===item._id)===index);
-  async function loadMore(){
-    if(loadingMore)return;
-    const next=offset+100;
-    setLoadingMore(true);
-    try{const data=await request('/organizations/'+organization._id+'/bookings?offset='+next,undefined,'GET');setExtra(rows=>[...rows,...data.items]);setOffset(next);setMore(data.items.length===100);setLoadError('');}
-    catch(error){setLoadError(error.message);}
-    finally{setLoadingMore(false);}
-  }
+  const items=bookings.data?.items || [];
   return <>
     <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{organization.kind} · Access: {organization.access} · Verification: {organization.verification}</p></header>
     <OrganizationProfile organization={organization} onRefresh={onRefresh}/>
     <Team organization={organization} onRefresh={onRefresh}/>
     <PendingInvitations organization={organization} onRefresh={onRefresh}/>
     {organization.kind==='college' ? <College organization={organization} revision={revision} onRefresh={onRefresh} onOpen={onOpen}/> : <>
-      {writable && <><ResourceStatus resource={directory}/><OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} onRefresh={onRefresh}/></>}
+      <TemplateLibrary organization={organization} resource={templates} offset={templateOffset} setOffset={setTemplateOffset} onRefresh={onRefresh}/>
+      {writable && <><ResourceStatus resource={directory}/><OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} templates={templates.data?.items || []} onRefresh={onRefresh}/></>}
+      <section className="recruit-panel"><h3>Hiring openings</h3>
+        <form className="recruit-inline-actions" aria-label="Search openings" onSubmit={event=>{
+          event.preventDefault();const q=new FormData(event.currentTarget).get('opening_search').trim();setOpeningPage(value=>({...value,q,offset:0}));
+        }}>
+          <Field label="Search opening title" name="opening_search" type="search" required={false} maxLength={120}/><button className="text-action" type="submit" disabled={jobs.loading}>Search openings</button>
+        </form>
+        <Field label="Opening status"><select value={openingPage.status} onChange={event=>setOpeningPage(value=>({...value,status:event.target.value,offset:0}))}><option value="all">All openings</option><option value="open">Open</option><option value="closed">Closed</option></select></Field>
+        {jobs.data && <nav className="recruit-inline-actions" aria-label="Opening pages"><span>{jobs.data.total} openings</span>
+          <button type="button" className="text-action" disabled={jobs.loading || !openingPage.offset} onClick={()=>setOpeningPage(value=>({...value,offset:Math.max(0,value.offset-25)}))}>Previous openings</button>
+          <button type="button" className="text-action" disabled={jobs.loading || !jobs.data.has_more} onClick={()=>setOpeningPage(value=>({...value,offset:value.offset+25}))}>Next openings</button>
+        </nav>}
+      </section>
       <ResourceStatus resource={jobs}/>
       {!!jobs.data?.items.length && <section className="recruit-panel">
         <Field label="Hiring opening"><select value={job?._id || ''} onChange={event=>setJobId(event.target.value)}>{jobs.data.items.map(item=><option key={item._id} value={item._id}>{item.title} · {item.status}</option>)}</select></Field>
         <p>{job.description}</p><small>{job.domain} · {job.experience} · {job.skills.join(', ')}</small>
         <details className="recruit-disclosure"><summary>Agreed evaluation criteria</summary><ul>{job.criteria.map(row=><li key={row.id}><strong>{row.label} / {row.max_score}</strong><p>{row.guidance}</p></li>)}</ul></details>
+        {writable && <SaveTemplate key={job._id+':'+job.version} organization={organization} job={job} onRefresh={onRefresh}/>}
         {writable && job.status==='open' && <Form submit={()=>request('/openings/'+job._id+'/close',{version:job.version})} onDone={onRefresh} button="Close opening"/>}
       </section>}
       {job && writable && <CandidateInvites key={job._id} job={job} onRefresh={onRefresh}/>}
       {job && writable && job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} colleges={directory.data?.colleges || []} job={job} onRefresh={onRefresh}/>}
       <section className="recruit-panel"><h3>Candidate interviews</h3><ResourceStatus resource={bookings}/>
-        <Field label="Filter progress"><select value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">All loaded interviews</option>{['invited','awaiting_assignment','offered','declined','scheduled','in_progress','evaluated','reviewed','cancelled','no_show'].map(value=><option value={value} key={value}>{statusLabel(value)}</option>)}</select></Field>
-        <BookingTable items={items.filter(item=>filter==='all'||item.status===filter)} onOpen={onOpen}/>
-        {items.length>=100 && more && <button className="text-action" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Loading…':'Load more interviews'}</button>}
-        {loadError && <p role="alert">{loadError}</p>}
+        <BookingFilters filters={filters} setFilters={setFilters} loading={bookings.loading}/>
+        {bookings.data && <BookingTable items={items} onOpen={onOpen}/>}
+        <BookingPagination resource={bookings} filters={filters} setFilters={setFilters}/>
       </section>
       <Comparison job={job} items={items}/>
     </>}

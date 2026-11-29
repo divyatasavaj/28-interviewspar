@@ -17,6 +17,8 @@ export default function Home() {
           <Link to="/student-guide">Student guide</Link>
           <Link to="/resources">Resources</Link>
           <Link to="/contact">Contact us</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/privacy">Privacy</Link>
         </div>
       </footer>
     </div>

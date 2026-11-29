@@ -1,6 +1,7 @@
 import {BookingTable} from './Organizations';
 import {PricingForm} from './Finance';
 import AuditTrail from './AuditTrail';
+import {QualitySummary} from './QualityReview';
 import {Field,Form,Note,ResourceStatus} from './shared';
 import {dateLabel,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
@@ -52,6 +53,7 @@ export default function Administration({revision,onRefresh,onOpen,userId}) {
         </details>)}
       </section>
       <AuditTrail revision={revision}/>
+      <QualitySummary admin revision={revision}/>
     </>}
   </>;
 }

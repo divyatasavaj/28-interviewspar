@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pymongo.errors import DuplicateKeyError
 from app.auth import create_access_token, decode_token, hash_password, verify_password
 from app.database import get_db
+from app.policies import signup_acceptance
 from app.schemas import (
     SignupRequest,
     LoginRequest,
@@ -53,6 +54,7 @@ def user_response(user):
 
 @router.post("/signup", response_model=TokenResponse, status_code=201)
 def signup(body: SignupRequest, db=Depends(get_db)):
+    acceptance = signup_acceptance(body)
     email = str(body.email).strip().lower()
     if db.users.find_one({"email": email}):
         raise HTTPException(409, "Email already registered")
@@ -62,6 +64,7 @@ def signup(body: SignupRequest, db=Depends(get_db)):
         "hashed_password": hash_password(body.password),
         "resume": None,
         "token_version": 0,
+        "policy_acceptance": acceptance,
     }
     try:
         user["_id"] = db.users.insert_one(user).inserted_id

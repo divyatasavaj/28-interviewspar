@@ -17,6 +17,9 @@ from fastapi.testclient import TestClient
 import docx
 from main import app, requests
 from app.database import get_db
+from app.policies import TERMS_VERSION, PRIVACY_VERSION
+
+POLICY_ACCEPTANCE = {"accepted_terms": True, "terms_version": TERMS_VERSION, "privacy_version": PRIVACY_VERSION}
 from app.interview_flow import make_questions, DOMAINS
 from app.coding_practice import CODING_DOMAINS, EXERCISES, practice_exercises
 from app.safe_execution import run_problem
@@ -423,6 +426,7 @@ class InterviewApiTests(unittest.TestCase):
         response = self.client.post(
             "/api/auth/signup",
             json={
+                **POLICY_ACCEPTANCE,
                 "name": "Synthetic Candidate",
                 "email": "candidate@example.com",
                 "password": "Test-only-pass-824",
@@ -524,6 +528,7 @@ class InterviewApiTests(unittest.TestCase):
         other = self.client.post(
             "/api/auth/signup",
             json={
+                **POLICY_ACCEPTANCE,
                 "name": "Other",
                 "email": "other@example.com",
                 "password": "Other-pass-825",
@@ -620,6 +625,7 @@ class InterviewApiTests(unittest.TestCase):
             self.client.post(
                 "/api/auth/signup",
                 json={
+                    **POLICY_ACCEPTANCE,
                     "name": "  ",
                     "email": "blank@example.com",
                     "password": "Synthetic-pass-123",

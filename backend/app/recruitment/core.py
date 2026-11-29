@@ -92,6 +92,9 @@ def audit(db, user, event, entity_id, org_id=None, details=None, session=None):
         "entity_id": entity_id, "org_id": org_id, "created_at": now(),
         "details": details or {},
     }, session=session)
+    # The event and its participant updates commit together; email is sent later.
+    from app.recruitment.notifications import notify_event
+    notify_event(db, user, event, entity_id, session, details=details)
 
 
 def gate_resources(db, resources, session):
@@ -189,6 +192,10 @@ def booking_view(db, booking, user, session=None):
                                 if role != "college" or booking.get("release_to_college") else None)
         output["decision"] = disclosed_decision(booking) if output["evaluation"] else "pending"
     output["feedback_released"] = bool(booking.get("released_evaluation"))
+    output["calendar_available"] = bool(role in {"owner", "recruiter", "viewer", "admin", "candidate", "interviewer"}
+        and booking.get("start") and booking.get("end")
+        and (booking["status"] in {"scheduled", "in_progress", "evaluated", "reviewed", "correction_requested", "no_show"}
+             or (booking["status"] == "cancelled" and booking.get("accepted_at"))))
     if role in {"owner", "recruiter", "viewer", "admin"}:
         released_revision = (booking.get("released_evaluation") or {}).get("revision")
         output["released_evaluation_revision"] = released_revision

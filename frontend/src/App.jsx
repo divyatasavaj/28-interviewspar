@@ -1,30 +1,36 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { lazy } from "react"
 import ProtectedRoute from "./components/ProtectedRoute"
-import GuidedDemo from "./pages/GuidedDemo"
-import Home from "./pages/Home"
-import FeaturesPage from "./pages/FeaturesPage"
-import PracticeTracksPage from "./pages/PracticeTracksPage"
-import StudentGuidePage from "./pages/StudentGuidePage"
-import SubscriptionPage from "./pages/SubscriptionPage"
-import ResourcesPage from "./pages/ResourcesPage"
-import ContactPage from "./pages/ContactPage"
-import AccountEmail from "./pages/AccountEmail"
-import Login from "./pages/Login"
-import Signup from "./pages/Signup"
-import Dashboard from "./pages/Dashboard"
-import Recruitment from "./pages/Recruitment"
-import Preparation from "./pages/Preparation"
-import ResumeIntelligence from "./pages/ResumeIntelligence"
-import AccountManagement from "./pages/AccountManagement"
-import InterviewType from "./pages/InterviewType"
-import InterviewComplete from "./pages/InterviewComplete"
-import StartInterviewPage from "./pages/StartInterviewPage"
-import InterviewPage from "./pages/InterviewPage"
-import InterviewReportPage from "./pages/InterviewReportPage"
+import RouteScreen from "./components/RouteScreen"
+const GuidedDemo = lazy(() => import("./pages/GuidedDemo"))
+const Home = lazy(() => import("./pages/Home"))
+const FeaturesPage = lazy(() => import("./pages/FeaturesPage"))
+const PracticeTracksPage = lazy(() => import("./pages/PracticeTracksPage"))
+const StudentGuidePage = lazy(() => import("./pages/StudentGuidePage"))
+const SubscriptionPage = lazy(() => import("./pages/SubscriptionPage"))
+const ResourcesPage = lazy(() => import("./pages/ResourcesPage"))
+const ContactPage = lazy(() => import("./pages/ContactPage"))
+const TermsPage = lazy(() => import("./pages/TermsPage"))
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"))
+const PrivacyRequestsPage = lazy(() => import("./pages/PrivacyRequestsPage"))
+const AccountEmail = lazy(() => import("./pages/AccountEmail"))
+const Login = lazy(() => import("./pages/Login"))
+const Signup = lazy(() => import("./pages/Signup"))
+const Dashboard = lazy(() => import("./pages/Dashboard"))
+const Recruitment = lazy(() => import("./pages/Recruitment"))
+const Preparation = lazy(() => import("./pages/Preparation"))
+const ResumeIntelligence = lazy(() => import("./pages/ResumeIntelligence"))
+const AccountManagement = lazy(() => import("./pages/AccountManagement"))
+const InterviewType = lazy(() => import("./pages/InterviewType"))
+const InterviewComplete = lazy(() => import("./pages/InterviewComplete"))
+const StartInterviewPage = lazy(() => import("./pages/StartInterviewPage"))
+const InterviewPage = lazy(() => import("./pages/InterviewPage"))
+const InterviewReportPage = lazy(() => import("./pages/InterviewReportPage"))
 
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteScreen>
       <Routes>
         <Route path="/preparation" element={<ProtectedRoute><Preparation /></ProtectedRoute>} />
         <Route path="/recruitment" element={<ProtectedRoute><Recruitment /></ProtectedRoute>} />
@@ -37,6 +43,9 @@ export default function App() {
         <Route path="/pricing" element={<SubscriptionPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/privacy/requests" element={<ProtectedRoute><PrivacyRequestsPage /></ProtectedRoute>} />
         <Route path="/forgot-password" element={<AccountEmail key="forgot-password" />} />
         <Route path="/reset-password" element={<AccountEmail key="reset-password" />} />
         <Route path="/verify-email" element={<AccountEmail key="verify-email" />} />
@@ -109,6 +118,7 @@ export default function App() {
         <Route path="/interview" element={<Navigate to="/interview/start" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </RouteScreen>
     </BrowserRouter>
   )
 }

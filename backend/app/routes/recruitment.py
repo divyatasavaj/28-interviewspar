@@ -1,5 +1,6 @@
 """Authenticated human-interview recruitment, backed by transactional MongoDB state."""
 from bson.codec_options import CodecOptions
+from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from app.database import get_db
@@ -11,6 +12,7 @@ from app.recruitment.core import (
     require_admin, save_booking, transact, user_id, verified,
 )
 from app.routes.auth import require_user
+from app.recruitment.listing import booking_page, booking_query
 
 router = APIRouter(prefix="/recruitment", tags=["recruitment"])
 
@@ -39,7 +41,10 @@ def workspace(db=Depends(recruitment_db), user=Depends(require_user)):
         }, {"token_hash": 0}).sort("created_at", -1).limit(100))
     own_bookings = page(db.recruitment_bookings, {"$or": [
         {"candidate_user_id": uid}, {"interviewer_id": uid},
-    ]})
+    ]}, limit=10)
+    active_candidate = db.recruitment_bookings.find_one({"candidate_user_id": uid,
+        "status": {"$nin": ["reviewed", "cancelled", "no_show"]}}, {"_id": 1}) is not None
+    assigned_interviewer = db.recruitment_bookings.find_one({"interviewer_id": uid}, {"_id": 1}) is not None
     professional = db.recruitment_professionals.find_one({"_id": uid})
     if professional:
         professional.pop("verification_note", None)
@@ -54,6 +59,9 @@ def workspace(db=Depends(recruitment_db), user=Depends(require_user)):
                  "email_verified": user.get("email_verified", False), "admin": admin(user)},
         "organizations": organizations, "invitations": invites, "professional": professional,
         "bookings": [booking_view(db, row, user) for row in own_bookings],
+        "has_active_candidate_bookings": active_candidate,
+        "has_interviewer_bookings": assigned_interviewer,
+        "bookings_preview_limit": 10,
         "college_memberships": college_memberships,
         "finance_mode": "test", "live_payments_enabled": False,
     }
@@ -265,9 +273,20 @@ def send_invitation(invitation_id: str, background: BackgroundTasks, db=Depends(
 
 
 @router.get("/organizations/{org_id}/openings")
-def openings(org_id: str, offset: int = Query(0, ge=0, le=10000), db=Depends(recruitment_db), user=Depends(require_user)):
+def openings(org_id: str, offset: int = Query(0, ge=0, le=1000000),
+             limit: int = Query(25, ge=1, le=100), q: str = Query("", max_length=120),
+             status: Literal["all", "open", "closed"] = "all",
+             db=Depends(recruitment_db), user=Depends(require_user)):
     org_access(db, org_id, user)
-    return {"items": page(db.recruitment_openings, {"org_id": org_id}, offset)}
+    query = {"org_id": org_id}
+    if status != "all":
+        query["status"] = status
+    if q.strip():
+        import re
+        query["title"] = {"$regex": re.escape(q.strip()), "$options": "i"}
+    items = page(db.recruitment_openings, query, offset, limit)
+    total = db.recruitment_openings.count_documents(query)
+    return {"items": items, "total": total, "offset": offset, "limit": limit, "has_more": offset + len(items) < total}
 
 
 @router.post("/organizations/{org_id}/openings", status_code=201)
@@ -333,9 +352,24 @@ def invite_candidates(job_id: str, body: schema.CandidateImport, db=Depends(recr
 
 
 @router.get("/organizations/{org_id}/bookings")
-def organization_bookings(org_id: str, offset: int = Query(0, ge=0, le=10000), db=Depends(recruitment_db), user=Depends(require_user)):
+def organization_bookings(org_id: str, offset: int = Query(0, ge=0, le=1000000),
+        limit: int = Query(25, ge=1, le=100), q: str = Query("", max_length=120),
+        status: Literal["all", "invited", "awaiting_assignment", "offered", "declined", "scheduled", "in_progress", "correction_requested", "evaluated", "reviewed", "cancelled", "no_show"] = "all",
+        sort: Literal["upcoming", "newest"] = "upcoming",
+        db=Depends(recruitment_db), user=Depends(require_user)):
     org_access(db, org_id, user)
-    return {"items": [booking_view(db, row, user) for row in page(db.recruitment_bookings, {"org_id": org_id}, offset)]}
+    return booking_page(db, booking_query({"org_id": org_id}, status, q), user, offset, limit, sort)
+
+
+@router.get("/my-bookings")
+def my_bookings(role: Literal["candidate", "interviewer"] = "candidate",
+        offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
+        q: str = Query("", max_length=120),
+        status: Literal["all", "invited", "awaiting_assignment", "offered", "declined", "scheduled", "in_progress", "correction_requested", "evaluated", "reviewed", "cancelled", "no_show"] = "all",
+        sort: Literal["upcoming", "newest"] = "upcoming",
+        db=Depends(recruitment_db), user=Depends(require_user)):
+    scope = {"candidate_user_id" if role == "candidate" else "interviewer_id": user_id(user)}
+    return booking_page(db, booking_query(scope, status, q), user, offset, limit, sort)
 
 
 @router.get("/bookings/{booking_id}")

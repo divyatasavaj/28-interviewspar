@@ -86,7 +86,8 @@ def assign(booking_id: str, body: schema.Assignment, db=Depends(recruitment_db),
         if not fits(booking["availability"], body.start, body.end) or not fits(professional["availability"], body.start, body.end):
             raise HTTPException(409, "The complete appointment must fit both availability windows.")
         check_conflicts(db, booking, body.interviewer_id, body.start, body.end, session)
-        changing_professional = booking.get("interviewer_id") != body.interviewer_id
+        previous_interviewer_id = booking.get("interviewer_id")
+        changing_professional = previous_interviewer_id != body.interviewer_id
         if changing_professional and booking["finance"]["collection_status"] not in {"pending", "test_failed"}:
             raise HTTPException(409, "Resolve the collected test charge before changing the paid assignment.")
         if changing_professional:
@@ -96,7 +97,8 @@ def assign(booking_id: str, body: schema.Assignment, db=Depends(recruitment_db),
                        candidate_joined_at=None, interviewer_joined_at=None)
         save_booking(db, booking, body.version, session)
         audit(db, user, "assignment_offered", booking_id, booking["org_id"],
-              {"interviewer_id": body.interviewer_id, "start": body.start, "end": body.end}, session)
+              {"interviewer_id": body.interviewer_id, "previous_interviewer_id": previous_interviewer_id,
+               "start": body.start, "end": body.end}, session)
         return booking_view(db, booking, user, session)
     return transact(db, schedule)
 

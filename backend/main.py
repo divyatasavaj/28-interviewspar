@@ -24,17 +24,24 @@ from app.routes.preparation import router as preparation
 from app.routes.recruitment import router as recruitment
 from app.recruitment.interviews import router as recruitment_interviews
 from app.recruitment.finance import router as recruitment_finance
+from app.routes.recruitment_scheduling import router as recruitment_scheduling
+from app.routes.recruitment_templates import router as recruitment_templates
+from app.recruitment.notifications import router as recruitment_notifications, notification_loop
+from app.recruitment.quality import router as recruitment_quality
+from app.routes.policies import router as policies
 
 
 @asynccontextmanager
 async def lifespan(app):
     init_db()
     reminders = asyncio.create_task(reminder_loop(db))
+    updates = asyncio.create_task(notification_loop(db))
     try:
         yield
     finally:
         reminders.cancel()
-        await asyncio.gather(reminders, return_exceptions=True)
+        updates.cancel()
+        await asyncio.gather(reminders, updates, return_exceptions=True)
         client.close()
 
 
@@ -49,7 +56,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Data-Consent"],
 )
-for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance]:
+for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance,
+               recruitment_scheduling, recruitment_templates, recruitment_notifications, recruitment_quality, policies]:
     app.include_router(router, prefix="/api")
 
 # Bounded process-local protection; production ingress should also enforce limits.

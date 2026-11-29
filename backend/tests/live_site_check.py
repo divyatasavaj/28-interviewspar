@@ -242,7 +242,10 @@ def main():
                 and preflight.headers.get("access-control-allow-origin")
                 == f"http://localhost:{target.port}",
             )
+            policies = call("GET", "/policies").json()
+            policy_acceptance = {"accepted_terms": True, "terms_version": policies["terms_version"], "privacy_version": policies["privacy_version"]}
             payload = {
+                **policy_acceptance,
                 "name": "Synthetic Site Tester",
                 "email": "candidate@example.com",
                 "password": "Test-only-password-936",
@@ -421,6 +424,7 @@ def main():
                 "/auth/signup",
                 201,
                 json={
+                    **policy_acceptance,
                     "name": "Synthetic Other",
                     "email": "other@example.com",
                     "password": "Other-test-password-836",

@@ -105,6 +105,15 @@ def init_db():
         db.recruitment_audit.create_index([("entity_id", 1), ("created_at", -1)])
         db.recruitment_ledger.create_index([("booking_id", 1), ("created_at", -1)])
         db.recruitment_ledger.create_index([("interviewer_id", 1), ("created_at", -1)])
+        db.recruitment_notifications.create_index([("user_id", 1), ("created_at", -1), ("_id", -1)])
+        db.recruitment_notifications.create_index([("email_state", 1), ("next_attempt_at", 1), ("created_at", 1)])
+        db.recruitment_notifications.create_index([("email_state", 1), ("lease_until", 1)])
+        db.recruitment_quality_reviews.create_index([("booking_id", 1), ("evaluation_revision", 1)], unique=True)
+        db.recruitment_quality_reviews.create_index([("interviewer_id", 1), ("created_at", -1)])
+        db.recruitment_templates.create_index([("org_id", 1), ("name_key", 1)], unique=True)
+        db.recruitment_templates.create_index([("org_id", 1), ("created_at", -1)])
+        db.privacy_requests.create_index([("user_id", 1), ("created_at", -1)])
+        db.privacy_requests.create_index([("status", 1), ("created_at", -1)])
 
         print("MongoDB indexes created")
     except Exception:

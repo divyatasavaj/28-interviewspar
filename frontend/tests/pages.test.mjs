@@ -12,6 +12,7 @@ const pages = [
   ['PracticeTracksPage', '/practice-tracks'], ['StudentGuidePage', '/student-guide'],
   ['SubscriptionPage', '/pricing'], ['ResourcesPage', '/resources'],
   ['ContactPage', '/contact'], ['Login', '/login'], ['Signup', '/signup'],
+  ['TermsPage', '/terms'], ['PrivacyPage', '/privacy'], ['PrivacyRequestsPage', '/privacy/requests'],
   ['AccountEmail', '/forgot-password'], ['Preparation', '/preparation'], ['Dashboard', '/dashboard'], ['ResumeIntelligence', '/resume-intelligence'],
   ['AccountManagement', '/account'], ['InterviewType', '/interview-type'], ['Recruitment', '/recruitment'],
   ['StartInterviewPage', '/interview/start'], ['InterviewPage', '/interview/example'],
@@ -29,7 +30,7 @@ before(async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   routes = [...app.matchAll(/<Route\s+path="([^"]+)"/g)]
     .map(([, path]) => ({ path })).filter(({ path }) => path !== '*');
-  const importedPages = [...app.matchAll(/from "\.\/pages\/([^"/]+)"/g)].map(([, name]) => name);
+  const importedPages = [...app.matchAll(/import\("\.\/pages\/([^"/]+)"\)/g)].map(([, name]) => name);
   assert.deepEqual(importedPages.sort(), pages.map(([name]) => name).sort(),
     'Every routed page must be included in the component checks');
 });

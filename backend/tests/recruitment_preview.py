@@ -74,8 +74,10 @@ def main():
                 accounts = {}
                 tokens = {}
                 password = "Synthetic-browser-password-723"
+                policies = client.get("/policies").json()
                 for role in ["company", "expert", "candidate", "operator", "college", "student", "teammate"]:
-                    account = {"name": "Browser "+role, "email": "r-ui-"+role+"@example.com", "password": password}
+                    account = {"name": "Browser "+role, "email": "r-ui-"+role+"@example.com", "password": password,
+                               "accepted_terms": True, "terms_version": policies["terms_version"], "privacy_version": policies["privacy_version"]}
                     response = client.post("/auth/signup", json=account)
                     if response.status_code!=201:
                         raise RuntimeError("Synthetic account setup failed.")

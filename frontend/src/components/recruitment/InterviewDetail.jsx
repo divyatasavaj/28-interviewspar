@@ -3,11 +3,19 @@ import {ActionReason,AvailabilityFields,Field,Form,ResourceStatus,SimpleAction,W
 import {dateLabel,iso,localInput,readWindow,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
 import {CaseForm,FinancialControls,QuoteBreakdown,Statement} from './Finance';
+import QualityReview from './QualityReview';
 
 export function Assignment({booking,professionals,onRefresh}) {
   const [professionalId,setProfessionalId]=useState(booking.interviewer_id || '');
+  const [start,setStart]=useState(localInput(booking.start));
+  const [end,setEnd]=useState(localInput(booking.end));
+  const [duration,setDuration]=useState(30);
+  const [requested,setRequested]=useState(false);
+  const slots=useResource(requested && professionalId?'/bookings/'+booking._id+'/slots?interviewer_id='+encodeURIComponent(professionalId)+'&duration_minutes='+duration:null,booking.version);
   const matching=professionals.filter(item=>item.expertise.some(domain=>domain.toLowerCase()===booking.job_snapshot.domain.toLowerCase()));
   const professional=professionals.find(item=>item._id===professionalId);
+  const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const selectedSlot=slots.data?.items.findIndex(slot=>localInput(slot.start)===start && localInput(slot.end)===end);
   return <details className="recruit-disclosure"><summary>{booking.interviewer_id?'Reschedule / change interviewer':'Assign a verified interviewer'}</summary>
     <p>The appointment must fit both availability windows. The professional must accept any new offer.</p>
     {!matching.length ? <p className="recruit-help">No approved interviewer currently matches {booking.job_snapshot.domain}. Ask an administrator to approve a professional with this expertise, or check the opening's domain before inviting more candidates.</p> : <>
@@ -16,12 +24,45 @@ export function Assignment({booking,professionals,onRefresh}) {
     <Form submit={form=>request('/bookings/'+booking._id+'/assignment',{
       version:booking.version,interviewer_id:professionalId,start:iso(text(form,'start')),end:iso(text(form,'end')),meeting_url:text(form,'meeting_url'),
     })} onDone={onRefresh} button="Offer interview assignment">
-      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>setProfessionalId(event.target.value)}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.name} · {item.headline}</option>)}</select></Field>
-      <div className="recruit-fields"><Field label="Interview start (your local time)" name="start" type="datetime-local" defaultValue={localInput(booking.start)}/><Field label="Interview end (your local time)" name="end" type="datetime-local" defaultValue={localInput(booking.end)}/></div>
+      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>{setProfessionalId(event.target.value);setRequested(false);}}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.name} · {item.headline}</option>)}</select></Field>
+      <div className="recruit-fields"><Field label="Suggested interview length"><select value={duration} onChange={event=>{setDuration(Number(event.target.value));setRequested(false);}}>{[10,15,30,45,60,90,120].map(minutes=><option value={minutes} key={minutes}>{minutes} minutes</option>)}</select></Field>
+        <div><button type="button" className="spar-button secondary" disabled={!professionalId || slots.loading} onClick={()=>requested?slots.retry():setRequested(true)}>{slots.loading?'Finding shared times…':'Find available times'}</button></div></div>
+      {requested && <>
+        <ResourceStatus resource={slots}/>
+        {slots.data && (slots.data.items.length ? <Field label="Choose a shared time"><select value={selectedSlot>=0?selectedSlot:''} onChange={event=>{
+          if(event.target.value==='')return;
+          const slot=slots.data.items[Number(event.target.value)];
+          if(slot){setStart(localInput(slot.start));setEnd(localInput(slot.end));}
+        }}><option value="">Choose an available slot</option>{slots.data.items.map((slot,index)=><option key={slot.start} value={index}>{dateLabel(slot.start)} – {dateLabel(slot.end)}</option>)}</select></Field>:
+          <p role="status">No shared {duration}-minute time was found in the next 30 days. Ask both participants to add availability, try a shorter duration, or enter another agreed time below.</p>)}
+      </>}
+      <p className="recruit-help">Times are shown in {timeZone}. Suggested slots exclude current conflicts; availability is checked again when you send the offer.</p>
+      <div className="recruit-fields"><Field label="Interview start (your local time)" name="start" type="datetime-local" value={start} onChange={event=>setStart(event.target.value)}/><Field label="Interview end (your local time)" name="end" type="datetime-local" value={end} onChange={event=>setEnd(event.target.value)}/></div>
       <Field label="Company meeting link (HTTPS)" name="meeting_url" type="url" maxLength={2000} defaultValue={booking.meeting_url}/>
     </Form>
     </>}
   </details>;
+}
+
+export function CalendarDownload({booking}) {
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function download(){
+    if(busy)return;
+    setBusy(true);setError('');
+    try{
+      const result=await request('/bookings/'+booking._id+'/calendar',undefined,'GET');
+      const url=URL.createObjectURL(new Blob([result.content],{type:'text/calendar;charset=utf-8'}));
+      const link=document.createElement('a');link.href=url;link.download=result.filename;
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(failure){setError(failure.message);}
+    finally{setBusy(false);}
+  }
+  return <div className="recruit-calendar"><button type="button" className="text-action" disabled={busy} onClick={download}>{busy?'Preparing calendar…':booking.status==='cancelled'?'Download cancelled event (.ics)':'Add to calendar (.ics)'}</button>
+    <p className="recruit-help">{booking.status==='cancelled'?'Import this update into the same private calendar, or remove the cancelled appointment manually.':'Import into a private calendar. Download a fresh file after a schedule change; calendar updates are not automatic.'}</p>
+    {error && <p role="alert" className="recruit-error">{error}</p>}
+  </div>;
 }
 
 export function Attendance({booking,onRefresh}) {
@@ -120,6 +161,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     <ResourceStatus resource={record}/>
     <p className="recruit-step">{nextStep(booking)}</p>
     <p>{dateLabel(booking.start)}{booking.end && ' – '+dateLabel(booking.end)} · {booking.interviewer_name || 'Interviewer not assigned'}</p>
+    {(booking.calendar_available ?? (booking.start && booking.end && ['owner','recruiter','viewer','admin','candidate','interviewer'].includes(booking.access) && ['scheduled','in_progress','evaluated','reviewed','correction_requested','no_show'].includes(booking.status))) && <CalendarDownload booking={booking}/>}
     <details className="recruit-disclosure"><summary>Interview requirements and rubric</summary>
       <p>{booking.job_snapshot.description}</p><p>{booking.job_snapshot.instructions}</p>
       <ul>{booking.job_snapshot.criteria.map(criterion=><li key={criterion.id}><strong>{criterion.label} / {criterion.max_score}</strong><p>{criterion.guidance}</p></li>)}</ul>
@@ -152,6 +194,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       booking.candidate_joined_at && booking.interviewer_joined_at ? <EvaluationForm key={booking._id+':'+(booking.evaluation?.revision || 0)} booking={booking} onRefresh={onRefresh}/>
         : <p>Both participants must confirm attendance before the evaluation is submitted.</p>)}
     <EvaluationView booking={booking}/>
+    <QualityReview booking={booking} onRefresh={onRefresh}/>
     {staff && booking.status==='evaluated' && <SimpleAction path={path} body={{version:booking.version,action:'review'}} label="Approve evaluation review" onDone={onRefresh}/>}
     {staff && ['evaluated','reviewed'].includes(booking.status) && <ActionReason path={path} version={booking.version} action="request_correction" label="Request evaluation correction" minLength={10} onDone={onRefresh}/>}
     {staff && booking.status==='reviewed' && <>

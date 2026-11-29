@@ -24,12 +24,15 @@ os.environ["SMTP_FROM"] = "practice@example.com"
 
 from main import app
 from app.reminders import deliver_due_reminders
+from app.policies import TERMS_VERSION, PRIVACY_VERSION
+
+POLICY_ACCEPTANCE = {"accepted_terms": True, "terms_version": TERMS_VERSION, "privacy_version": PRIVACY_VERSION}
 
 
 def run(client, db, inbox):
     email = "feature@example.com"
     password = "Initial-pass-229"
-    response = client.post("/api/auth/signup", json={"email":email, "name":"Feature tester", "password":password})
+    response = client.post("/api/auth/signup", json={"email":email, "name":"Feature tester", "password":password, **POLICY_ACCEPTANCE})
     assert response.status_code == 201
     headers = {"Authorization": "Bearer " + response.json()["access_token"]}
     assert client.post("/api/auth/verification-email", headers=headers).status_code == 202
@@ -85,7 +88,7 @@ def run(client, db, inbox):
     assert client.post(path + "/question-flags",headers=headers,json=flag).status_code == 201
     assert client.post(path + "/question-flags",headers=headers,json=flag).status_code == 201
     assert db.question_flags.count_documents({}) == 1
-    another = client.post("/api/auth/signup",json={"email":"other-feature@example.com","name":"Other","password":password}).json()
+    another = client.post("/api/auth/signup",json={"email":"other-feature@example.com","name":"Other","password":password, **POLICY_ACCEPTANCE}).json()
     assert client.post(path + "/question-flags",headers={"Authorization":"Bearer "+another["access_token"]},json=flag).status_code == 404
     retry = client.post("/api/interview/start",headers=headers,json={"save_consent":True,"domain":"Backend",
         "retry_session_id":session["id"],"retry_question_id":question}).json()

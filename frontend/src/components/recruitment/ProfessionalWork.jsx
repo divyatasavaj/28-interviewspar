@@ -1,10 +1,13 @@
-import {BookingTable} from './Organizations';
-import {AvailabilityFields,Field,Form,WindowList} from './shared';
+import {BookingTable,BookingFilters,BookingPagination} from './BookingList';
+import {useBookingList} from './useBookingList';
+import {AvailabilityFields,Field,Form,ResourceStatus,WindowList} from './shared';
+import {QualitySummary} from './QualityReview';
 import {money,names,readWindow,request,statusLabel,text} from '../../utils/recruitment';
 
-export default function ProfessionalWork({workspace,onRefresh,onOpen}) {
+export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=workspace}) {
   const profile=workspace.professional;
-  const interviews=workspace.bookings.filter(item=>item.access==='interviewer');
+  const {resource,filters,setFilters}=useBookingList('/my-bookings?role=interviewer',revision);
+  const interviews=resource.data?.items || [];
   return <>
     <section className="recruit-panel">
       <h2>Professional interviewer application</h2>
@@ -33,9 +36,14 @@ export default function ProfessionalWork({workspace,onRefresh,onOpen}) {
         </Form>
       </details>}
     </section>
-    <section className="recruit-panel"><h2>Assigned interviews</h2><BookingTable items={interviews} onOpen={onOpen}/></section>
+    <section className="recruit-panel"><h2>Assigned interviews</h2>
+      <BookingFilters filters={filters} setFilters={setFilters} loading={resource.loading}/><ResourceStatus resource={resource}/>
+      {resource.data && <BookingTable items={interviews} onOpen={onOpen}/>}
+      <BookingPagination resource={resource} filters={filters} setFilters={setFilters}/>
+    </section>
+    {profile?.status==='approved' && <QualitySummary revision={revision}/>}
     <section className="recruit-panel"><h2>Interview earnings and test payout status</h2>
-      <p>Compensation comes from an approved test quotation. Completed work awaits company review and administrator settlement. No real money is transferred.</p>
+      <p>Compensation for the current interview page is shown below. Use the search and page controls above to find older earnings. Completed work awaits company review and administrator settlement. No real money is transferred.</p>
       {!interviews.some(item=>item.quote) && <p>Your quoted compensation will appear after an assignment has a quotation.</p>}
       <div className="recruit-table-wrap" role="region" aria-label="Interviewer test earnings" tabIndex={0}><table className="recruit-table">
         <thead><tr><th>Interview</th><th>Quoted gross</th><th>Quoted net</th><th>Work status</th><th>Test payout</th></tr></thead>

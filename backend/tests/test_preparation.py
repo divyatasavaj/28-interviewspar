@@ -73,6 +73,7 @@ class PreparationTests(unittest.TestCase):
         body = {"session_id": session["id"], "question_id": question["id"], "saved": True}
         self.client.put("/api/preparation/bookmark", json=body, headers=self.headers)
         other = self.client.post("/api/auth/signup", json={
+            **flow_tests.POLICY_ACCEPTANCE,
             "name": "Other", "email": "other@example.com", "password": "Different-pass-823",
         }).json()
         headers = {"Authorization": "Bearer " + other["access_token"]}
@@ -162,7 +163,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(again["id"], saved["id"])
         session = self.start(domain=saved["domain"], focus_topic=saved["tasks"][0]["topic"])
         self.assertEqual(session["focus_topic"], saved["tasks"][0]["topic"])
-        other = self.client.post("/api/auth/signup", json={"name":"Other", "email":"jd-other@example.com", "password":"Different-pass-823"}).json()
+        other = self.client.post("/api/auth/signup", json={**flow_tests.POLICY_ACCEPTANCE, "name":"Other", "email":"jd-other@example.com", "password":"Different-pass-823"}).json()
         self.assertIsNone(self.client.get("/api/preparation", headers={"Authorization":"Bearer " + other["access_token"]}).json()["plan"])
 
     def test_job_plan_rejects_invalid_description_and_schedule(self):

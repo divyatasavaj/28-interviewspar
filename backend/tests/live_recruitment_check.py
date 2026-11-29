@@ -24,6 +24,7 @@ database = "recruitment_check_" + uuid4().hex
 os.environ["MONGODB_DATABASE"] = database
 os.environ["JWT_SECRET"] = "local-recruitment-test-secret-with-enough-entropy"
 from main import app
+from app.policies import TERMS_VERSION, PRIVACY_VERSION
 
 checks = []
 
@@ -48,7 +49,7 @@ def run(client, db):
         return response.json()
 
     def account(name, privileged=False):
-        result = client.post("/api/auth/signup",json={"name":name,"email":name+"@example.com","password":"Recruitment-test-pass-592"})
+        result = client.post("/api/auth/signup",json={"name":name,"email":name+"@example.com","password":"Recruitment-test-pass-592", "accepted_terms": True, "terms_version": TERMS_VERSION, "privacy_version": PRIVACY_VERSION})
         assert result.status_code == 201, result.text
         row = db.users.find_one({"email":name+"@example.com"})
         db.users.update_one({"_id":row["_id"]},{"$set":{"email_verified":True,"recruitment_admin":privileged}})
@@ -127,10 +128,24 @@ def run(client, db):
             "interviewer_id":expert["id"],"start":begin.isoformat(),"end":finish.isoformat(),
             "meeting_url":"https://meet.example.com/private-room"})
 
+    from app.recruitment.notifications import deliver_notifications
+    for person in [candidate, expert]:
+        call("PUT", "/notification-settings", person, {"email_enabled": True})
+    slots = call("GET", f"/bookings/{bid}/slots?interviewer_id={expert['id']}&duration_minutes=30", owner)
+    call("GET", f"/bookings/{bid}/slots?interviewer_id={expert['id']}", candidate, status=403)
+    check("Suggested slots intersect both calendars and are company-scoped", bool(slots["items"]) and slots["timezone"] == "UTC")
+
     row = assign(recruiter,bid,start,end)
     call("PUT",f"/bookings/{bid}/availability",candidate,{"version":row["version"],"availability":[{
         "start":(start+timedelta(days=1)).isoformat(),"end":(end+timedelta(days=1)).isoformat()}]},409)
     assert "meeting_url" not in booking(candidate) and "meeting_url" not in booking(expert)
+    call("GET", f"/bookings/{bid}/calendar", candidate, status=409)
+    updates = call("GET", "/notifications", candidate)["items"]
+    assert any(item["title"] == "Interview time proposed" for item in updates)
+    assert all("meeting_url" not in item and "evaluation" not in item for item in updates)
+    call("POST", "/notifications/" + updates[0]["_id"] + "/read", outsider, {}, 404)
+    call("POST", "/notifications/" + updates[0]["_id"] + "/read", candidate, {})
+    check("Booking updates are recipient-scoped and do not expose private meeting or feedback content")
     call("POST",f"/bookings/{bid}/actions",expert,{"version":row["version"],"action":"accept_offer","conflict_clear":True},409)
     check("Cross-midnight scheduling works and unaccepted participants cannot see meeting links")
 
@@ -160,6 +175,9 @@ def run(client, db):
     assert "company_total_minor" not in booking(expert)["quote"]
     call("GET","/bookings/"+bid,outsider,status=404)
     check("Company approval and interviewer acceptance enforce scoped commercial and meeting access")
+    calendar = call("GET", f"/bookings/{bid}/calendar", candidate)
+    call("GET", f"/bookings/{bid}/calendar", outsider, status=404)
+    check("Confirmed participants can export private UTC appointments", "BEGIN:VCALENDAR" in calendar["content"] and "STATUS:CONFIRMED" in calendar["content"])
 
     collect = {"idempotency_key":"test-collect-one","action":"collect","note":"Clearly simulated company payment."}
     first = call("POST",f"/bookings/{bid}/finance-events",operator,collect,201)
@@ -191,6 +209,15 @@ def run(client, db):
     db.users.update_one({"_id": ObjectId(expert["id"])}, {"$set": {"recruitment_admin": False}})
     db.users.update_one({"_id": ObjectId(candidate["id"])}, {"$set": {"recruitment_admin": False}})
     action(owner,"review")
+    quality = {"version": booking()["version"], "evaluation_revision": booking()["evaluation"]["revision"],
+               "evidence_quality": 4, "job_relevance": 5, "professionalism": 4,
+               "note": "The interviewer used specific, job-relevant evidence for each rating."}
+    call("POST", f"/bookings/{bid}/quality-review", expert, quality, 403)
+    call("GET", f"/bookings/{bid}/quality-review", candidate, status=404)
+    call("POST", f"/bookings/{bid}/quality-review", owner, quality, 201)
+    call("POST", f"/bookings/{bid}/quality-review", owner, quality, 409)
+    own_quality = call("GET", "/professional/quality", expert)["items"]
+    check("Company quality reviews are private, evidence-backed and counted once", len(own_quality) == 1 and own_quality[0]["review_count"] == 1 and "note" not in own_quality[0])
     action(owner,"shortlist",note="Proceed to a company final round.")
     action(owner,"release_feedback")
     check("Company-reviewed feedback is released without private notes","internal_notes" not in booking(candidate)["evaluation"])
@@ -326,6 +353,13 @@ def run(client, db):
     call("POST",f"/organizations/{org['_id']}/openings",recruiter,opening,404)
     check("Removed team access is revoked independently of personal authentication")
     check("Personal practice remains available",client.get("/api/interview/domains").status_code==200)
+    with patch("app.recruitment.notifications.mail_ready", return_value=True), patch("app.recruitment.notifications.app_url", return_value="http://localhost/recruitment"), patch("app.recruitment.notifications.send_email", side_effect=OSError("synthetic SMTP failure")):
+        deliver_notifications(db)
+    check("SMTP failures leave retryable outbox records and intact in-app updates",
+          db.recruitment_notifications.count_documents({"email_state": "pending", "attempts": 1}) > 0)
+    with patch("app.recruitment.notifications.mail_ready", return_value=True), patch("app.recruitment.notifications.app_url", return_value="http://localhost/recruitment"), patch("app.recruitment.notifications.send_email") as delivery:
+        deliver_notifications(db, datetime.now(timezone.utc) + timedelta(minutes=10), batch_size=100)
+    check("Opted-in email retries can complete without moving money or contacting real recipients", delivery.call_count > 0 and db.recruitment_notifications.count_documents({"email_state": "sent"}) > 0)
 
 
 if __name__=="__main__":
