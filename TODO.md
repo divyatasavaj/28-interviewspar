@@ -246,3 +246,21 @@ The original 42-check coding/combined journey also passed locally. Browser gradi
 - [x] Verify 155 standard, 45 coding/combined, and 17 focused recovery Chrome checks, plus 37 live HTTP/MongoDB checks.
 
 Browser tests used synthetic speech/camera and coding-runner responses. Hosted Judge0 remains unconfigured in this environment. Role presets reuse existing question coverage; requests for deeper role-specific banks are stored in role_requests for review.
+
+## Guided demo and interview recovery
+
+- [x] Add a public guided question → transcript review → feedback walkthrough at /demo.
+- [x] Support an example path without devices and a personal spoken-answer path.
+- [x] Preview the camera and record/replay an optional local silent clip for up to two minutes.
+- [x] Release media, revoke clip URLs, and preserve the finalized answer when feedback must be retried.
+- [x] Recover recognized spoken drafts per session/question after refresh, without restarting microphone capture.
+- [x] Mark recovered transcripts incomplete and leave prior audio/camera measurements unavailable.
+- [x] Clear drafts on confirmed submission, completion, deletion, and logout.
+- [x] Add 55 curated role scenarios across the 11 existing role presets.
+- [x] Improve demo entry links, mobile navigation, setup context, and report role labels.
+- [x] Verify 196 backend tests, 60 frontend tests, production build, and lint with existing legacy warnings.
+- [x] Verify 164 standard, 31 coding, and 23 demo/recovery Chrome checks.
+
+The camera recording was exercised with native MediaRecorder and synthetic camera footage.
+Speech recognition was simulated in browser checks. Hosted Judge0 and real-device media quality
+remain deployment checks. Demo feedback is stateless and uses no external AI request.

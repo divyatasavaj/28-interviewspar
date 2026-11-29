@@ -110,6 +110,25 @@ Camera frames and raw microphone audio are never stored or uploaded by Interview
 The face model loads locally only when the camera is enabled. See
 [the delivery feature guide](docs/VOICE_VIDEO_INTERVIEW.md) for definitions and limits.
 
+## Guided first interview
+
+Open `/demo` or choose **Try the guided demo** from Home or the practice chooser.
+The public walkthrough covers one question, transcript review, and feedback.
+Use the example answer without devices, or try a spoken answer with an optional
+camera preview. An optional silent camera clip can be recorded for up to two
+minutes and replayed locally to review framing. Clips are cleared on restart or
+when leaving the page. Only recognized text and numeric observations are sent
+for stateless feedback. The demo does not create an interview-history entry.
+
+Recognized spoken drafts in saved interviews now recover after refresh in the
+same browser tab. Rejoin to review the transcript before sending or recording
+again. Earlier audio/camera measurements cannot be recovered, so restored
+transcripts have incomplete speech coverage. Confirmed submission, completion,
+deletion, or logout clears the draft.
+
+Role presets now select from 55 curated scenarios across 11 roles.
+Explicit topic practice and exact-question retries retain their selected content.
+
 ## Interview length and finish controls
 
 Choose Coding, Technical, or HR practice, then a 10, 15, or 30-minute target.
@@ -119,7 +138,7 @@ completion and offers five more minutes when the target is reached.
 
 The sticky **End interview** control opens a confirmation. Students can save
 their current answer before finishing or open feedback for already submitted
-answers. Role presets use existing domain/topic questions. New role requests
+answers. Technical role presets use the curated role scenarios. HR practice and coding use the existing behavioral questions and domain exercises. New role requests
 are stored in MongoDB's `role_requests` collection with `status: "new"`.
 
 ## Preparation and email delivery

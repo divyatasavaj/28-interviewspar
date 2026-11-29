@@ -671,3 +671,8 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { max-width: 100%
   .interview-instructions { font-size:11px; }
   .finish-dialog { padding:22px; }
 }
+
+.demo-entry { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin:24px 0; background:var(--wash); }
+.demo-entry h2 { font-size:18px; font-weight:600; }
+.demo-entry p { color:var(--muted); font-size:14px; line-height:1.6; margin-top:6px; max-width:600px; }
+.spoken-draft-note { padding:10px 12px; margin:10px 0; border:1px solid var(--line); border-radius:8px; background:var(--wash); color:var(--muted); font-size:12px; line-height:1.6; }

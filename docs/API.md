@@ -57,6 +57,7 @@ The detailed assessment schema is in OpenAPI and
 | Method / path | Request | Response / flow |
 | --- | --- | --- |
 | `GET /api/interview/domains` | Public | Domains, role presets, duration options, coding domains, and runner status |
+| `POST /api/interview/demo-feedback` | Public `answer` (1–12000 chars), optional `delivery` | Stateless structure feedback, guidance, and optional numeric delivery observations. Does not save an interview or call external AI. |
 | `POST /api/interview/start` | Settings below | 201 saved session and current question |
 | `POST /api/interview/role-requests` | `role` (1–120 chars), optional `note` (up to 1000 chars), Bearer | 201 saved request, deduplicated per account and normalized role |
 | `GET /api/interview/sessions` | Bearer | Up to 100 owned session summaries with overall_score, newest first; transcripts omitted |
@@ -91,10 +92,15 @@ The website defaults to 15. Omission preserves the older question count.
 The browser shows an active-practice countdown, pauses it when disconnected or
 confirming completion, and offers a five-minute extension at the time target.
 The target never submits an answer automatically. `target_role` is an optional
-label up to 120 characters. Role presets select existing domains/topics.
+label up to 120 characters. Optional `role_id` is a preset ID returned by
+`/domains` and must match the selected domain. For technical interviews,
+role scenarios replace the default technical/calibration prompts while retaining
+the duration budget and other rounds. Explicit `focus_topic`, coding-only
+practice, HR, and exact-question retries retain their original content.
+Session and report responses include `role_id` and the canonical role label.
 Exact-question retries stay at one question and focused spoken practice stays
 at three questions. Timed sessions do not insert additional AI follow-ups.
-Both fields are returned in session summaries and reports.
+The chosen duration is also returned in session summaries and reports.
 
 The selected level sets prompt depth. New interviews rotate domain prompts and
 algorithm exercises using the latest saved interview in the same domain and

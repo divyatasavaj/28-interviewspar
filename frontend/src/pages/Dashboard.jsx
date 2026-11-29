@@ -16,8 +16,9 @@ const practiceOptions = [
 ]
 
 function interviewName(session) {
-  if (session.coding_only) return `${session.domain} coding practice`
-  return session.interview_type === "hr" ? "HR + behavioral" : session.domain
+  const label = session.target_role || session.domain
+  if (session.coding_only) return `${label} coding practice`
+  return session.interview_type === "hr" ? `${session.target_role ? session.target_role + " · " : ""}HR + behavioral` : label
 }
 
 export default function Dashboard() {
@@ -151,6 +152,10 @@ export default function Dashboard() {
         </section>}
         {feedbackError && <p role="alert">Couldn’t load the practice recommendation. <button className="text-action" onClick={() => setRevision(value => value + 1)}>Retry</button></p>}
 
+        {!sessions.length && !loading && <section className="demo-entry">
+          <div><h2>See how one interview answer works</h2><p>The guided demo walks you from a question to feedback in about two minutes.</p></div>
+          <Link className="spar-button secondary" to="/demo">Try the guided demo</Link>
+        </section>}
         <section id="practice-options" className="dashboard-tracks" aria-labelledby="practice-options-title">
           <h2 id="practice-options-title">Practice tracks</h2>
           <div className="practice-options">

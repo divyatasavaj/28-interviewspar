@@ -60,6 +60,10 @@ export default function InterviewType() {
         </header>
 
         {loadError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-red-700">{loadError}</p>}
+        <section className="demo-entry" aria-labelledby="demo-entry-title">
+          <div><h2 id="demo-entry-title">First time here?</h2><p>Try one answer, review the transcript, and see how feedback works. About two minutes.</p></div>
+          <Link className="spar-button secondary" to="/demo">Try the guided demo <UiIcon name="arrow"/></Link>
+        </section>
         <div className="feature-grid">
           {tracks.map(track => (
             <Link className="feature-tile" to={track.to} key={track.to}>

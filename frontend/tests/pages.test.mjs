@@ -8,7 +8,7 @@ import { MemoryRouter, matchRoutes } from 'react-router-dom';
 import { createServer } from 'vite';
 
 const pages = [
-  ['Home', '/'], ['FeaturesPage', '/features'],
+  ['GuidedDemo', '/demo'], ['Home', '/'], ['FeaturesPage', '/features'],
   ['PracticeTracksPage', '/practice-tracks'], ['StudentGuidePage', '/student-guide'],
   ['SubscriptionPage', '/pricing'], ['ResourcesPage', '/resources'],
   ['ContactPage', '/contact'], ['Login', '/login'], ['Signup', '/signup'],
@@ -42,7 +42,7 @@ for (const [name, path] of pages) {
       { initialEntries: [path] }, createElement(Page)));
     markup.set(name, html);
     assert.ok(html.length > 50, 'Expected visible page or loading state');
-    if (pages.findIndex(([entry]) => entry === name) < 9) {
+    if (['GuidedDemo','Home','FeaturesPage','PracticeTracksPage','StudentGuidePage','SubscriptionPage','ResourcesPage','ContactPage','Login','Signup'].includes(name)) {
       assert.match(html, /<h1[ >]/, 'Public pages need a primary heading');
     }
     for (const [, href] of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {

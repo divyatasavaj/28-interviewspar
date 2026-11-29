@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 // Already supplied by the project's socket.io-client dependency tree.
 import WebSocket from 'ws';
+import {checkGuidedDemo,checkSpokenRecovery} from './demo_browser_checks.mjs';
 import {checkInterviewCall,installCallMedia} from './call_browser_checks.mjs';
 
 const [baseUrl, fixture] = process.argv.slice(2);
@@ -250,6 +251,8 @@ async function checkShortInterview() {
   await evaluate(installCallMedia());
   await click('input[aria-label="Speech recognition consent"]');
   await click('button','Join interview');
+  await waitFor('document.querySelector(".spoken-draft-note")', 'restored timed-session draft');
+  await click('button','Continue speaking');
   await waitFor('window.__callTest.starts===1', 'resumed short session');
   await evaluate("window.__callTest.emit('For example I built a team project because users needed quicker responses. The result improved reliability and taught me to measure changes.');window.__callTest.stopTail=false;");
   await click('.call-end');
@@ -540,8 +543,8 @@ try {
   await command('Page.enable'); await command('Runtime.enable'); await command('Network.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: artifacts });
   await viewport(1440);
-  if (process.env.FLOW_ONLY !== '1' && process.env.JD_ONLY !== '1' && process.env.CALL_ONLY !== '1' && process.env.CODING_ONLY !== '1') {
-  const publicPages = ['/', '/features', '/practice-tracks', '/student-guide', '/pricing', '/subscription', '/resources', '/contact', '/login', '/signup'];
+  if (process.env.DEMO_ONLY !== '1' && process.env.FLOW_ONLY !== '1' && process.env.JD_ONLY !== '1' && process.env.CALL_ONLY !== '1' && process.env.CODING_ONLY !== '1') {
+  const publicPages = ['/demo', '/', '/features', '/practice-tracks', '/student-guide', '/pricing', '/subscription', '/resources', '/contact', '/login', '/signup'];
   for (const path of publicPages) {
     await goto(path);
     await layout(`desktop ${path}`);
@@ -598,6 +601,7 @@ try {
   await waitFor('location.pathname==="/login"', 'protected route sign-in redirect');
   check('Signed-out protected route redirects to login', true);
   }
+  if (process.env.DEMO_ONLY === '1') await checkGuidedDemo({goto,click,waitFor,evaluate,check,command,screenshot,viewport,layout,hasText});
   await goto('/signup');
   await fill('#signup-name','Browser Tester');
   await fill('#signup-email','browser@example.com');
@@ -608,7 +612,9 @@ try {
   await click('button[type="submit"]');
   await waitFor('location.pathname==="/dashboard" && document.querySelector("h1")','signed-in dashboard');
   check('Signup validation and successful registration', true);
-  if (process.env.FLOW_ONLY === '1') {
+  if (process.env.DEMO_ONLY === '1') {
+    await checkSpokenRecovery({goto,click,waitFor,evaluate,check,command,screenshot,hasText,finishInterview,select});
+  } else if (process.env.FLOW_ONLY === '1') {
     await checkShortInterview();
     await checkSaveCodeAndFinish();
   } else if (process.env.JD_ONLY === '1') {
