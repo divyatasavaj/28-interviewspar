@@ -274,7 +274,7 @@ remain deployment checks. Demo feedback is stateless and uses no external AI req
 - [x] Implement versioned pricing, test collection/refund/payout ledger and disputes.
 - [x] Build connected light recruitment UI and operator documentation.
 - [x] Verify participant journeys, isolation, concurrent operations and existing preparation.
-- [ ] Commit and push completed phases to b3.
+- [x] Commit and push completed phases to b3.
 
 Verified: 206 backend tests, 68 frontend checks, 27 real transaction journey checks,
 17 existing student-flow Chrome checks, operator bootstrap/revocation, standalone
