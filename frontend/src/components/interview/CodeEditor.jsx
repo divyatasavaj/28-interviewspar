@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { apiRequest } from '../../api/auth';
 import { readCodeDraft, writeCodeDraft } from '../../utils/codeDraft';
 
@@ -48,6 +48,19 @@ export default function CodeEditor({ question, sessionId, onChange, onSubmit, on
   const [panel, setPanel] = useState('editor');
   const [output, setOutput] = useState(null);
   const [running, setRunning] = useState(false);
+  const [runner,setRunner]=useState({status:'checking',configured:false});
+  const [runnerCheck,setRunnerCheck]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    const controller=new AbortController();
+    setRunner({status:'checking',configured:false});
+    apiRequest('/code/runner',{signal:controller.signal}).then(result=>{
+      if(active)setRunner(result);
+    }).catch(()=>{
+      if(active)setRunner({status:'unknown',configured:false,message:'The test runner could not be checked. Check your connection and try again.'});
+    });
+    return()=>{active=false;controller.abort();};
+  },[runnerCheck]);
   const code = drafts[language] || '';
   const samples = question.samples || [];
   const locked = running || disabled;
@@ -70,6 +83,7 @@ export default function CodeEditor({ question, sessionId, onChange, onSubmit, on
   }
 
   async function run() {
+    if(running || disabled || !runner.configured)return;
     setPanel('tests');
     setRunning(true);
     setOutput(null);
@@ -120,10 +134,15 @@ export default function CodeEditor({ question, sessionId, onChange, onSubmit, on
     <section className="coding-results" aria-label="Sample results">
       <h2>Sample results</h2>
       {running ? <p role="status">Running samples…</p> : output ? <SampleResults output={output} samples={samples}/>
-        : <p>Run samples to check the displayed examples.</p>}
+        : runner.configured?<p>Run samples to check the displayed examples.</p>:null}
     </section>
+    {!runner.configured && <div className="coding-runner-status" role="status">
+        <p>{runner.status==='checking'?'Checking sample runner…':runner.message || 'Sample execution is unavailable on this installation.'}</p>
+        {runner.status!=='checking' && <><p>You can write and save your solution. Sample and hidden tests need a connected code runner; correctness cannot be scored until it is available.</p>
+          <button type="button" disabled={locked} onClick={()=>setRunnerCheck(value=>value+1)}>Check runner again</button></>}
+      </div>}
     <div className="coding-actions">
-      <button type="button" disabled={locked || !hasSolution} onClick={run}>{running ? 'Running samples…' : 'Run samples'}</button>
+      <button type="button" disabled={locked || !hasSolution || !runner.configured} onClick={run}>{running ? 'Running samples…' : 'Run samples'}</button>
       {onSkip && <button type="button" disabled={locked} onClick={onSkip}>Skip exercise</button>}
       {onSubmit && <button type="button" className="coding-submit" disabled={locked || !hasSolution}
         onClick={() => onSubmit({ code, language })}>{disabled ? 'Saving solution…' : 'Submit solution'}</button>}

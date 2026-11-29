@@ -56,8 +56,10 @@ logs; configure sanitized operational/error monitoring externally.
   are sent. Provider failure keeps the local communication rubric and null
   correctness. Validate model availability and output quality separately.
 - Judge0: configure a privately operated or trusted isolated service. The adapter
-  expects synchronous `/submissions?base64_encoded=true&wait=true` support and
-  optional `X-Auth-Token` authentication. Ensure CPU/memory/file/network limits
+  uses asynchronous submissions with bounded token polling and configurable
+  authentication (`X-Auth-Token` by default; optional gateway key/host headers).
+  Verify the service with `python scripts/check_code_runner.py` from `backend`.
+  Ensure CPU/memory/file/network limits
   are enforced by that service. Shared hosts and unsandboxed runners are unsuitable.
 - Speech: Edge TTS is a network integration; browser speech is the fallback.
   Dictation depends on browser permission/support and may use a vendor service.

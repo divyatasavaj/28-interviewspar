@@ -8,7 +8,7 @@ from app.routes.auth import require_user
 from app.routes.interview_flow import owned_session
 from app.interview_flow import PROBLEMS
 from app.coding_practice import run_samples
-from app.safe_execution import run_problem
+from app.safe_execution import run_problem, runner_configuration
 
 router = APIRouter(prefix="/code", tags=["code"])
 
@@ -18,6 +18,12 @@ class RunRequest(BaseModel):
     problem_id: str
     language: Literal["javascript", "python"]
     code: str = Field(min_length=1, max_length=50000)
+
+
+@router.get("/runner")
+def runner_status(user=Depends(require_user)):
+    # Configuration only: no secrets, provider URL or speculative health claim.
+    return runner_configuration()
 
 
 @router.get("/problems")

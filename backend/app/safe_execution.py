@@ -6,10 +6,26 @@ import json
 import math
 import os
 import re
+from time import monotonic, sleep
 from urllib.error import URLError, HTTPError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 LANGUAGES = {"javascript": 63, "python": 71}
+POLL_ATTEMPTS = 40
+POLL_INTERVAL = 0.25
+EXECUTION_TIMEOUT = 30
+CASE_TIMEOUT = 12
+
+
+class NoProviderRedirect(HTTPRedirectHandler):
+    """Never forward runner credentials or submitted source to another URL."""
+    def redirect_request(self, request, fp, code, message, headers, newurl):
+        return None
+
+
+# Kept as a module-level callable so protocol tests can replace all network I/O.
+urlopen = build_opener(NoProviderRedirect()).open
 
 
 def strict_json(text):
@@ -59,22 +75,129 @@ def same_json_value(actual, expected):
     return actual == expected
 
 
+def _runner_settings():
+    endpoint = os.getenv("JUDGE0_API_URL", "").strip().rstrip("/")
+    if not endpoint:
+        return None
+    try:
+        parsed = urlsplit(endpoint)
+        if (parsed.scheme not in {"https", "http"} or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or parsed.query or parsed.fragment
+                or "\\" in endpoint or "\x7f" in endpoint
+                or any(character.isspace() or ord(character) < 32 for character in endpoint)):
+            raise ValueError("Invalid runner base URL")
+        parsed.port  # Reject malformed/out-of-range ports without disclosing it.
+    except ValueError:
+        raise ValueError("Configure a valid runner base URL without embedded credentials, query parameters or fragments.") from None
+    auth_header = os.getenv("JUDGE0_AUTH_HEADER", "X-Auth-Token").strip()
+    api_key = os.getenv("JUDGE0_API_KEY", "").strip()
+    host = os.getenv("JUDGE0_API_HOST", "").strip()
+    if (not re.fullmatch(r"[!#$%&'*+.^_`|~A-Za-z0-9-]{1,100}", auth_header)
+            or auth_header.lower() in {"host", "content-type", "content-length", "connection"}
+            or len(api_key) > 4096 or not api_key.isascii()
+            or any(ord(character) < 32 or ord(character) == 127 for character in api_key)):
+        raise ValueError("Configure a valid runner authentication header and server-side API key.")
+    if host and (len(host) > 253 or not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+                                         for label in host.split("."))):
+        raise ValueError("Configure the gateway host as a hostname without a scheme or path.")
+    if auth_header.lower() == "x-rapidapi-key" and (not api_key or not host):
+        raise ValueError("Configure both the hosted runner API key and gateway host.")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers[auth_header] = api_key
+    if host:
+        headers["X-RapidAPI-Host"] = host
+    return endpoint, headers
+
+
+def runner_configuration():
+    """Public configuration state only; never exposes a URL, key or host.
+
+    Valid settings do not establish a healthy or reachable execution provider.
+    The operator's synthetic check verifies that separately.
+    """
+    try:
+        settings = _runner_settings()
+    except ValueError as error:
+        return {"configured": False, "status": "misconfigured", "message": str(error)}
+    if settings is None:
+        return {"configured": False, "status": "unconfigured",
+                "message": "Code execution is not configured. Ask the platform administrator to connect an isolated runner; your code can still be saved for review."}
+    return {"configured": True, "status": "configured",
+            "message": "An isolated code runner is configured. Availability is checked when samples run."}
+
+
 def execution_endpoint():
-    endpoint = os.getenv("JUDGE0_API_URL", "").rstrip("/")
-    return endpoint if endpoint.startswith(("https://", "http://")) else ""
+    try:
+        settings = _runner_settings()
+        return settings[0] if settings else ""
+    except ValueError:
+        return ""
+
+
+def _provider_json(url, headers, deadline, body=None):
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Execution deadline exceeded")
+    request = Request(url, data=json.dumps(body).encode() if body is not None else None, headers=headers)
+    with urlopen(request, timeout=min(8, remaining)) as response:
+        raw = response.read(131073)
+    if len(raw) > 131072:
+        raise ValueError("Provider response too large")
+    result = strict_json(raw)
+    if not isinstance(result, dict):
+        raise ValueError("Invalid provider response")
+    return result
+
+
+def _completed(result):
+    status = result.get("status")
+    if status is None and result.get("token"):
+        return False
+    if not isinstance(status, dict) or type(status.get("id")) is not int:
+        raise ValueError("Invalid provider status")
+    if status["id"] in {1, 2}:
+        return False
+    if status["id"] not in range(3, 13):
+        raise ValueError("Provider did not evaluate the submission")
+    return True
+
+
+def _submission_result(endpoint, headers, body, deadline):
+    # Token polling works with hosts that disable wait=true and avoids requiring
+    # their HTTP request to remain open for compilation and code execution.
+    result = _provider_json(endpoint + "/submissions?base64_encoded=true&wait=false", headers, deadline, body)
+    if _completed(result):
+        return result
+    token = result.get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", token):
+        raise ValueError("Invalid provider submission token")
+    for _ in range(POLL_ATTEMPTS):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Execution deadline exceeded")
+        sleep(min(POLL_INTERVAL, remaining))
+        result = _provider_json(endpoint + "/submissions/" + token + "?base64_encoded=true", headers, deadline)
+        if _completed(result):
+            return result
+    raise TimeoutError("Provider did not finish within the polling limit")
 
 
 def execute_cases(code, language, cases, function_name="solve", *, include_diagnostics=False):
-    endpoint = execution_endpoint()
+    configuration = runner_configuration()
     unavailable = {
         "status": "unavailable",
         "passed": 0,
         "total": len(cases),
         "results": [],
         "message": "Code execution is not configured. Your code can still be saved for review.",
+        "reason": "not_configured",
     }
-    if not endpoint:
-        return unavailable
+    if not configuration["configured"]:
+        return {**unavailable, "message": configuration["message"],
+                "reason": "configuration_invalid" if configuration["status"] == "misconfigured" else "not_configured"}
+    endpoint, headers = _runner_settings()
     if language not in LANGUAGES or not re.fullmatch(
         r"[A-Za-z_][A-Za-z0-9_]*", function_name
     ):
@@ -90,6 +213,7 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
             "message": "Invalid code or test cases.",
         }
     results = []
+    deadline = monotonic() + EXECUTION_TIMEOUT
     for case in cases:
         args = case["args"]
         if language == "javascript":
@@ -120,32 +244,28 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
             "enable_network": False,
             "max_file_size": 128,
         }
-        headers = {"Content-Type": "application/json"}
-        if os.getenv("JUDGE0_API_KEY"):
-            headers["X-Auth-Token"] = os.environ["JUDGE0_API_KEY"]
-        request = Request(
-            endpoint + "/submissions?base64_encoded=true&wait=true",
-            data=json.dumps(body).encode(),
-            headers=headers,
-        )
         try:
-            with urlopen(request, timeout=8) as response:
-                raw = response.read(131073)
-            if len(raw) > 131072:
-                raise ValueError("Provider response too large")
-            data = strict_json(raw)
+            data = _submission_result(endpoint, headers, body, min(deadline, monotonic() + CASE_TIMEOUT))
             status = data["status"]["id"]
-            if type(status) is not int or status not in range(3, 13):
-                raise ValueError("Provider did not finish evaluation")
             output = (
                 base64.b64decode(data.get("stdout") or "", validate=True)
                 .decode("utf8", errors="replace")
                 .strip()
             )
+        except HTTPError as error:
+            if error.code in {401, 403}:
+                return {**unavailable, "reason": "authentication_failed",
+                        "message": "The code runner rejected its server credentials. Ask the platform administrator to check the configuration. No correctness score was assigned."}
+            if error.code in {429, 503}:
+                return {**unavailable, "reason": "provider_busy",
+                        "message": "The isolated code runner is busy. Try again shortly; no correctness score was assigned."}
+            return {**unavailable, "reason": "provider_unavailable",
+                    "message": "The isolated execution service is unavailable. No correctness score was assigned."}
+        except TimeoutError:
+            return {**unavailable, "reason": "execution_timeout",
+                    "message": "The isolated code runner did not finish in time. Try again shortly; no correctness score was assigned."}
         except (
             URLError,
-            HTTPError,
-            TimeoutError,
             ValueError,
             KeyError,
             OSError,
@@ -154,6 +274,7 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
         ):
             return {
                 **unavailable,
+                "reason": "provider_unavailable",
                 "message": "The isolated execution service is unavailable. No correctness score was assigned.",
             }
         actual = None

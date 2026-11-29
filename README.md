@@ -92,6 +92,7 @@ observations separately from code scores.
 | `CLIENT_ORIGIN` | Comma-separated allowed browser origins |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Optional evaluation for opted-in sessions. Defaults to `openai/gpt-oss-20b` when a key is set. |
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Optional isolated execution service and `X-Auth-Token` |
+| `JUDGE0_AUTH_HEADER`, `JUDGE0_API_HOST` | Optional provider authentication header (default `X-Auth-Token`) and gateway hostname; backend-only |
 | `API_PROXY_TARGET` | Optional Vite development proxy override |
 
 ## Recruitment pilot

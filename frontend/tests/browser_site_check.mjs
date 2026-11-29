@@ -345,9 +345,14 @@ async function checkCodingRound() {
   check('Reload restores the code and selected language', await evaluate('document.querySelector(".coding-language select").value==="python"'));
   await select('[aria-label="Code language"]', 'javascript');
   check('Editor retains each language draft', await evaluate('document.querySelector("#solution-code").textContent==="function solve(classes) { return []; }"'));
-  await click('button', 'Run samples');
   const mock = process.env.MOCK_CODE_RUNNER === '1';
-  await waitFor(hasText(mock ? '1 of 2 sample tests passed' : 'Code execution is not configured'), 'sample results');
+  if(mock){
+    await click('button', 'Run samples');
+    await waitFor(hasText('1 of 2 sample tests passed'), 'sample results');
+  }else{
+    await waitFor('document.querySelector(".coding-runner-status button")', 'runner setup guidance');
+    check('Unconfigured runner disables execution and preserves solution submission',await evaluate('Array.from(document.querySelectorAll(".coding-actions button")).find(button=>button.textContent==="Run samples").disabled && !document.querySelector(".coding-submit").disabled'));
+  }
   check('Visible sample run has a clear result', true);
   if (mock) check('Wrong sample output shows expected and returned values', await evaluate(`document.querySelector(".coding-output-comparison")?.textContent.includes("Expected") && document.querySelector(".coding-output-comparison")?.textContent.includes("Returned")`));
   await layout('desktop coding editor');
