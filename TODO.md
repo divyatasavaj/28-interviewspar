@@ -220,3 +220,14 @@ Verified with 178 backend tests, 49 frontend tests, 148 standard browser checks,
 - [x] Verify recovery, reminders, reports, and skill comparisons on disposable MongoDB with captured mail.
 - [x] Run the feedback benchmark on eight trusted Python submissions and four spoken fixtures, including live AI grading.
 - [ ] Verify production email delivery and hosted Judge0 grading once service settings are available.
+
+## Coding interview recovery
+
+- [x] Add a dedicated coding track entry and retain it through sign-in.
+- [x] Resolve alternate coding links and select an available coding domain.
+- [x] Retry opening an interview after a failed request.
+- [x] Keep writing/submission available when the advanced editor download fails.
+- [x] Verify 31 targeted Chrome checks, including blocked session/editor requests, camera, drafts, submission, feedback, and retry.
+- [x] Verify 50 frontend tests, production build, and lint (existing legacy warnings remain).
+
+The original 42-check coding/combined journey also passed locally. Browser grading used a synthetic runner. Hosted code execution still requires Judge0 configuration.

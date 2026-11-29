@@ -205,6 +205,13 @@ async function checkJobPreparation() {
 }
 
 async function checkCodingRound() {
+  await goto('/interview/start?persona=coding');
+  await waitFor('document.querySelector("#interview-track")?.value==="coding" && document.querySelector("#interview-domain")?.value', 'alternate coding setup');
+  check('Alternate coding entry opens the coding track with a valid domain', true);
+  await goto('/practice-tracks');
+  check('Practice tracks includes a dedicated coding option', await evaluate(hasText('Coding Interview Practice')));
+  await goto('/dashboard', hasText('Practice tracks'));
+
   await waitFor('!!document.querySelector(".progress-overview") && !document.querySelector(".dashboard-page .loading-cards")', 'loaded dashboard progress');
   await command('Runtime.evaluate', {
     expression: 'Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect.getComputedTiming().endTime)).map(a => a.finished.catch(() => {})))',
@@ -217,14 +224,30 @@ async function checkCodingRound() {
   await click('#interview-save-consent');
   const liveReview = process.env.LIVE_CODE_REVIEW === '1';
   if (liveReview) await click('#interview-ai-consent');
+  await command('Network.setBlockedURLs', {urls:['*/api/interview/*/voice']});
   await click('button', 'Start interview');
+  await waitFor(hasText('Retry opening interview'), 'recoverable interview load error');
+  await command('Network.setBlockedURLs', {urls: process.env.CODING_FIX_ONLY === '1' ? ['*SyntaxEditor*'] : []});
+  await click('button', 'Retry opening interview');
+  check('A failed session load can be retried without creating another interview', true);
   await waitFor(hasText('Class list builder'), 'first frontend exercise');
   await evaluate(installCallMedia());
   await click('button', 'Preview camera');
   await waitFor('document.querySelector("video").srcObject?.active', 'preflight camera');
   check('Coding-only lobby previews camera without a microphone check', await evaluate('!!document.querySelector(".call-stage--preview") && !document.body.textContent.includes("Check microphone")'));
   await click('input[aria-label="Coding observations consent"]');
-  await click('button', 'Join interview');
+  await click('button', 'Start coding practice');
+  if (process.env.CODING_FIX_ONLY === '1') {
+    await waitFor('document.querySelector(".coding-fallback-editor")', 'editor fallback after failed download');
+    await fill('.coding-fallback-editor', 'function solve(classes) { return []; }');
+    check('Editor download failure preserves an editable coding workspace', await evaluate('!document.querySelector(".coding-submit").disabled'));
+    await command('Network.setBlockedURLs', {urls:[]});
+    await command('Page.reload');
+    await waitFor('document.querySelector(".call-join")', 'reloaded coding lobby');
+    await evaluate(installCallMedia());
+    await click('input[aria-label="Coding observations consent"]');
+    await click('button', 'Start coding practice');
+  }
   await waitFor('document.querySelector(".call-room--coding .cm-content")', 'coding editor');
   await waitFor('document.querySelector("video").srcObject?.active && document.querySelector("video").videoWidth>0', 'live coding camera');
   check('Coding starts with camera and no microphone', await evaluate('window.__callTest.starts===0 && !!document.querySelector("video").srcObject?.active'));
@@ -236,7 +259,7 @@ async function checkCodingRound() {
   await waitFor('!window.__callTest && document.querySelector(".call-join")', 'reopened coding exercise');
   await evaluate(installCallMedia());
   await click('input[aria-label="Coding observations consent"]');
-  await click('button', 'Join interview');
+  await click('button', 'Start coding practice');
   await waitFor('document.querySelector("#solution-code")?.textContent==="def solve(classes): return []"', 'restored coding draft');
   check('Reload restores the code and selected language', await evaluate('document.querySelector(".coding-language select").value==="python"'));
   await select('[aria-label="Code language"]', 'javascript');
@@ -510,6 +533,8 @@ try {
   check('Signup validation and successful registration', true);
   if (process.env.JD_ONLY === '1') {
     await checkJobPreparation();
+  } else if (process.env.CODING_FIX_ONLY === '1') {
+    await checkCodingRound();
   } else if (process.env.CODING_ONLY === '1') {
     await checkPreparationPlan();
     await checkCodingRound();
@@ -667,7 +692,7 @@ try {
   await waitFor('location.pathname==="/interview/start" && document.querySelector("#interview-track")?.value==="coding"','selected track after login');
   check('Login keeps the selected homepage track after an invalid password retry',true);
   }
-  check('No uncaught browser exceptions',exceptions.length===0);
+  check('No uncaught browser exceptions', exceptions.filter(message => !(process.env.CODING_FIX_ONLY === '1' && /dynamically imported module|SyntaxEditor/.test(message))).length===0);
   check('No unexpected HTTP 5xx responses',serverErrors.length===0);
 } catch(error) {
   failures.push(error.message);

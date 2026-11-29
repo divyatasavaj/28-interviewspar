@@ -45,6 +45,17 @@ const tracks = [
     ]
   },
   {
+    id: "coding",
+    title: "Coding Interview Practice",
+    badge: "Coding Track",
+    duration: "Self-paced",
+    questionsCount: "2–3 exercises",
+    difficulty: "Choose your domain and level",
+    description: "Write JavaScript or Python in the editor, run sample tests, and review your solutions after submission.",
+    curriculum: ["Read the problem and sample cases", "Write and test your solution", "Review the approach, edge cases, and complexity"],
+    sampleQuestions: ["Merge overlapping intervals.", "Find the first unique item in a list."]
+  },
+  {
     "id": "resume-project",
     "targetType": "technical",
     "title": "Add Resume Context to Practice",
@@ -73,12 +84,10 @@ export default function PracticeTracksPage() {
 
   function handleStartTrack(track) {
     const isAuth = Boolean(getToken())
-    const targetType = track.targetType || track.id
-    if (isAuth) {
-      navigate(track.id === "resume-project" ? "/account?tab=resume" : `/interview/start?persona=${targetType}`)
-    } else {
-      navigate("/login")
-    }
+    const target = track.id === "resume-project" ? "/account?tab=resume"
+      : track.id === "coding" ? "/interview/start?track=coding"
+        : `/interview/start?persona=${track.targetType || track.id}`;
+    navigate(isAuth ? target : "/login", isAuth ? undefined : {state:{returnTo:target}});
   }
 
   const displayedTracks =
@@ -107,6 +116,7 @@ export default function PracticeTracksPage() {
               { id: "all", label: "All Placement Tracks" },
               { id: "hr", label: "HR & Culture" },
               { id: "technical", label: "Core Technical & DSA" },
+              { id: "coding", label: "Coding Interviews" },
               { id: "resume-project", label: "Project & Stack Defense" },
             ].map((tab) => (
               <button

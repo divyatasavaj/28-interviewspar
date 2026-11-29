@@ -75,7 +75,7 @@ export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,b
         <label className="call-consent"><input type="checkbox" aria-label={codingOnly?'Coding observations consent':'Speech recognition consent'} checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{codingOnly
           ? 'I agree to saved tab visibility and face-presence observations when the camera is enabled. Camera frames stay on this device.'
           : 'I agree to browser speech recognition and saved observations. The browser may send audio to its speech provider. Camera frames stay on this device.'}</span></label>
-        <button type="button" className="spar-button" disabled={busy || !consent || checkingMic} onClick={join}>Join interview</button>
+        <button type="button" className="spar-button" disabled={busy || !consent || checkingMic} onClick={join}>{codingOnly ? 'Start coding practice' : 'Join interview'}</button>
         {!codingOnly && <small>Spoken answers use microphone access in Chrome or Edge.</small>}
       </div></div>}
     </section>

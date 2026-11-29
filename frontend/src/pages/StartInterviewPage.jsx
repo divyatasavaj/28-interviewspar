@@ -16,6 +16,7 @@ export default function StartInterviewPage() {
   const navigate = useNavigate();
   const [loadRevision, setLoadRevision] = useState(0);
   const [params] = useSearchParams();
+  const requestedCoding = params.get('track') === 'coding' || params.get('persona') === 'coding';
   const isRetry = Boolean(params.get('retry_question'));
   const requestedDomain = params.get('domain');
   const requestedTopic = params.get('topic');
@@ -28,7 +29,7 @@ export default function StartInterviewPage() {
   const [codingRunnerConfigured, setCodingRunnerConfigured] = useState(false);
   const [settings, setSettings] = useState({name:'', domain:'Software Engineering', experience_level:'mid',
     persona:params.get('persona') === 'hr' ? 'hr' : 'technical',mode:'practice',save_consent:false,allow_ai:false,
-    coding_practice:params.get('coding') === '1',coding_only:params.get('track') === 'coding',focus_topic:'',coding_topic:''});
+    coding_practice:params.get('coding') === '1',coding_only:requestedCoding,focus_topic:'',coding_topic:''});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   useEffect(() => {
@@ -38,9 +39,10 @@ export default function StartInterviewPage() {
       if(alive) {
         const practiceTopics=data.practice_topics || {};
         const topic=Object.hasOwn(practiceTopics,requestedTopic) ? requestedTopic : '';
-        const availableDomains=params.get('track') === 'coding' ? data.coding_domains || [] : data.domains;
+        const availableDomains=requestedCoding ? data.coding_domains || [] : data.domains;
         const suggestedDomain=requestedDomain || practiceTopics[topic]?.domain;
-        const domain=availableDomains.includes(suggestedDomain) ? suggestedDomain : undefined;
+        const domain=availableDomains.includes(suggestedDomain) ? suggestedDomain
+          : requestedCoding ? availableDomains[0] : undefined;
         const level=Object.hasOwn(experienceLevels,requestedLevel) ? requestedLevel : user.experience_level;
         setSettings(s=>({...s,name:user.name,domain:domain || s.domain,focus_topic:topic,
           experience_level:Object.hasOwn(experienceLevels,level) ? level : s.experience_level}));
@@ -55,7 +57,7 @@ export default function StartInterviewPage() {
       }
     }).catch(e=>{if(alive)setError(e.message);});
     return ()=>{alive=false;};
-  },[params,requestedDomain,requestedTopic,requestedLevel,requestedCodingTopic,loadRevision]);
+  },[params,requestedDomain,requestedTopic,requestedLevel,requestedCodingTopic,requestedCoding,loadRevision]);
   const update=(key,value)=>setSettings(s=>({...s,[key]:value}));
   const canCode = settings.persona === 'technical' && codingDomains.includes(settings.domain);
   const hasCoding = canCode && (settings.coding_only || (settings.coding_practice && !settings.focus_topic));
@@ -65,7 +67,7 @@ export default function StartInterviewPage() {
   const domainChoices = settings.coding_only ? codingDomains : domains;
   function selectTrack(value) {
     setSettings(current=>({...current,persona:value === 'hr' ? 'hr' : 'technical',coding_only:value === 'coding',
-      domain:value === 'coding' && !codingDomains.includes(current.domain) ? 'Software Engineering' : current.domain}));
+      domain:value === 'coding' && !codingDomains.includes(current.domain) ? codingDomains[0] : current.domain}));
   }
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');

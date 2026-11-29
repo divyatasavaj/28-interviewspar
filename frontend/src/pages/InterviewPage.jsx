@@ -7,18 +7,19 @@ import {clearCodeDraft} from '../utils/codeDraft';
 
 export default function InterviewPage(){
   const {sessionId}=useParams(); const navigate=useNavigate();
+  const [loadRevision,setLoadRevision]=useState(0);
   const [session,setSession]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const started=useRef(Date.now()),requestId=useRef(null),gate=useRef(false);
   const question=session?.current_question;
   const call=useInterviewCall(question,()=>{requestId.current=null;});
   useEffect(()=>{
-    let alive=true; setSession(null);
+    let alive=true; setSession(null); setError('');
     apiRequest(`/interview/${sessionId}/voice`,{method:'POST'}).then(s=>{
       if(s.status==='completed')clearCodeDraft(sessionId);
       if(alive)setSession(s);
     }).catch(e=>{if(alive)setError(e.message);});
     return()=>{alive=false;};
-  },[sessionId]);
+  },[sessionId,loadRevision]);
   useEffect(()=>{started.current=Date.now();requestId.current=null;},[sessionId,question?.id]);
   function accept(next){clearCodeDraft(sessionId);setSession(next);requestId.current=null;if(next.status==='completed')navigate(`/interview/${sessionId}/report`,{replace:true});}
   async function submit(skipped=false, solution=null){
@@ -40,7 +41,9 @@ export default function InterviewPage(){
     try{accept(await apiRequest(`/interview/${sessionId}/complete`,{method:'POST'}));}
     catch(e){setError(e.message);}finally{gate.current=false;setBusy(false);}
   }
-  if(!session)return <main className="call-loading"><Link to="/dashboard">← Dashboard</Link><p role="status">{error || 'Preparing your interview call…'}</p></main>;
+  if(!session)return <main className="call-loading"><Link to="/dashboard">← Dashboard</Link>
+    {error ? <><p role="alert">{error}</p><button className="spar-button" onClick={()=>setLoadRevision(value=>value+1)}>Retry opening interview</button></>
+      : <p role="status">Opening your practice session…</p>}</main>;
   if(!question)return <main className="call-loading"><Link to={`/interview/${sessionId}/report`}>View completed interview report →</Link></main>;
   const last=session.answers?.at(-1);
   return <CallRoom call={call} question={question} sessionId={sessionId} hasCoding={session.coding_practice} codingOnly={session.coding_only} busy={busy} error={error}
