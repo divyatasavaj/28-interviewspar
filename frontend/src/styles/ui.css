@@ -634,3 +634,40 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { max-width: 100%
 .skill-progress-list small { display:block; color:var(--muted); }
 
 .coding-fallback-editor { width:100%; min-height:280px; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font:14px/1.65 ui-monospace,monospace; resize:vertical; tab-size:4; }
+
+/* Keep timing and the finish action available throughout long questions. */
+.call-header { position:sticky; top:0; z-index:6; background:var(--surface); flex-wrap:wrap; column-gap:16px; row-gap:8px; padding:10px 0; }
+.call-header-actions .call-end { font-weight:650; border-color:var(--danger); min-height:44px; }
+.interview-timer { margin-left:auto; font-size:12px; }
+.interview-timer-reading { display:flex; gap:6px; align-items:baseline; white-space:nowrap; }
+.interview-timer strong { font-size:18px; font-variant-numeric:tabular-nums; color:var(--ink); }
+.interview-timer span { color:var(--muted); }
+.interview-time-notice { position:absolute; top:100%; right:0; width:min(400px,100%); border:1px solid var(--line); border-radius:12px; padding:16px; background:var(--panel); box-shadow:0 8px 20px #22342f18; line-height:1.6; }
+.interview-time-notice button { margin:10px 8px 0 0; }
+.interview-instructions { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:12px 0; border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); }
+.interview-instructions p { display:grid; gap:4px; }
+.interview-instructions strong { color:var(--ink); font-weight:600; }
+.interview-instructions details { max-width:500px; }
+.interview-instructions summary { cursor:pointer; color:var(--theme-link); min-height:28px; display:list-item; }
+.call-room--coding .interview-instructions { grid-column:1/-1; }
+.call-room--coding { grid-template-rows:auto auto 1fr; }
+.call-room--coding .call-stage { grid-area:3 / 2; }
+.call-room--coding .call-footer { grid-area:3 / 1; }
+.finish-dialog { border:1px solid var(--line); border-radius:16px; width:min(520px,calc(100% - 32px)); padding:28px; margin:auto; background:var(--panel); color:var(--ink); box-shadow:0 20px 70px #22342f33; }
+.finish-dialog::backdrop { background:#22342f70; }
+.finish-dialog h2 { font-size:24px; font-weight:600; }
+.finish-dialog p { margin-top:14px; font-size:14px; line-height:1.65; color:var(--muted); }
+.finish-dialog-actions { display:grid; gap:12px; margin-top:22px; }
+.finish-dialog-actions button { min-height:44px; }
+@media (max-width:700px) {
+  .call-header { column-gap:10px; min-height:100px; }
+  .call-header .spar-brand { font-size:17px; }
+  .call-session-status { order:3; margin:0; flex:1; font-size:11px; }
+  .call-header-actions { margin-left:auto; gap:6px; }
+  .call-header-actions button { padding:8px 10px; }
+  .interview-timer { order:4; margin-left:auto; }
+  .interview-timer-reading { display:block; text-align:right; }
+  .interview-timer-reading span { margin-left:5px; font-size:10px; }
+  .interview-instructions { font-size:11px; }
+  .finish-dialog { padding:22px; }
+}

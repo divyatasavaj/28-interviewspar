@@ -4,10 +4,11 @@ import FaceDetection from '../FaceDetection';
 import InterviewerAvatar from '../InterviewerAvatar';
 import VoicePanel from '../VoicePanel';
 import Brand from '../Brand';
+import InterviewTimer from './InterviewTimer';
 import CodeEditor from './CodeEditor';
 import {transcriptSignals} from '../../utils/deliveryMetrics';
 
-export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,busy,error,progress,onSubmit,onSkip,onFinish,feedback,onCodeChange,onCodeSubmit}) {
+export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,durationMinutes,targetRole,finishing,busy,error,progress,onSubmit,onSkip,onFinish,feedback,onCodeChange,onCodeSubmit,children}) {
   const root=useRef(null), webcam=useWebcam();
   const [consent,setConsent]=useState(false),[cameraWanted,setCameraWanted]=useState(true);
   const [detector,setDetector]=useState({status:'off'}),[faces,setFaces]=useState(null);
@@ -48,9 +49,15 @@ export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,b
     <header className="call-header">
       <Brand to="/dashboard"/>
       <div className="call-session-status"><span className={call.enabled?'call-status-dot active':'call-status-dot'}/>{call.enabled?'Interview in progress':'Ready to connect'}<span>Question {progress.current} of {progress.total}</span></div>
+      <InterviewTimer key={sessionId} sessionId={sessionId} minutes={durationMinutes} running={call.enabled && !finishing} busy={busy} onFinish={onFinish}/>
       <div className="call-header-actions">{typeof document!=='undefined' && typeof document.documentElement.requestFullscreen==='function' && <button type="button" onClick={toggleFullscreen}>{fullscreen?'Exit full screen':'Full screen'}</button>}<button type="button" className="call-end" disabled={busy} onClick={onFinish}>End interview</button></div>
       <progress className="call-progress" aria-label="Interview progress" value={progress.answered} max={progress.total}/>
     </header>
+    {call.enabled && <div className="interview-instructions">
+      <p><strong>{codingOnly ? 'Coding interview' : hasCoding && coding ? 'Coding round' : 'Spoken interview'}{targetRole ? ` · ${targetRole}` : ''}</strong>
+        <span>{coding ? 'Read the problem → Run samples → Submit solution' : 'Answer aloud → Review transcript → Send spoken answer'}</span></p>
+      <details><summary>How to finish</summary><p>Select <strong>End interview</strong> in the top bar at any time. You can save your current answer and open feedback, or keep practicing.</p></details>
+    </div>}
     <section className={previewing?'call-stage call-stage--preview':'call-stage'} aria-label="Call participants">
       {!codingActive && !previewing && <InterviewerAvatar status={busy?'thinking':call.status}/>}
       <div className="camera-tile">
@@ -76,6 +83,8 @@ export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,b
           ? 'I agree to saved tab visibility and face-presence observations when the camera is enabled. Camera frames stay on this device.'
           : 'I agree to browser speech recognition and saved observations. The browser may send audio to its speech provider. Camera frames stay on this device.'}</span></label>
         <button type="button" className="spar-button" disabled={busy || !consent || checkingMic} onClick={join}>{codingOnly ? 'Start coding practice' : 'Join interview'}</button>
+        {!codingOnly && typeof window !== 'undefined' && !(window.SpeechRecognition || window.webkitSpeechRecognition) && <p role="status">This browser does not provide speech recognition. Open Chrome or Edge to answer aloud, or choose Coding from the dashboard.</p>}
+        <small>Select End interview at any point to finish and review your answers.</small>
         {!codingOnly && <small>Spoken answers use microphone access in Chrome or Edge.</small>}
       </div></div>}
     </section>
@@ -101,5 +110,6 @@ export default function CallRoom({call,question,sessionId,hasCoding,codingOnly,b
         <button type="button" disabled={busy} onClick={call.leave}>Disconnect devices</button>
       </div>}
     </footer>
+    {children}
   </main>;
 }

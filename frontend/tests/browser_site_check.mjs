@@ -71,6 +71,12 @@ async function click(selector, text = null) {
   await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...rect, button: 'left', clickCount: 1 });
   await command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0, buttons: 0 });
 }
+async function finishInterview() {
+  await click('button', 'End interview');
+  await waitFor('document.querySelector(".finish-dialog[open]")', 'finish confirmation');
+  const hasDraft = await evaluate('Array.from(document.querySelectorAll(".finish-dialog button")).some(button => button.textContent.includes("Finish without current answer"))');
+  await click('.finish-dialog button', hasDraft ? 'Finish without current answer' : 'Finish & view feedback');
+}
 async function fill(selector, value) {
   await waitFor(`!!document.querySelector(${JSON.stringify(selector)})`, selector);
   await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.focus();if(e.isContentEditable){const range=document.createRange();range.selectNodeContents(e);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}else{e.select();}})()`);
@@ -204,6 +210,78 @@ async function checkJobPreparation() {
   check('Saved session opens the selected practice topic', await evaluate('document.querySelector("#interview-domain").value==="Frontend"'));
 }
 
+async function checkShortInterview() {
+  await goto('/interview/start?persona=hr', 'document.querySelector("#interview-save-consent")');
+  await waitFor('document.querySelectorAll("#interview-role option").length>8', 'role presets');
+  await select('#interview-role', 'backend');
+  check('Role preset selects a related practice domain', await evaluate('document.querySelector("#interview-domain").value==="Backend"'));
+  await click('.role-request summary');
+  await fill('.role-request input', 'Business analyst');
+  await fill('.role-request textarea', 'Requirement discovery and stakeholder communication');
+  await click('.role-request button', 'Request role');
+  await waitFor(hasText('Role request saved.'), 'requested role');
+  check('Students can request a role from setup', true);
+  await click('.session-duration-choice', '10 min');
+  await screenshot('setup-desktop');
+  await viewport(390,844); await layout('mobile guided setup'); await screenshot('setup-mobile'); await viewport(1440);
+  await click('#interview-save-consent');
+  await click('button', 'Start interview');
+  await waitFor('document.querySelector(".call-join")', 'short interview lobby');
+  const path = await evaluate('location.pathname');
+  const id = path.split('/').at(-1);
+  check('Ten-minute HR session opens with four questions and a paused timer', await evaluate('document.querySelector(".call-session-status").textContent.includes("of 4") && document.querySelector("[role=timer]").textContent==="10:00"'));
+  await evaluate(installCallMedia());
+  await click('input[aria-label="Speech recognition consent"]');
+  await click('button','Join interview');
+  await waitFor('window.__callTest.starts===1', 'short interview turn');
+  await evaluate("window.__callTest.emit('I built a team project because users needed quicker responses. The result improved reliability and taught me to measure changes.');window.__callTest.stopTail=false;");
+  await click('.call-end');
+  await waitFor('document.querySelector(".finish-dialog[open]")', 'early finish choices');
+  check('Finishing explains submitted answers and offers saving the current answer', await evaluate('document.querySelector(".finish-dialog").textContent.includes("Save answer & finish")'));
+  await viewport(390,844); await layout('mobile finish dialog'); await screenshot('finish-dialog-mobile'); await viewport(1440);
+  await click('.finish-dialog button','Keep practicing');
+  check('Cancelling finish keeps the spoken draft', await evaluate('document.querySelector(".call-transcript").textContent.includes("team project") && !document.querySelector(".finish-dialog[open]")'));
+  await evaluate(`sessionStorage.setItem('interviewspar-timer:' + ${JSON.stringify(id)},JSON.stringify({elapsed:600000,since:null,extra:0}));window.__beforeReload=true;`);
+  await command('Page.reload');
+  await waitFor('!window.__beforeReload && document.querySelector(".call-join")', 'time target after reload');
+  check('Reaching the time target preserves the interview', await evaluate('!!document.querySelector(".interview-time-notice") && !!document.querySelector(".call-join")'));
+  await click('.interview-time-notice button', 'Add 5 minutes');
+  check('Time target can be extended without losing the session', await evaluate('document.querySelector("[role=timer]").textContent==="05:00" && !document.querySelector(".interview-time-notice")'));
+  await evaluate(installCallMedia());
+  await click('input[aria-label="Speech recognition consent"]');
+  await click('button','Join interview');
+  await waitFor('window.__callTest.starts===1', 'resumed short session');
+  await evaluate("window.__callTest.emit('For example I built a team project because users needed quicker responses. The result improved reliability and taught me to measure changes.');window.__callTest.stopTail=false;");
+  await click('.call-end');
+  await command('Network.setBlockedURLs', {urls:['*/api/interview/*/complete']});
+  await click('.finish-dialog button','Save answer & finish');
+  await waitFor('document.querySelector(".finish-dialog [role=alert]")', 'recoverable finish failure');
+  check('A failed finish keeps the saved answer and stops automatic recording', await evaluate('!!document.querySelector(".call-join") && window.__callTest.starts===1'));
+  await command('Network.setBlockedURLs', {urls:[]});
+  await click('.finish-dialog button','Finish & view feedback');
+  await waitFor(hasText('Your interview feedback'), 'saved early-finish report');
+  check('Save and finish includes the current answer in the report', await evaluate(hasText('Answered 1 of 4')));
+  await screenshot('short-session-report');
+}
+
+async function checkSaveCodeAndFinish() {
+  await goto('/interview/start?track=coding', 'document.querySelector("#interview-save-consent")');
+  await select('#interview-domain', 'Frontend');
+  await click('.session-duration-choice', '10 min');
+  await click('#interview-save-consent');
+  await click('button', 'Start interview');
+  await waitFor('document.querySelector(".call-join")', 'quick coding lobby');
+  await evaluate(installCallMedia());
+  await click('input[aria-label="Coding observations consent"]');
+  await click('button', 'Start coding practice');
+  await waitFor('document.querySelector("#solution-code")', 'quick coding editor');
+  await fill('#solution-code', 'function solve(classes) { return []; }');
+  await click('.call-end');
+  await click('.finish-dialog button', 'Save answer & finish');
+  await waitFor(hasText('Your interview feedback'), 'saved coding report');
+  check('Save and finish preserves the current code and completes a short coding session', await evaluate(hasText('Answered 1 of 1')));
+}
+
 async function checkCodingRound() {
   await goto('/interview/start?persona=coding');
   await waitFor('document.querySelector("#interview-track")?.value==="coding" && document.querySelector("#interview-domain")?.value', 'alternate coding setup');
@@ -319,7 +397,7 @@ async function checkCodingRound() {
   await click('button','Start interview');
   await waitFor(hasText('Question 1 of 1'),'single question retry');
   check('Saved coding question opens a one-question retry',await evaluate(hasText('Class list builder')));
-  await click('button','End interview');
+  await finishInterview();
   await waitFor(hasText('Your interview feedback'),'retry report');
   await goto(originalReportPath,hasText('Your interview feedback'));
   await click('button','Delete this interview');
@@ -381,7 +459,7 @@ async function checkRolePractice() {
   await click('button','Review transcript');
   await click('button','Send spoken answer');
   await waitFor(hasText('Question 2 of 3'),'focused practice advancement');
-  await click('button','End interview');
+  await finishInterview();
   await waitFor(hasText('Your interview feedback'),'focused practice report');
   check('Focused practice report links back to the same topic', await evaluate(`Array.from(document.querySelectorAll('#report-overview a')).some(link=>new URL(link.href).searchParams.get('topic')===${JSON.stringify(topic)})`));
 }
@@ -391,18 +469,17 @@ async function checkCombinedPractice() {
   await select('#interview-experience','junior');
   await click('#interview-save-consent');
   await click('button','Start interview');
-  await waitFor(hasText('Question 1 of 14'),'combined interview lobby');
+  await waitFor(hasText('Question 1 of 5'),'combined interview lobby');
   await evaluate(installCallMedia());
   await click('input[aria-label="Speech recognition consent"]');
   await click('button','Join interview');
   await waitFor('document.querySelector("video").srcObject?.active','combined camera');
   await click('button','Skip exercise');
-  await waitFor(hasText('Question 2 of 14'),'combined second exercise');
-  await click('button','Skip exercise');
+  await waitFor(hasText('Question 2 of 5'),'combined spoken question');
   await waitFor('window.__callTest.starts===1 && document.querySelector(".call-avatar-listening")','combined speech handoff');
   check('Combined interview still starts speech after coding with camera connected',
     await evaluate('!document.querySelector("textarea") && !!document.querySelector("video").srcObject?.active'));
-  await click('button','End interview');
+  await finishInterview();
   await waitFor(hasText('Your interview feedback'),'combined report');
 }
 async function layout(label) {
@@ -463,7 +540,7 @@ try {
   await command('Page.enable'); await command('Runtime.enable'); await command('Network.enable');
   await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: artifacts });
   await viewport(1440);
-  if (process.env.JD_ONLY !== '1' && process.env.CALL_ONLY !== '1' && process.env.CODING_ONLY !== '1') {
+  if (process.env.FLOW_ONLY !== '1' && process.env.JD_ONLY !== '1' && process.env.CALL_ONLY !== '1' && process.env.CODING_ONLY !== '1') {
   const publicPages = ['/', '/features', '/practice-tracks', '/student-guide', '/pricing', '/subscription', '/resources', '/contact', '/login', '/signup'];
   for (const path of publicPages) {
     await goto(path);
@@ -531,7 +608,10 @@ try {
   await click('button[type="submit"]');
   await waitFor('location.pathname==="/dashboard" && document.querySelector("h1")','signed-in dashboard');
   check('Signup validation and successful registration', true);
-  if (process.env.JD_ONLY === '1') {
+  if (process.env.FLOW_ONLY === '1') {
+    await checkShortInterview();
+    await checkSaveCodeAndFinish();
+  } else if (process.env.JD_ONLY === '1') {
     await checkJobPreparation();
   } else if (process.env.CODING_FIX_ONLY === '1') {
     await checkCodingRound();
@@ -542,7 +622,8 @@ try {
     await checkCombinedPractice();
   } else if (process.env.CALL_ONLY === '1') {
     await checkWorkspaceOrganization();
-    await checkInterviewCall({goto,click,fill,select,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText});
+    await checkShortInterview();
+  await checkInterviewCall({goto,click,fill,select,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText,finishInterview});
   } else {
   await goto('/interview-type',hasText('Choose a practice track'));
   await click('a.feature-tile[href="/interview/start?track=coding"]');
@@ -596,8 +677,9 @@ try {
   await click('button','Calm (-7%)'); await click('button','Save Preferences');
   await goto('/account?tab=preferences',hasText('Interviewer Voice & Speech Preferences'));
   check('Voice preferences survive reload',await evaluate('localStorage.getItem("interviewer_rate")==="-7%"'));
-  await checkInterviewCall({goto,click,fill,select,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText});
-  for (const [persona,count] of [['hr',9],['technical',13]]) {
+  await checkShortInterview();
+  await checkInterviewCall({goto,click,fill,select,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText,finishInterview});
+  for (const [persona,count] of [['hr',6],['technical',6]]) {
     await goto(`/interview/start?persona=${persona}`,hasText('Start interview'));
     await waitFor('document.querySelectorAll("#interview-domain option").length>4','interview domains');
     check(`${persona} start link selects the intended track`,await evaluate(`document.querySelector('#interview-track').value===${JSON.stringify(persona)}`));
@@ -661,7 +743,7 @@ try {
   await waitFor('document.querySelector(".call-avatar-listening")','skip call joined');
   await click('button','Skip question');
   await waitFor(hasText('Question 2 of'),'skipped question');
-  await click('button','End interview');
+  await finishInterview();
   await waitFor(hasText('Your interview feedback'),'early-completion report');
   check('Skipping and early completion keep skipped answers unscored',await evaluate(`${hasText('Not scored')} && ${hasText('1 skipped')} && document.querySelector('.report-qa summary')?.textContent.includes('Skipped')`));
   await click('button','Delete this interview'); await click('dialog button','Permanently delete');

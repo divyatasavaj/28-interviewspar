@@ -11,7 +11,7 @@ const tracks = [
   },
   {
     title: "Coding", icon: "code", to: "/interview/start?track=coding",
-    description: "Solve two or three exercises in the editor and run sample tests before submitting.",
+    description: "Write JavaScript or Python in the editor, run samples, and learn from the worked solutions.",
   },
   {
     title: "HR and behavioral", icon: "chat", to: "/interview/start?persona=hr",
@@ -55,7 +55,7 @@ export default function InterviewType() {
         <header className="page-heading">
           <div>
             <h1>Choose a practice track</h1>
-            <p>Set up the type of interview you want to rehearse.</p>
+            <p>Choose how you want to practice. Pick a 10, 15, or 30-minute session in the next step.</p>
           </div>
         </header>
 
@@ -66,7 +66,7 @@ export default function InterviewType() {
               <span className="tile-icon"><UiIcon name={track.icon} /></span>
               <h2>{track.title}</h2>
               <p>{track.description}</p>
-              <span className="text-action">Set up interview <UiIcon name="arrow" /></span>
+              <span className="text-action">Choose this track <UiIcon name="arrow" /></span>
             </Link>
           ))}
         </div>

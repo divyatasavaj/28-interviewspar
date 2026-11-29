@@ -8,8 +8,8 @@ const tracks = [
     "id": "hr",
     "title": "HR & Behavioral Practice",
     "badge": "HR Track",
-    "duration": "Self-paced",
-    "questionsCount": "9 questions",
+    "duration": "10, 15, or 30-minute target",
+    "questionsCount": "Questions matched to your session length",
     "difficulty": "Communication practice",
     "description": "Practice screening, HR calibration, project ownership, team situations, and reflection. Feedback highlights text structure cues; external AI feedback is optional.",
     "curriculum": [
@@ -28,10 +28,10 @@ const tracks = [
     "id": "technical",
     "title": "Technical & Behavioral Practice",
     "badge": "Technical Track",
-    "duration": "Self-paced",
-    "questionsCount": "Up to 13 questions",
+    "duration": "10, 15, or 30-minute target",
+    "questionsCount": "Questions matched to your session length",
     "difficulty": "Domain selection at start",
-    "description": "Choose a domain for curated technical questions alongside HR and behavioral rounds. Eligible domains include a Two Sum coding question; execution requires a configured isolated provider.",
+    "description": "Choose a role or domain for spoken technical questions alongside behavioral practice. Add a hands-on coding round if you want to use the editor. Questions and exercise count follow your selected session length.",
     "curriculum": [
       "Domain-specific calibration and technical questions",
       "Explain trade-offs when prompted",
@@ -48,8 +48,8 @@ const tracks = [
     id: "coding",
     title: "Coding Interview Practice",
     badge: "Coding Track",
-    duration: "Self-paced",
-    questionsCount: "2–3 exercises",
+    duration: "10, 15, or 30-minute target",
+    questionsCount: "1–3 exercises, depending on length",
     difficulty: "Choose your domain and level",
     description: "Write JavaScript or Python in the editor, run sample tests, and review your solutions after submission.",
     curriculum: ["Read the problem and sample cases", "Write and test your solution", "Review the approach, edge cases, and complexity"],
@@ -107,7 +107,7 @@ export default function PracticeTracksPage() {
             Choose what you want to <span className="text-primary">practice.</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-gray-600 leading-relaxed">
-            Choose HR or technical practice, with optional resume context. Review your answers and the limits of automated feedback.
+            Choose coding, technical, or HR practice, then pick a session length that fits your day. Add resume context when you want to rehearse your own experience.
           </p>
 
           {/* Filter Pills */}

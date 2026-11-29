@@ -30,7 +30,7 @@ export default function Hero() {
         <h1 id="hero-heading" className="hero-title">Practice for the <em>real thing.</em></h1>
         <p className="hero-intro">Rehearse out loud, solve coding problems, and use your resume to prepare for the role you want.</p>
         <div className="hero-actions">
-          <Link className="spar-button" to="/interview/start">Start practicing <UiIcon name="arrow" /></Link>
+          <Link className="spar-button" to="/interview-type">Start practicing <UiIcon name="arrow" /></Link>
           <Link className="text-action" to="/practice-tracks">Explore the tracks <UiIcon name="arrow" /></Link>
         </div>
         <p className="hero-access"><UiIcon name="check" /> Free to practice · Resume optional</p>

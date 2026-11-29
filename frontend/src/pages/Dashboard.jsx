@@ -10,7 +10,7 @@ import { recommendedAnswer, questionPracticeLink } from "../utils/practice"
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
 
 const practiceOptions = [
-  { title: "Practice coding", detail: "Solve two or three exercises with test cases.", icon: "code", to: "/interview/start?track=coding" },
+  { title: "Practice coding", detail: "Write code and check test cases in a short or full session.", icon: "code", to: "/interview/start?track=coding" },
   { title: "Technical practice", detail: "Explain your approach or add a coding round.", icon: "mic", to: "/interview/start" },
   { title: "HR practice", detail: "Rehearse behavioral interview questions.", icon: "chat", to: "/interview/start?persona=hr" },
 ]
@@ -113,7 +113,7 @@ export default function Dashboard() {
             <p>{active ? `${interviewName(active)} · Question ${active.progress.current} of ${active.progress.total}`
               : "Choose a track and set up your next interview."}</p>
             <div className="dashboard-hero-actions">
-              <Link className="spar-button" to={active ? `/interview/${active.id}` : "/interview/start"}>
+              <Link className="spar-button" to={active ? `/interview/${active.id}` : "/interview-type"}>
                 {active ? "Resume interview" : "Start practice"} <UiIcon name="arrow" />
               </Link>
               {latestReport && <Link className="text-action" to={`/interview/${latestReport.id}/report`}>View latest report</Link>}

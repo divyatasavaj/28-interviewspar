@@ -1,0 +1,50 @@
+.setup-journey { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:900px; margin-bottom:30px; border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; }
+.setup-journey li { padding:15px 18px; font-size:13px; border-right:1px solid var(--line); }
+.setup-journey li:last-child { border:0; }
+.setup-journey li[aria-current] { background:var(--wash); }
+.setup-journey strong, .setup-journey span { display:block; }
+.setup-journey strong { font-weight:600; }
+.setup-journey span { color:var(--muted); margin-top:4px; font-size:12px; }
+.session-choice-section { margin:0; padding:0; border:0; min-width:0; }
+.session-choice-section > legend { font-size:16px; font-weight:600; margin-bottom:12px; }
+.session-track-choices, .session-duration-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.session-track-choice, .session-duration-choice { position:relative; display:flex; flex-direction:column; gap:6px; padding:16px 12px; border:1px solid var(--line); border-radius:12px; cursor:pointer; background:var(--panel); color:var(--ink); }
+.session-track-choice input, .session-duration-choice input { position:absolute; opacity:0; width:1px; height:1px; }
+.session-track-choice:focus-within, .session-duration-choice:focus-within { outline:2px solid var(--focus); outline-offset:3px; }
+.session-track-choice[data-selected="true"], .session-duration-choice[data-selected="true"] { border-color:var(--action); background:var(--wash); box-shadow:inset 0 0 0 1px var(--action); }
+.session-track-choice > svg { width:22px; height:22px; margin-bottom:5px; color:var(--theme-link); }
+.session-track-choice strong { font-size:14px; font-weight:600; }
+.session-track-choice span, .session-duration-choice small { font-size:12px; color:var(--muted); line-height:1.5; }
+.session-duration-choice strong { font-size:21px; font-weight:600; }
+.session-duration-choice > span { font-size:13px; font-weight:500; }
+.session-choice-section > .form-help { margin-top:12px; line-height:1.6; }
+.session-choice-section:disabled .session-track-choice { cursor:default; opacity:.75; }
+.setup-session-length { font-size:15px; color:var(--theme-link); font-weight:600; margin:10px 0 16px; }
+.setup-finish-help { display:flex; gap:10px; padding:18px 0; margin:12px 0; border-block:1px solid var(--line); }
+.setup-finish-help > svg { width:20px; height:20px; flex:none; margin-top:2px; color:var(--theme-link); }
+.setup-finish-help strong { font-size:14px; font-weight:600; }
+.setup-finish-help p { margin-top:6px; font-size:13px; line-height:1.6; color:var(--muted); }
+.setup-next-step { text-align:center; font-size:12px; color:var(--muted); }
+.setup-browser-note { font-size:13px; padding:12px; border:1px solid var(--sand-line); border-radius:10px; background:var(--sand-panel); line-height:1.6; }
+.role-request { padding-top:20px; margin-top:20px; border-top:1px solid var(--line); }
+.role-request summary { cursor:pointer; font-size:14px; font-weight:600; }
+.role-request p { margin:12px 0; font-size:13px; color:var(--muted); line-height:1.6; }
+.role-request form { display:grid; gap:12px; margin-top:14px; }
+.role-request label { display:grid; gap:6px; font-size:13px; }
+.role-request :is(input,textarea) { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
+.role-request textarea { resize:vertical; }
+.role-request button { min-height:44px; }
+@media (max-width:640px) {
+  .setup-journey { grid-template-columns:1fr; }
+  .setup-journey li { border-right:0; border-bottom:1px solid var(--line); padding:10px 14px; }
+  .setup-journey span { display:inline; margin-left:8px; }
+  .setup-journey strong { display:inline; }
+  .session-track-choices { grid-template-columns:1fr; }
+  .session-track-choice { padding:14px 16px; gap:4px; }
+  .session-track-choice > svg { display:none; }
+  .session-duration-choices { gap:8px; }
+  .session-duration-choice { padding:12px 8px; }
+  .session-duration-choice strong { font-size:19px; }
+  .session-duration-choice small { display:none; }
+}
+.session-choice-section + .session-choice-section { margin-top:24px; }

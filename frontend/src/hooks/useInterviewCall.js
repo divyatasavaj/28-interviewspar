@@ -165,6 +165,16 @@ export function useInterviewCall(question, onTranscript) {
     return {consent:true, transcript:recognized.current, transcript_complete:!incomplete.current, language, audio:audioTotal(records.current), camera:cameraData.current,
       focus:focusData.current.data.observed_ms ? {...focusData.current.data} : null};
   }
+  function pauseTurn() {
+    active.current = false;
+    if (microphone.current) return stopListening();
+    cancel();
+    changePhase('review');
+    return Promise.resolve({status:'ended'});
+  }
+  function resumeTurn() {
+    if (enabled) active.current = true;
+  }
   function codingObservation() {
     const focus = focusData.current.tick(performance.now());
     // Bound very long practice sessions while preserving the visibility ratio.
@@ -177,5 +187,5 @@ export function useInterviewCall(question, onTranscript) {
     };
   }
   return {enabled,status,error,interim,audio,voiceText,camera,focus,language,setLanguage,engine,setEngine,
-    join,leave,speak,listen,retryAnswer,stopListening,finishAnswer,codingObservation,observeFaces};
+    join,leave,pauseTurn,resumeTurn,speak,listen,retryAnswer,stopListening,finishAnswer,codingObservation,observeFaces};
 }

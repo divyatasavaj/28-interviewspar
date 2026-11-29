@@ -110,6 +110,18 @@ Camera frames and raw microphone audio are never stored or uploaded by Interview
 The face model loads locally only when the camera is enabled. See
 [the delivery feature guide](docs/VOICE_VIDEO_INTERVIEW.md) for definitions and limits.
 
+## Interview length and finish controls
+
+Choose Coding, Technical, or HR practice, then a 10, 15, or 30-minute target.
+New website sessions default to 15 minutes with a shorter question set.
+The countdown begins when you join. It pauses while disconnected or confirming
+completion and offers five more minutes when the target is reached.
+
+The sticky **End interview** control opens a confirmation. Students can save
+their current answer before finishing or open feedback for already submitted
+answers. Role presets use existing domain/topic questions. New role requests
+are stored in MongoDB's `role_requests` collection with `status: "new"`.
+
 ## Preparation and email delivery
 
 Open **Preparation** to paste a job description, choose practice topics, preview

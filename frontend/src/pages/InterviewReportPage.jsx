@@ -194,7 +194,7 @@ export default function InterviewReportPage() {
       <header className="report-heading flex flex-wrap items-start justify-between gap-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your interview feedback</h1>
-          <p className="mt-2 text-sm text-gray-600">Answered {report.answered} of {report.total} · {report.skipped} skipped
+          <p className="mt-2 text-sm text-gray-600">Answered {report.answered} of {report.total} · {report.skipped} skipped{report.duration_minutes ? ` · ${report.duration_minutes}-minute target` : ''}
             {report.status === 'active' && <Link className="ml-3 text-primary underline print:hidden" to={`/interview/${sessionId}`}>Resume interview</Link>}
           </p>
         </div>
@@ -270,7 +270,7 @@ export default function InterviewReportPage() {
         {report.qa_pairs.map((row, index) => <AnswerReview key={row.question_id} row={row} index={index} report={report} preparation={preparation}/>)}
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-5 border-t border-gray-200 pt-7 print:hidden">
-        <Link to="/interview/start" className="spar-button">Practice again<UiIcon name="arrow"/></Link>
+        <Link to="/interview-type" className="spar-button">Practice again<UiIcon name="arrow"/></Link>
         <button type="button" disabled={deleting} onClick={() => deleteDialog.current?.showModal()} className="text-xs text-red-700 underline">
           Delete this interview and its answers
         </button>
