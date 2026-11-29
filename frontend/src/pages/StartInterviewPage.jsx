@@ -89,7 +89,7 @@ export default function StartInterviewPage() {
     const role = roles.find(item => item.id === value);
     setRoleId(value);
     setSettings(current => ({...current, target_role:role?.label || '',
-      ...(role ? {domain:role.domain, focus_topic:current.coding_only || current.persona === 'hr' ? '' : role.topic || '', coding_topic:''} : {}),
+      ...(role ? {domain:role.domain, focus_topic:'', coding_topic:''} : {}),
     }));
   }
   function selectTrack(value) {
@@ -99,7 +99,7 @@ export default function StartInterviewPage() {
   }
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
-    try { const session=await startInterview({...settings,duration_minutes:isRetry ? null : settings.duration_minutes,coding_practice:hasCoding,coding_topic:codingTopic || null,focus_topic:canFocus ? settings.focus_topic || null : null,response_mode:'voice',retry_session_id:params.get('retry_session'),retry_question_id:params.get('retry_question')}); navigate(`/interview/${session.id}`); }
+    try { const session=await startInterview({...settings,role_id:roleId || null,duration_minutes:isRetry ? null : settings.duration_minutes,coding_practice:hasCoding,coding_topic:codingTopic || null,focus_topic:canFocus ? settings.focus_topic || null : null,response_mode:'voice',retry_session_id:params.get('retry_session'),retry_question_id:params.get('retry_question')}); navigate(`/interview/${session.id}`); }
     catch(e){setError(e.message);} finally{setBusy(false);}
   }
   const field='mt-2 w-full rounded-xl border border-gray-200 bg-white p-3 text-gray-900';
@@ -145,7 +145,7 @@ export default function StartInterviewPage() {
         </select></label>
         <select id="interview-track" hidden aria-hidden="true" tabIndex={-1} value={track} onChange={event => selectTrack(event.target.value)}><option value="technical">Technical + behavioral</option><option value="hr">HR + behavioral</option><option value="coding">Coding only</option></select>
         </div>
-        {roleId && <p className="form-help">This preset selects the closest available domain and practice topic. You can adjust the focus below.</p>}
+        {roleId && <p className="form-help">Your role sets the practice domain. Technical interviews include role scenarios; a specific practice focus opens a shorter topic session.</p>}
         {canFocus && <label className="mt-4 block text-sm font-medium">Practice focus<select id="practice-topic" disabled={isRetry} className={field} value={settings.focus_topic} onChange={e=>update('focus_topic',e.target.value)}>
           <option value="">Full technical interview</option>
           {Object.entries(topics).map(([key,topic])=><option key={key} value={key}>{topic.label} · short session</option>)}

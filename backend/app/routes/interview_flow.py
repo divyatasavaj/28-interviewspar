@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.database import get_db
 from app.skill_progress import summarize_skills
 from app.interview_options import DURATION_OPTIONS, ROLE_PRESETS, questions_for_duration
+from app.role_practice import apply_role_questions
 from app.routes.auth import require_user
 from app.interview_flow import (
     DOMAINS,
@@ -34,6 +35,7 @@ class StartRequest(BaseModel):
     name: str = Field(default="", max_length=120)
     duration_minutes: Literal[10, 15, 30] | None = None
     target_role: str | None = Field(default=None, max_length=120)
+    role_id: str | None = Field(default=None, max_length=80)
     domain: str = "Software Engineering"
     experience: str = Field(default="", max_length=200)
     experience_level: Literal["intern", "junior", "mid", "senior", "lead"] = "mid"
@@ -123,6 +125,9 @@ def start(body: StartRequest, db=Depends(get_db), user=Depends(require_user)):
     if body.domain not in DOMAINS:
         raise HTTPException(400, "Unsupported domain")
     persona = "technical" if body.persona == "tech" else body.persona
+    role = next((item for item in ROLE_PRESETS if item["id"] == body.role_id), None)
+    if body.role_id and (not role or role["domain"] != body.domain):
+        raise HTTPException(400, "Choose a supported role in the selected domain.")
     coding = body.coding_practice or body.coding_only
     if coding and (persona != "technical" or body.domain not in CODING_DOMAINS):
         raise HTTPException(400, "Hands-on coding is unavailable for this track and domain.")
@@ -148,6 +153,9 @@ def start(body: StartRequest, db=Depends(get_db), user=Depends(require_user)):
         coding_only=body.coding_only, focus_topic=body.focus_topic, coding_topic=body.coding_topic,
         history=practice_history(recent_sessions),
     )
+    if role and persona == "technical" and not (body.focus_topic or body.coding_only or body.retry_question_id):
+        questions = apply_role_questions(questions, role["id"], body.experience_level,
+                                         variant, practice_history(recent_sessions)[0])
     questions = questions_for_duration(questions, body.duration_minutes, body.coding_only)
     if body.retry_session_id or body.retry_question_id:
         if not body.retry_session_id or not body.retry_question_id:
@@ -169,7 +177,8 @@ def start(body: StartRequest, db=Depends(get_db), user=Depends(require_user)):
         "name": body.name.strip() or user["name"],
         "domain": body.domain,
         "duration_minutes": body.duration_minutes,
-        "target_role": body.target_role.strip() if body.target_role else None,
+        "target_role": role["label"] if role else (body.target_role.strip() if body.target_role else None),
+        "role_id": role["id"] if role else None,
         "experience": body.experience,
         "experience_level": body.experience_level,
         "question_variant": variant,
