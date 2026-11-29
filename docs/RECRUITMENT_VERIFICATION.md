@@ -107,3 +107,33 @@ Empty interviewer, pricing and college-partner lists explain the next step.
 Release controls distinguish a new revision/decision awaiting release and retain
 the college-sharing choice. The updated build and lint checks passed with existing
 legacy warnings. Live finance and production gates remain unchanged.
+
+## Speed, booking and policy release — 29 November 2026
+
+- Backend: 251 unit/HTTP tests passed, including scheduling boundaries, versioned
+  acceptance, private data requests, notification audiences/outbox retries and
+  private interviewer quality reviews.
+- Frontend: 86 unit/component checks passed; production build and lint passed
+  with existing legacy warnings only.
+- Real replica-set acceptance: 35 recruitment groups passed using a disposable
+  local database and synthetic accounts. Checks cover overlapping-slot access,
+  private calendar export, notification ownership/read markers, quality review
+  privacy/duplicates, full feedback and test-finance lifecycle, simulated SMTP
+  failure/retry, and unchanged personal practice availability.
+- Separate database acceptance: 13 listing/template groups passed using 137 scoped
+  interviews across 6 pages and 30 templates, covering older matches, literal search,
+  upcoming order, tenant/role boundaries, template reuse/deletion and snapshots.
+- Managed-browser checks: public Terms render in the established light theme;
+  template save/reuse keeps editable fields; selecting a suggested shared slot
+  fills local times and saves a reschedule; candidate receives/read-marks an update
+  and sees current time without premature meeting access; private request creates
+  a manual work item; signup exposes Terms/Privacy agreement and separate device/
+  AI/sharing permissions. The checked signup page had no horizontal overflow or
+  captured browser console errors. No real account signup agreement was accepted
+  in the browser; server acceptance was tested using synthetic API fixtures.
+- Frontend production entry JavaScript decreased from 566.60 kB to about 242 kB;
+  heavy interview/editor/face-analysis screens are separate lazy chunks. This is
+  bundle evidence, not a measured production latency or load-capacity claim.
+- Actual SMTP recipients, video meetings, execution providers, payments and
+  payouts were not contacted. Operator/contact/eligibility/retention and live
+  commercial policy decisions remain explicit configuration/launch work.

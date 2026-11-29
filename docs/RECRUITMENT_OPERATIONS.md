@@ -167,6 +167,52 @@ observation is repurposed as a hiring score.
 
 ## Verification commands
 
+### Booking, updates and quality
+
+Company staff can search and filter the complete interview list before paging;
+candidate and professional lists have independent paging and upcoming-first order.
+The workspace keeps a small preview only; its landing flags check all bookings.
+Openings can be searched and copied into organization-scoped reusable templates.
+Templates copy role requirements and evaluation criteria, never candidates,
+college partner permissions, decisions or private notes. Applying a template
+leaves all fields editable and does not alter existing interview snapshots.
+
+Choose a professional and use **Find available times** to intersect both people's
+availability. Suggestions exclude current conflicts over the next 30 days.
+Saving the assignment still checks expertise, independence, approval, availability
+and concurrent appointments transactionally. Local time and its timezone are
+shown in the UI. Confirmed participants and the hiring team can download a private
+calendar file. Re-download after rescheduling; importing a file is not calendar
+synchronization. Cancelled confirmed bookings produce a cancellation update.
+No calendar invitations are sent automatically.
+
+**Updates & email preferences** contains booking/confirmation/cancellation,
+evaluation-review and released-feedback updates. Updates are written in the same
+transaction as the triggering action. Access is checked again when reading and
+sending, so revoked company access or college feedback sharing does not keep
+disclosing activity. Private hiring decisions and internal notes are never copied
+into update messages. Reassigned former interviewers receive only a generic
+assignment-change notice, without a booking link or restored access.
+
+Email updates are off by default. A verified user may opt in; only new events
+after opt-in enter the delivery outbox. Configure the existing `SMTP_*` values and
+`PUBLIC_APP_URL` to deliver. The API runs a leased outbox check every 30 seconds;
+failed sends retry with backoff, up to five failed attempts. SMTP delivery is
+at-least-once: an interrupted send can be duplicated. Failed emails never remove
+in-app updates. No live emails are sent during isolated acceptance checks.
+
+After approving an evaluation, company staff can record a private interviewer
+quality review with observed evidence, job relevance and professionalism ratings.
+Candidates and colleges cannot read those reviews. The interviewer can view their
+reviews, and administrators can inspect aggregate dimensions. Each interview
+counts once using its latest reviewed revision. These dimensions are coaching
+information; they do not automatically rank, suspend, or select anyone.
+
+Public Terms/Privacy and signup acceptance configuration are documented in
+[POLICIES_AND_DATA_REQUESTS.md](POLICIES_AND_DATA_REQUESTS.md). Configure actual
+operator/contact/eligibility/retention details before a public launch. Requests
+are private manual work items, not automatic account erasure.
+
 Normal checks use the existing virtual environment:
 
 ```sh

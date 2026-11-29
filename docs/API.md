@@ -10,7 +10,7 @@ Missing/invalid/revoked authentication returns 401; another user's object return
 | Method / path | Request | Response / behavior |
 | --- | --- | --- |
 | `GET /api/health` | Public | API version/status; startup separately checks MongoDB |
-| `POST /api/auth/signup` | `{name,email,password}` | 201 `{access_token,token_type}`; duplicate email 409 |
+| `POST /api/auth/signup` | `{name,email,password,accepted_terms:true,terms_version,privacy_version}` from current public policies | 201 `{access_token,token_type}`; missing agreement 422; stale policy or duplicate email 409 |
 | `POST /api/auth/login` | `{email,password}` | Token; invalid credentials 401 |
 | `GET /api/auth/me` | Bearer | `{id,name,email,resume_status,target_role,experience_level,created_at}` |
 | `PUT /api/auth/profile` | Optional `name,target_role,experience_level` | Updated user |
@@ -21,6 +21,21 @@ Names must contain non-whitespace text. Passwords require 8+ characters and at m
 72 UTF-8 bytes. JWTs expire after 24 hours and contain the stored token version.
 Email verification and password recovery use the existing account-email routes.
 There are no account-erasure, MFA, or HTTP administrator-promotion endpoints.
+
+## Policies and private data requests
+
+| Method / path | Request | Response / behavior |
+| --- | --- | --- |
+| `GET /api/policies` | Public | Current terms/privacy versions, explicitly configured operator contacts, eligibility and retention wording; finance remains test mode |
+| `GET /api/policies/requests` | Bearer; optional `offset` | Only the user's private requests, 20 per page, `has_more`, `can_manage` |
+| `GET /api/policies/requests?scope=all` | Platform administrator | All-user review queue, same pagination |
+| `POST /api/policies/requests` | Bearer; `{kind,message}` | 201 request reference; kind access/correction/deletion/withdrawal/complaint; manual review only |
+| `PATCH /api/policies/requests/{id}` | Administrator; `{version,status,response}` | Versioned requester-visible response; status in_review/resolved/declined; stale or closed requests 409 |
+
+Signup stores a server-timed `policy_acceptance` object; it does not grant device,
+AI or candidate-sharing permissions. Existing account acceptance is not inferred.
+Privacy requests record manual work, not automatic account deletion or exports.
+Operator configuration and launch limits: [policies guide](POLICIES_AND_DATA_REQUESTS.md).
 
 ## Resume evidence and matching
 
@@ -333,3 +348,32 @@ Duplicate collection, over-refund, double settlement and open-dispute settlement
 are rejected transactionally. Cancelling does not automatically refund. All
 movements are simulated; there is no payment-provider integration or live action.
 See [operations and business decisions](RECRUITMENT_OPERATIONS.md).
+
+### Recruitment lists, scheduling, updates and quality
+
+All paths below use `/api/recruitment`; authentication and current role access
+apply to every result. Candidate projections contain only explicitly released
+feedback and decisions; list searches cannot probe intentionally hidden emails.
+
+| Method / path | Access / behavior |
+| --- | --- |
+| `GET /my-bookings` | Own `role:candidate|interviewer`, `status`, literal `q`, `sort:upcoming|newest`, `offset`, `limit`; returns items/total/has_more |
+| `GET /organizations/{id}/bookings` | Company-scoped database filtering and paging with the same search/sort parameters |
+| `GET /organizations/{id}/openings` | Title/status search and paging |
+| `GET/POST /organizations/{id}/templates` | Company members read; owner/recruiter/admin write; reusable editable opening requirements/rubric only |
+| `DELETE /organizations/{id}/templates/{template_id}` | Authorized company staff; removing a template does not change existing openings/bookings |
+| `GET /bookings/{id}/slots` | Non-participant company staff; `interviewer_id,duration_minutes`; approved matching independent expert, shared free slots in next 30 days; advisory only |
+| `GET /bookings/{id}/calendar` | Confirmed participant/company; authenticated `{filename,content}` UTC calendar file; cancelled confirmed appointment exports cancellation |
+| `GET /notifications` | Own paged updates; rechecks current booking/membership/sharing access |
+| `POST /notifications/{id}/read` | Actual recipient with current access; idempotent read marker |
+| `GET/PUT /notification-settings` | Own email opt-in; enabling requires verified email; GET reports SMTP availability |
+| `GET/POST /bookings/{id}/quality-review` | Company/assigned expert can read; non-participant company staff can submit evidence-backed quality only after evaluation review |
+| `GET /professional/quality` | Own aggregated company quality reviews, latest per interview |
+| `GET /quality` | Admin-only paged quality oversight; no automatic ranking or candidate scoring |
+
+Quality POST requires current booking `version`, `evaluation_revision`, integer
+`evidence_quality,job_relevance,professionalism` ratings 1–5, and supporting `note`.
+One immutable review is accepted per evaluation revision; concurrent corrections
+and duplicate reviews return 409. Candidates and colleges cannot read these reviews.
+Notification emails are optional, leased/retryable SMTP outbox delivery; email
+failure does not remove in-app updates. No real money moves.
