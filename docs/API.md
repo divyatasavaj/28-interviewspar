@@ -293,6 +293,12 @@ can be recorded after its end when attendance is missing. Actions include
 `accept_offer`, `decline_offer`, `join`, `cancel`, `no_show`, `request_correction`,
 `review`, `release_feedback`, `shortlist`, `hold`, `reject`, `hire`.
 The company decision is distinct from the professional recommendation.
+Participant scope takes precedence when an administrator is also the candidate
+or interviewer. Participants cannot perform company approvals/review on their own
+interview. Corrections reset the current decision to pending. Released decisions
+are paired with their evaluation; later private decisions stay hidden until release.
+Staff responses include `released_evaluation_revision`, `release_to_college` and
+`feedback_up_to_date`.
 
 Evaluation ratings require exactly one `{criterion_id,score,evidence}` per saved
 criterion. `score:null` means not observed and still requires an explanation.

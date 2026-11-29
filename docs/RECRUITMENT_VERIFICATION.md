@@ -7,11 +7,11 @@ not a claim of production deployment, legal compliance or live settlement.
 
 | Check | Result |
 | --- | --- |
-| Backend unit/HTTP regression suite | 206 passed |
-| Frontend unit/component checks | 68 passed |
+| Backend unit/HTTP regression suite | 210 passed |
+| Frontend unit/component checks | 78 passed |
 | Production frontend build | Passed; large-chunk notices remain |
 | Frontend lint | Passed with existing legacy warnings; no new recruitment warnings |
-| Real replica-set recruitment acceptance | 27 grouped journey checks passed |
+| Real replica-set recruitment acceptance | 29 grouped journey checks passed |
 | Existing student spoken/coding Chrome regression | 17 checks passed |
 | Trusted operator bootstrap/revocation | Verified against a separate disposable database, including audit and immediate access revocation |
 | Standalone MongoDB fallback | Verified: recruitment writes return 503, no partial organization is saved, and personal practice remains available |
@@ -80,3 +80,30 @@ and load capacity require their own approved deployment validation. Live finance
 is disabled by the API schema and implementation, not merely hidden in the UI.
 No provider is selected or integrated. See [operations](RECRUITMENT_OPERATIONS.md)
 and the [full plan](RECRUITMENT_PLAN.md).
+
+## Follow-up flow corrections
+
+The review fixed participant/admin overlap and decision disclosure. An admin who
+is the candidate or interviewer retains participant controls and cannot approve
+or review their own interview. Corrected evaluations reset the company decision;
+previously released evidence and outcomes remain paired until explicitly released
+again. New private decisions cannot leak through an older released report.
+
+Recruitment now selects a relevant initial workspace and pins it in the URL;
+explicit tab choices stay intact. Accepted candidate invitations open their
+interview, while team invitations open their organization. Details scroll into
+view and receive keyboard focus. Returning to the page refreshes data without
+polling. Drafts are keyed to their relevant saved data, not unrelated booking
+versions. Authorization/not-found failures remove cached records; temporary
+read failures retain editable same-record data with retry guidance.
+
+Direct managed-browser checks confirmed automatic interviewer landing, detail
+focus, one-time attendance confirmation, and an evaluation draft surviving a
+support-case update that changes the booking version. A second-tab sign-out
+removed the private form and showed sign-in recovery. Accepting a viewer invite
+opened its organization immediately without candidate-management controls.
+
+Empty interviewer, pricing and college-partner lists explain the next step.
+Release controls distinguish a new revision/decision awaiting release and retain
+the college-sharing choice. The updated build and lint checks passed with existing
+legacy warnings. Live finance and production gates remain unchanged.

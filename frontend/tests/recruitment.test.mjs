@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseCandidatesCsv} from '../src/utils/recruitmentCsv.js';
 import {amountToMinor,basisPoints,readWindow} from '../src/utils/recruitment.js';
+import {acceptedInvitationDestination,recruitmentView} from '../src/utils/recruitmentNavigation.js';
+
+test('recruitment opens the relevant workspace instead of an empty invitation list',()=>{
+  assert.equal(recruitmentView(null,{user:{admin:true}}),'admin');
+  assert.equal(recruitmentView(null,{organizations:[{_id:'org'}]}),'organizations');
+  assert.equal(recruitmentView(null,{professional:{status:'pending'}}),'professional');
+  assert.equal(recruitmentView(null,{bookings:[{access:'interviewer',status:'offered'}]}),'professional');
+  assert.equal(recruitmentView(null,{}),'inbox');
+});
+
+test('explicit tabs and pending invitations retain their intended destination',()=>{
+  assert.equal(recruitmentView('inbox',{user:{admin:true}}),'inbox');
+  assert.equal(recruitmentView('admin',{}),'admin'); // Authorization is enforced by the page and API.
+  assert.equal(recruitmentView(null,{user:{admin:true},invitations:[{}]}),'inbox');
+  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'scheduled'}]}),'inbox');
+  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'reviewed'}]}),'organizations');
+});
+
+test('accepting routes candidates to their interview and teammates to their organization',()=>{
+  assert.deepEqual(acceptedInvitationDestination({kind:'candidate',booking_id:'interview'},true),{view:'inbox',interview:'interview'});
+  assert.deepEqual(acceptedInvitationDestination({kind:'team',org_id:'org'},true),{view:'organizations',org:'org'});
+  assert.deepEqual(acceptedInvitationDestination({kind:'college',org_id:'org'},true),{view:'inbox'});
+  assert.deepEqual(acceptedInvitationDestination({kind:'candidate',booking_id:'interview'},false),{view:'inbox'});
+});
 
 test('CSV accepts reordered headers, quoted commas, escaped quotes, BOM and CRLF',()=>{
   const rows=parseCandidatesCsv('\uFEFF"email",name,round\r\nAda@example.com,"Ada, ""A""",Technical\r\n');

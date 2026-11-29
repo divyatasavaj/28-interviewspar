@@ -283,3 +283,14 @@ Standalone recruitment Chrome automation stalled locally; its full pass is not
 claimed. See [the verification record](docs/RECRUITMENT_VERIFICATION.md).
 Live finance remains disabled. Production business, tax, provider and retention
 decisions remain explicit launch gates.
+
+## Recruitment flow corrections
+
+- [x] Open the relevant workspace and route accepted invitations to the next step.
+- [x] Focus details, refresh on return, and provide sign-in recovery.
+- [x] Preserve drafts and avoid duplicate attendance confirmation.
+- [x] Explain empty interviewer, pricing and college-partner lists.
+- [x] Correct admin/participant overlap and prevent self-review/approval.
+- [x] Pair released feedback with outcomes; retain sharing choices.
+- [x] Verify 210 backend tests, 78 frontend checks, 29 database checks, build/lint and targeted browser flows.
+- [x] Prepare the verified follow-up corrections for b3.
