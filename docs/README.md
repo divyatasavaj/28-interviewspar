@@ -9,6 +9,9 @@ Current implementation references:
 - [Repair TODO and verification](../TODO.md)
 - [Follow-up quality findings](QUALITY_REVIEW.md)
 - [Live API and Chrome site verification](SITE_TEST_REPORT.md)
+- [Recruitment plan and participant flows](RECRUITMENT_PLAN.md)
+- [Recruitment configuration and operations](RECRUITMENT_OPERATIONS.md)
+- [Recruitment verification and remaining launch gates](RECRUITMENT_VERIFICATION.md)
 - [Resume intelligence design/history](RESUME_INTELLIGENCE_IMPLEMENTATION_PLAN.md)
 - [ML guide](../ml/README.md)
 

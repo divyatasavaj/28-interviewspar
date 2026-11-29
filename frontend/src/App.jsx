@@ -12,6 +12,7 @@ import AccountEmail from "./pages/AccountEmail"
 import Login from "./pages/Login"
 import Signup from "./pages/Signup"
 import Dashboard from "./pages/Dashboard"
+import Recruitment from "./pages/Recruitment"
 import Preparation from "./pages/Preparation"
 import ResumeIntelligence from "./pages/ResumeIntelligence"
 import AccountManagement from "./pages/AccountManagement"
@@ -26,6 +27,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/preparation" element={<ProtectedRoute><Preparation /></ProtectedRoute>} />
+        <Route path="/recruitment" element={<ProtectedRoute><Recruitment /></ProtectedRoute>} />
         <Route path="/" element={<Home />} />
         <Route path="/demo" element={<GuidedDemo />} />
         <Route path="/features" element={<FeaturesPage />} />

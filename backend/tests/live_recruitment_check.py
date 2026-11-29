@@ -226,6 +226,7 @@ def run(client, db):
 
     college_invite = call("POST",f"/organizations/{college['_id']}/students",college_owner,{"name":"Student","email":student["email"]},201)
     call("POST",f"/invitations/{college_invite['id']}/accept",student,{"consent":True,"share_with_employers":True})
+    assert call("GET","/workspace",student)["college_memberships"][0]["college_name"]==college["name"]
     roster = call("GET",f"/organizations/{college['_id']}/students",college_owner)["items"][0]
     call("POST",f"/students/{roster['_id']}/screening",college_owner,{"version":roster["version"],"outcome":"passed",
          "note":"Passed the synthetic initial screening."})

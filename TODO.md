@@ -269,9 +269,17 @@ remain deployment checks. Demo feedback is stateless and uses no external AI req
 
 - [x] Inspect current runtime and legacy simulations; confirm meeting links and India/INR test finance.
 - [x] Write repository-grounded scope, workflows, permission matrix, data model and phased plan.
-- [ ] Implement organization, candidate, college, and professional onboarding workflows.
-- [ ] Implement conflict-safe assignments, human evaluations, decisions, release and audit.
-- [ ] Implement versioned pricing, test collection/refund/payout ledger and disputes.
-- [ ] Build connected light recruitment UI and operator documentation.
-- [ ] Verify participant journeys, isolation, concurrent operations and existing preparation.
+- [x] Implement organization, candidate, college, and professional onboarding workflows.
+- [x] Implement conflict-safe assignments, human evaluations, decisions, release and audit.
+- [x] Implement versioned pricing, test collection/refund/payout ledger and disputes.
+- [x] Build connected light recruitment UI and operator documentation.
+- [x] Verify participant journeys, isolation, concurrent operations and existing preparation.
 - [ ] Commit and push completed phases to b3.
+
+Verified: 206 backend tests, 68 frontend checks, 27 real transaction journey checks,
+17 existing student-flow Chrome checks, operator bootstrap/revocation, standalone
+database recovery, and managed-browser recruitment/college/team/test-finance flows.
+Standalone recruitment Chrome automation stalled locally; its full pass is not
+claimed. See [the verification record](docs/RECRUITMENT_VERIFICATION.md).
+Live finance remains disabled. Production business, tax, provider and retention
+decisions remain explicit launch gates.

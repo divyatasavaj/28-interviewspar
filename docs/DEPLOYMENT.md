@@ -24,6 +24,14 @@ Startup creates indexes; review existing duplicate emails before deploying a
 unique email index to an old database. Historical collections are preserved;
 only new engine-version-2 interviews are listed by the current dashboard.
 
+Recruitment mutations additionally require Atlas or replica-set transactions.
+Its new collections/indexes are additive. Bootstrap an existing operator account
+with `backend/scripts/recruitment_admin.py`; do not seed default credentials.
+Configure SMTP for invitation email or use private manual links/in-app invitations.
+Recruitment uses company-hosted meetings and test finance only. Review the
+[recruitment operations guide](RECRUITMENT_OPERATIONS.md) for the workflows,
+operator permissions, acceptance commands and gates before real candidates/money.
+
 ## SPA and ingress
 
 Build the frontend using Node 22.12+ or 24: `npm ci` then `npm run build` inside

@@ -154,17 +154,17 @@ before candidate consent.
 ## Implementation roadmap and acceptance
 
 - [x] Inspect supported/legacy systems; confirm meeting and initial finance direction.
-- [ ] Phase 1: organizations, scoped team invites, professional application/verification,
+- [x] Phase 1: organizations, scoped team invites, professional application/verification,
   openings/rubrics, candidate consent, college screening/referrals, audit history.
   Acceptance: cross-account isolation and a full invitation-to-accepted-candidate path.
-- [ ] Phase 2: availability/assignment, conflict-safe scheduling, meeting access,
+- [x] Phase 2: availability/assignment, conflict-safe scheduling, meeting access,
   human evaluation/revisions, company comparison/shortlisting, controlled release.
   Acceptance: a verified professional can evaluate an accepted candidate; neither
   an unrelated org nor an unassigned interviewer can access the record.
-- [ ] Phase 3: versioned pricing, transparent quotes, owner approval, test ledger,
+- [x] Phase 3: versioned pricing, transparent quotes, owner approval, test ledger,
   earnings, cancellation/refund/dispute/settlement, test statements.
   Acceptance: no real payment route exists; duplicate/racing actions preserve balances.
-- [ ] Phase 4: connected responsive UI, API/MongoDB/Chrome journeys, regression tests,
+- [x] Phase 4: connected responsive UI, API/MongoDB/browser journeys, regression tests,
   deployment/operator documentation, coherent commits and verification record.
 - [ ] Production gate: selected provider, business/KYC verification, legal/tax review,
   retention/deletion and recording policy, incident response, backup/restore and
@@ -188,3 +188,6 @@ Use existing backend/frontend checks plus opt-in disposable replica-set MongoDB
 journeys for transaction/race tests, and Chrome journeys for each participant.
 No test uses personal application collections or moves money. Record actual
 verification separately from production dependencies.
+
+See [the verification record](RECRUITMENT_VERIFICATION.md) for completed checks,
+managed-browser acceptance and the standalone Chrome automation limitation.

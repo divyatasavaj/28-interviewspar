@@ -44,12 +44,17 @@ def workspace(db=Depends(recruitment_db), user=Depends(require_user)):
     if professional:
         professional.pop("verification_note", None)
         professional.pop("verified_by", None)
+    college_memberships = list(db.recruitment_students.find({"user_id": uid}, {"screening_note": 0}).limit(100))
+    colleges = {row["_id"]: row["name"] for row in db.recruitment_organizations.find(
+        {"_id": {"$in": [row["org_id"] for row in college_memberships]}}, {"name": 1})}
+    for row in college_memberships:
+        row["college_name"] = colleges.get(row["org_id"], "College placement")
     return {
         "user": {"id": uid, "name": user["name"], "email": user["email"],
                  "email_verified": user.get("email_verified", False), "admin": admin(user)},
         "organizations": organizations, "invitations": invites, "professional": professional,
         "bookings": [booking_view(db, row, user) for row in own_bookings],
-        "college_memberships": list(db.recruitment_students.find({"user_id": uid}, {"screening_note": 0}).limit(100)),
+        "college_memberships": college_memberships,
         "finance_mode": "test", "live_payments_enabled": False,
     }
 

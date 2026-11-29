@@ -94,6 +94,23 @@ observations separately from code scores.
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Optional isolated execution service and `X-Auth-Token` |
 | `API_PROXY_TARGET` | Optional Vite development proxy override |
 
+## Recruitment pilot
+
+Open **Recruitment** in the signed-in navigation to coordinate company interviews,
+professional verification, candidate invitations, college screening/referrals,
+scheduling, human evaluations, shortlisting and controlled feedback release.
+The existing personal-practice experience stays separate.
+
+Recruitment writes require MongoDB Atlas or a replica set. A trusted operator
+grants the first administrator; no default admin account exists. Companies supply
+meeting links. All quotations, collections, refunds and payouts are explicitly
+simulated; real money movement is disabled. Pricing and commissions are entered
+by authorized administrators, initially in INR.
+
+Read the [complete plan and stakeholder flows](docs/RECRUITMENT_PLAN.md) and
+[configuration, participant guide and operating limits](docs/RECRUITMENT_OPERATIONS.md)
+before enabling the pilot for real candidates.
+
 Voice mode defaults to browser text-to-speech; online Edge TTS is optional and
 falls back to the browser when unavailable. Browser dictation may use the browser
 vendor's speech service. Use Chrome or Edge with microphone permission on localhost
@@ -195,5 +212,6 @@ database and Chrome checks, their opt-in commands, confirmed fixes and remaining
 
 The classifier was trained mostly on synthetic examples and is not validated for
 hiring decisions. Seed role rubrics are provisional; unavailable scores stay null.
-Payments, human-interviewer matching, live socket rooms, automated anti-cheat,
-and certificate issuance are not enabled in the supported app.
+Live payments, managed video/socket rooms, automated anti-cheat, and certificate
+issuance are not enabled. Recruitment uses manual professional verification,
+domain-matched assignments and test financial records.

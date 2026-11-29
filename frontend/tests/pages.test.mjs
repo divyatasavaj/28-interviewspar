@@ -13,7 +13,7 @@ const pages = [
   ['SubscriptionPage', '/pricing'], ['ResourcesPage', '/resources'],
   ['ContactPage', '/contact'], ['Login', '/login'], ['Signup', '/signup'],
   ['AccountEmail', '/forgot-password'], ['Preparation', '/preparation'], ['Dashboard', '/dashboard'], ['ResumeIntelligence', '/resume-intelligence'],
-  ['AccountManagement', '/account'], ['InterviewType', '/interview-type'],
+  ['AccountManagement', '/account'], ['InterviewType', '/interview-type'], ['Recruitment', '/recruitment'],
   ['StartInterviewPage', '/interview/start'], ['InterviewPage', '/interview/example'],
   ['InterviewReportPage', '/interview/example/report'], ['InterviewComplete', '/interview-complete'],
 ];

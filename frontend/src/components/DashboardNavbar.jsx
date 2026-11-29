@@ -4,7 +4,7 @@ import {logout} from '../api/auth';
 import Brand from './Brand';
 import UiIcon from './UiIcon';
 
-const mainLinks=[['Dashboard','/dashboard'],['Preparation','/preparation'],['Resume intelligence','/resume-intelligence'],['Reports','/account?tab=reports']];
+const mainLinks=[['Dashboard','/dashboard'],['Preparation','/preparation'],['Resume intelligence','/resume-intelligence'],['Reports','/account?tab=reports'],['Recruitment','/recruitment']];
 const accountLinks=[['Personal profile','/account?tab=profile'],['Resume & projects','/account?tab=resume'],['Voice & preferences','/account?tab=preferences']];
 
 export default function DashboardNavbar({name}) {
@@ -19,7 +19,7 @@ export default function DashboardNavbar({name}) {
     return()=>{document.removeEventListener('keydown',close);document.removeEventListener('pointerdown',outside);};
   },[menuOpen,profileOpen]);
   async function signOut(){try{await logout();}catch{/* Local token is cleared even offline. */}finally{navigate('/login');}}
-  const active=to=>location.pathname+location.search===to || (to==='/account?tab=profile' && location.pathname==='/account' && !location.search);
+  const active=to=>location.pathname+location.search===to || (to==='/account?tab=profile' && location.pathname==='/account' && !location.search) || (to==='/recruitment' && location.pathname==='/recruitment');
   const link=([label,to])=><Link key={to} to={to} aria-current={active(to)?'page':undefined} onClick={()=>{setMenuOpen(false);setProfileOpen(false);}}>{label}</Link>;
   return <nav ref={root} className="workspace-nav fixed top-0 left-0 right-0 z-50" aria-label="Workspace">
     <div className="workspace-nav-inner"><Brand to="/dashboard"/>
