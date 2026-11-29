@@ -41,6 +41,7 @@ def init_db():
         db.question_flags.create_index(
             [("session_id", 1), ("question_id", 1), ("reason", 1)], unique=True
         )
+        db.role_requests.create_index([("status", 1), ("created_at", -1)])
         db.questions.create_index([("domain", 1), ("difficulty", 1)])
 
         db.sessions.create_index("user_id")

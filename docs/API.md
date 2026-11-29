@@ -56,8 +56,9 @@ The detailed assessment schema is in OpenAPI and
 
 | Method / path | Request | Response / flow |
 | --- | --- | --- |
-| `GET /api/interview/domains` | Public | Domains, hands-on coding domains, and a runner configuration indicator |
+| `GET /api/interview/domains` | Public | Domains, role presets, duration options, coding domains, and runner status |
 | `POST /api/interview/start` | Settings below | 201 saved session and current question |
+| `POST /api/interview/role-requests` | `role` (1–120 chars), optional `note` (up to 1000 chars), Bearer | 201 saved request, deduplicated per account and normalized role |
 | `GET /api/interview/sessions` | Bearer | Up to 100 owned session summaries with overall_score, newest first; transcripts omitted |
 | `GET /api/interview/{session_id}` | Bearer | Current session state, for reload/resume |
 | `POST /api/interview/answer` | Answer below | Evaluate → atomic revision update → next question/completion |
@@ -74,6 +75,8 @@ Start request example (optional fields shown):
   "experience_level": "intern",
   "persona": "technical",
   "mode": "practice",
+  "duration_minutes": 15,
+  "target_role": "Backend developer",
   "coding_practice": true,
   "save_consent": true,
   "allow_ai": false,
@@ -83,6 +86,16 @@ Start request example (optional fields shown):
 
 Personas: `hr`, `technical` (`tech` alias accepted). Modes: `practice`, `assessment`.
 Experience levels are `intern`, `junior`, `mid` (default), `senior`, and `lead`.
+Optional `duration_minutes` accepts 10, 15, or 30 and reduces the question budget.
+The website defaults to 15. Omission preserves the older question count.
+The browser shows an active-practice countdown, pauses it when disconnected or
+confirming completion, and offers a five-minute extension at the time target.
+The target never submits an answer automatically. `target_role` is an optional
+label up to 120 characters. Role presets select existing domains/topics.
+Exact-question retries stay at one question and focused spoken practice stays
+at three questions. Timed sessions do not insert additional AI follow-ups.
+Both fields are returned in session summaries and reports.
+
 The selected level sets prompt depth. New interviews rotate domain prompts and
 algorithm exercises using the latest saved interview in the same domain and
 track. The existing free-text `experience` field is still accepted as context.

@@ -3,11 +3,13 @@
 import os
 from copy import deepcopy
 from typing import Literal
+from hashlib import sha256
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from app.database import get_db
 from app.skill_progress import summarize_skills
+from app.interview_options import DURATION_OPTIONS, ROLE_PRESETS, questions_for_duration
 from app.routes.auth import require_user
 from app.interview_flow import (
     DOMAINS,
@@ -30,6 +32,8 @@ router = APIRouter(prefix="/interview", tags=["interview"])
 
 class StartRequest(BaseModel):
     name: str = Field(default="", max_length=120)
+    duration_minutes: Literal[10, 15, 30] | None = None
+    target_role: str | None = Field(default=None, max_length=120)
     domain: str = "Software Engineering"
     experience: str = Field(default="", max_length=200)
     experience_level: Literal["intern", "junior", "mid", "senior", "lead"] = "mid"
@@ -75,6 +79,7 @@ def owned_session(db, session_id, user):
 def domains():
     return {
         "domains": DOMAINS, "coding_domains": CODING_DOMAINS,
+        "duration_options": DURATION_OPTIONS, "roles": ROLE_PRESETS,
         "coding_runner_configured": bool(execution_endpoint()),
         "practice_topics": public_topics(),
         "coding_topics": {
@@ -82,6 +87,30 @@ def domains():
             for domain in CODING_DOMAINS
         },
     }
+
+
+class RoleRequest(BaseModel):
+    role: str = Field(min_length=1, max_length=120)
+    note: str = Field(default="", max_length=1000)
+
+    @field_validator("role")
+    @classmethod
+    def nonblank_role(cls, value):
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Enter the role you would like to practice")
+        return value
+
+
+@router.post("/role-requests", status_code=201)
+def request_role(body: RoleRequest, db=Depends(get_db), user=Depends(require_user)):
+    identity = str(user["_id"]) + ":" + body.role.casefold()
+    request_id = sha256(identity.encode()).hexdigest()
+    db.role_requests.update_one({"_id": request_id}, {
+        "$set": {"role": body.role, "note": body.note.strip(), "updated_at": now()},
+        "$setOnInsert": {"user_id": str(user["_id"]), "status": "new", "created_at": now()},
+    }, upsert=True)
+    return {"message": "Role request saved. You can use a related domain while we review it."}
 
 
 @router.post("/start", status_code=201)
@@ -119,6 +148,7 @@ def start(body: StartRequest, db=Depends(get_db), user=Depends(require_user)):
         coding_only=body.coding_only, focus_topic=body.focus_topic, coding_topic=body.coding_topic,
         history=practice_history(recent_sessions),
     )
+    questions = questions_for_duration(questions, body.duration_minutes, body.coding_only)
     if body.retry_session_id or body.retry_question_id:
         if not body.retry_session_id or not body.retry_question_id:
             raise HTTPException(400, "Select both the saved interview and question")
@@ -138,6 +168,8 @@ def start(body: StartRequest, db=Depends(get_db), user=Depends(require_user)):
         "engine_version": 2,
         "name": body.name.strip() or user["name"],
         "domain": body.domain,
+        "duration_minutes": body.duration_minutes,
+        "target_role": body.target_role.strip() if body.target_role else None,
         "experience": body.experience,
         "experience_level": body.experience_level,
         "question_variant": variant,
@@ -312,6 +344,7 @@ def answer(body: AnswerRequest, db=Depends(get_db), user=Depends(require_user)):
                 remaining[index], remaining[selected] = remaining[selected], remaining[index]
         if (
             not body.skipped and question["round"] == "technical" and session["mode"] == "practice"
+            and session.get("duration_minutes") is None
             and session.get("allow_ai") and os.getenv("GROQ_API_KEY") and not session.get("followup_attempted")
             and question.get("evaluation_kind") == "technical"
         ):
