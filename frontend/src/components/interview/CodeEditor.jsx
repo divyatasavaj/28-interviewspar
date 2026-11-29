@@ -1,8 +1,27 @@
-import { lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useState } from 'react';
 import { apiRequest } from '../../api/auth';
 import { readCodeDraft, writeCodeDraft } from '../../utils/codeDraft';
 
 const SyntaxEditor = lazy(() => import('./SyntaxEditor'));
+
+class EditorBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) return <>
+      <p role="status">The advanced editor could not load. You can continue writing and submitting below.</p>
+      <textarea id="solution-code" aria-label="Your code" aria-describedby="editor-help"
+        className="coding-fallback-editor" spellCheck={false} maxLength={12000}
+        value={this.props.value} disabled={this.props.disabled}
+        onChange={event => this.props.onChange(event.target.value)}/>
+    </>;
+    return this.props.children;
+  }
+}
 
 function SampleResults({ output, samples }) {
   if (!output) return null;
@@ -91,9 +110,11 @@ export default function CodeEditor({ question, sessionId, onChange, onSubmit, on
       </label>
       <label htmlFor="solution-code">Your code</label>
       {restored && <span className="coding-draft-note">Draft restored from this tab</span>}
+      <EditorBoundary value={code} disabled={locked} onChange={change}>
       <Suspense fallback={<p role="status">Loading code editor…</p>}>
         <SyntaxEditor key={language} value={code} language={language} disabled={locked} onChange={change}/>
       </Suspense>
+      </EditorBoundary>
       <p id="editor-help" className="editor-help">Tab to indent · Escape, then Tab to leave the editor · {code.length.toLocaleString()}/12,000 characters</p>
     </div>
     <section className="coding-results" aria-label="Sample results">

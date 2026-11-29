@@ -41,6 +41,7 @@ def init_db():
         db.question_flags.create_index(
             [("session_id", 1), ("question_id", 1), ("reason", 1)], unique=True
         )
+        db.role_requests.create_index([("status", 1), ("created_at", -1)])
         db.questions.create_index([("domain", 1), ("difficulty", 1)])
 
         db.sessions.create_index("user_id")
@@ -77,6 +78,33 @@ def init_db():
 
         db.video_sessions.create_index("user_id")
         db.video_sessions.create_index("interview_session_id")
+
+        db.recruitment_memberships.create_index([("user_id", 1), ("active", 1)])
+        db.recruitment_memberships.create_index([("org_id", 1), ("active", 1)])
+        db.recruitment_invitations.create_index([("email", 1), ("status", 1), ("expires_at", 1)])
+        db.recruitment_invitations.create_index([("org_id", 1), ("created_at", -1)])
+        db.recruitment_invitations.create_index(
+            [("org_id", 1), ("email", 1), ("kind", 1)],
+            unique=True, partialFilterExpression={"status": "pending", "kind": "team"})
+        db.recruitment_openings.create_index([("org_id", 1), ("created_at", -1)])
+        db.recruitment_openings.create_index([("partner_college_ids", 1), ("status", 1)])
+        db.recruitment_students.create_index([("org_id", 1), ("email", 1)], unique=True)
+        db.recruitment_students.create_index("user_id")
+        db.recruitment_bookings.create_index(
+            [("job_id", 1), ("candidate_email", 1), ("round_key", 1)], unique=True)
+        db.recruitment_bookings.create_index([("org_id", 1), ("created_at", -1)])
+        db.recruitment_bookings.create_index([("interviewer_id", 1), ("status", 1), ("start", 1), ("end", 1)])
+        db.recruitment_bookings.create_index([("candidate_email", 1), ("status", 1), ("start", 1), ("end", 1)])
+        db.recruitment_bookings.create_index("candidate_user_id")
+        db.recruitment_bookings.create_index("college_id")
+        db.recruitment_professionals.create_index([("status", 1), ("created_at", -1)])
+        db.recruitment_quotes.create_index([("booking_id", 1), ("created_at", -1)])
+        db.recruitment_cases.create_index([("booking_id", 1), ("status", 1)])
+        db.recruitment_cases.create_index([("created_by", 1), ("created_at", -1)])
+        db.recruitment_audit.create_index([("org_id", 1), ("created_at", -1)])
+        db.recruitment_audit.create_index([("entity_id", 1), ("created_at", -1)])
+        db.recruitment_ledger.create_index([("booking_id", 1), ("created_at", -1)])
+        db.recruitment_ledger.create_index([("interviewer_id", 1), ("created_at", -1)])
 
         print("MongoDB indexes created")
     except Exception:

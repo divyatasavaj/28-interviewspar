@@ -1,10 +1,11 @@
+import {clearAllSpokenDrafts} from '../utils/spokenDraft.js';
 import {clearAllCodeDrafts} from '../utils/codeDraft.js';
 
 const API = "/api";
 const TOKEN_KEY = "interviewspar_token";
 export function getToken() { return localStorage.getItem(TOKEN_KEY); }
 export function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
-export function clearToken() { localStorage.removeItem(TOKEN_KEY); clearAllCodeDrafts(); }
+export function clearToken() { localStorage.removeItem(TOKEN_KEY); clearAllCodeDrafts(); clearAllSpokenDrafts(); }
 export function errorMessage(data, fallback = "Request failed") {
   const detail = data?.detail ?? data?.error;
   if (typeof detail === "string") return detail;

@@ -220,3 +220,66 @@ Verified with 178 backend tests, 49 frontend tests, 148 standard browser checks,
 - [x] Verify recovery, reminders, reports, and skill comparisons on disposable MongoDB with captured mail.
 - [x] Run the feedback benchmark on eight trusted Python submissions and four spoken fixtures, including live AI grading.
 - [ ] Verify production email delivery and hosted Judge0 grading once service settings are available.
+
+## Coding interview recovery
+
+- [x] Add a dedicated coding track entry and retain it through sign-in.
+- [x] Resolve alternate coding links and select an available coding domain.
+- [x] Retry opening an interview after a failed request.
+- [x] Keep writing/submission available when the advanced editor download fails.
+- [x] Verify 31 targeted Chrome checks, including blocked session/editor requests, camera, drafts, submission, feedback, and retry.
+- [x] Verify 50 frontend tests, production build, and lint (existing legacy warnings remain).
+
+The original 42-check coding/combined journey also passed locally. Browser grading used a synthetic runner. Hosted code execution still requires Judge0 configuration.
+
+## Interview usability and length review
+
+- [x] Route generic start actions through the Technical, Coding, and HR chooser.
+- [x] Offer 10, 15 (default), and 30-minute targets with shorter question sets.
+- [x] Keep a paused/resumable countdown visible and offer a five-minute extension.
+- [x] Keep End interview visible while scrolling and explain the finish flow.
+- [x] Let students save a current spoken answer or code solution before finishing.
+- [x] Pause the turn while confirming finish and recover a failed completion without resubmitting the saved answer.
+- [x] Add 11 role presets backed by existing domains/topics and save new-role requests.
+- [x] Refine setup cards, mobile layout, browser guidance, and student instructions.
+- [x] Verify 188 backend tests, 53 frontend tests, production build, and lint.
+- [x] Verify 155 standard, 45 coding/combined, and 17 focused recovery Chrome checks, plus 37 live HTTP/MongoDB checks.
+
+Browser tests used synthetic speech/camera and coding-runner responses. Hosted Judge0 remains unconfigured in this environment. Role presets reuse existing question coverage; requests for deeper role-specific banks are stored in role_requests for review.
+
+## Guided demo and interview recovery
+
+- [x] Add a public guided question → transcript review → feedback walkthrough at /demo.
+- [x] Support an example path without devices and a personal spoken-answer path.
+- [x] Preview the camera and record/replay an optional local silent clip for up to two minutes.
+- [x] Release media, revoke clip URLs, and preserve the finalized answer when feedback must be retried.
+- [x] Recover recognized spoken drafts per session/question after refresh, without restarting microphone capture.
+- [x] Mark recovered transcripts incomplete and leave prior audio/camera measurements unavailable.
+- [x] Clear drafts on confirmed submission, completion, deletion, and logout.
+- [x] Add 55 curated role scenarios across the 11 existing role presets.
+- [x] Improve demo entry links, mobile navigation, setup context, and report role labels.
+- [x] Verify 196 backend tests, 60 frontend tests, production build, and lint with existing legacy warnings.
+- [x] Verify 164 standard, 31 coding, and 23 demo/recovery Chrome checks.
+
+The camera recording was exercised with native MediaRecorder and synthetic camera footage.
+Speech recognition was simulated in browser checks. Hosted Judge0 and real-device media quality
+remain deployment checks. Demo feedback is stateless and uses no external AI request.
+
+## Recruitment expansion
+
+- [x] Inspect current runtime and legacy simulations; confirm meeting links and India/INR test finance.
+- [x] Write repository-grounded scope, workflows, permission matrix, data model and phased plan.
+- [x] Implement organization, candidate, college, and professional onboarding workflows.
+- [x] Implement conflict-safe assignments, human evaluations, decisions, release and audit.
+- [x] Implement versioned pricing, test collection/refund/payout ledger and disputes.
+- [x] Build connected light recruitment UI and operator documentation.
+- [x] Verify participant journeys, isolation, concurrent operations and existing preparation.
+- [x] Commit and push completed phases to b3.
+
+Verified: 206 backend tests, 68 frontend checks, 27 real transaction journey checks,
+17 existing student-flow Chrome checks, operator bootstrap/revocation, standalone
+database recovery, and managed-browser recruitment/college/team/test-finance flows.
+Standalone recruitment Chrome automation stalled locally; its full pass is not
+claimed. See [the verification record](docs/RECRUITMENT_VERIFICATION.md).
+Live finance remains disabled. Production business, tax, provider and retention
+decisions remain explicit launch gates.

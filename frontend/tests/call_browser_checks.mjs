@@ -40,7 +40,7 @@ export const installCallMedia = (denied=false) => `(() => {
     state.restore=()=>{window.SpeechRecognition=originalRecognition;window.webkitSpeechRecognition=originalWebkit;speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;navigator.mediaDevices.getUserMedia=originalMedia;window.fetch=originalFetch;};
   })()`;
 
-export async function checkInterviewCall({goto,click,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText}) {
+export async function checkInterviewCall({goto,click,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText,finishInterview}) {
   const start=async()=>{
     await goto('/interview/start?persona=hr',hasText('Start interview'));
     await waitFor('document.querySelectorAll("#interview-domain option").length>4','domains');
@@ -92,7 +92,7 @@ export async function checkInterviewCall({goto,click,waitFor,evaluate,check,comm
   check('Disconnecting cancels queued playback',await evaluate('window.__callTest.questions.length===2 && window.__callTest.starts===3'));
   await waitFor('window.__callTest.streams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))','released media');
   check('Disconnecting releases every microphone and camera track',true);
-  await evaluate('window.__callTest.restore()');await click('button','End interview');
+  await evaluate('window.__callTest.restore()');await finishInterview();
   await waitFor(hasText('Speaking, confidence & attention cues'),'delivery report');
   check('Report includes automatic confidence, attention, fluency and final spoken words',await evaluate(`${hasText('The result improved reliability.')} && ${hasText('Confidence cues')} && ${hasText('Speech flow')} && ${hasText('Attention cues')} && !${hasText('self-rated')}`));
   const pace=await evaluate(`(()=>{const d=window.__callTest.submitted,a=d.audio;return {eligible:d.transcript_complete && a.speech_span_ms>=5000 && a.voiced_ms>=1000 && a.observed_ms/a.capture_ms>=.8,shown:document.querySelector('.delivery-metrics dd').textContent};})()`);
@@ -121,7 +121,7 @@ export async function checkInterviewCall({goto,click,waitFor,evaluate,check,comm
   await click('button','Start microphone');
   await waitFor('window.__callTest.starts===1 && document.querySelector(".call-turn[data-phase=listening]")','retry microphone in place');
   check('Microphone can be retried without leaving the interview',true);
-  await evaluate('window.__callTest.restore()');await click('button','End interview');await waitFor(hasText('Your interview feedback'),'empty report');
+  await evaluate('window.__callTest.restore()');await finishInterview();await waitFor(hasText('Your interview feedback'),'empty report');
   check('Failed microphone does not fabricate delivery measurements',await evaluate(`!${hasText('Speaking, confidence & attention cues')}`));
   await click('button','Delete this interview'); await click('dialog button','Permanently delete');await waitFor('location.pathname==="/dashboard"','failed call deletion');
 }

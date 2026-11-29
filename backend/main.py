@@ -17,9 +17,13 @@ from app.routes.auth import router as auth
 from app.routes.resume import router as resume
 from app.routes.resume_assessment import router as assessments
 from app.routes.interview_flow import router as interview
+from app.routes.demo import router as demo
 from app.routes.code import router as code
 from app.routes.tts import router as tts
 from app.routes.preparation import router as preparation
+from app.routes.recruitment import router as recruitment
+from app.recruitment.interviews import router as recruitment_interviews
+from app.recruitment.finance import router as recruitment_finance
 
 
 @asynccontextmanager
@@ -45,7 +49,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Data-Consent"],
 )
-for router in [auth, account_email, resume, assessments, interview, code, tts, preparation]:
+for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance]:
     app.include_router(router, prefix="/api")
 
 # Bounded process-local protection; production ingress should also enforce limits.

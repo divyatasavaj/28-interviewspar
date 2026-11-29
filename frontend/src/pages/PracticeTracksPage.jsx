@@ -8,8 +8,8 @@ const tracks = [
     "id": "hr",
     "title": "HR & Behavioral Practice",
     "badge": "HR Track",
-    "duration": "Self-paced",
-    "questionsCount": "9 questions",
+    "duration": "10, 15, or 30-minute target",
+    "questionsCount": "Questions matched to your session length",
     "difficulty": "Communication practice",
     "description": "Practice screening, HR calibration, project ownership, team situations, and reflection. Feedback highlights text structure cues; external AI feedback is optional.",
     "curriculum": [
@@ -28,10 +28,10 @@ const tracks = [
     "id": "technical",
     "title": "Technical & Behavioral Practice",
     "badge": "Technical Track",
-    "duration": "Self-paced",
-    "questionsCount": "Up to 13 questions",
+    "duration": "10, 15, or 30-minute target",
+    "questionsCount": "Questions matched to your session length",
     "difficulty": "Domain selection at start",
-    "description": "Choose a domain for curated technical questions alongside HR and behavioral rounds. Eligible domains include a Two Sum coding question; execution requires a configured isolated provider.",
+    "description": "Choose a role or domain for spoken technical questions alongside behavioral practice. Add a hands-on coding round if you want to use the editor. Questions and exercise count follow your selected session length.",
     "curriculum": [
       "Domain-specific calibration and technical questions",
       "Explain trade-offs when prompted",
@@ -43,6 +43,17 @@ const tracks = [
       "What is the time complexity of binary search, and when can you use it?",
       "Describe how you would debug a service that suddenly returns 500 errors in production."
     ]
+  },
+  {
+    id: "coding",
+    title: "Coding Interview Practice",
+    badge: "Coding Track",
+    duration: "10, 15, or 30-minute target",
+    questionsCount: "1–3 exercises, depending on length",
+    difficulty: "Choose your domain and level",
+    description: "Write JavaScript or Python in the editor, run sample tests, and review your solutions after submission.",
+    curriculum: ["Read the problem and sample cases", "Write and test your solution", "Review the approach, edge cases, and complexity"],
+    sampleQuestions: ["Merge overlapping intervals.", "Find the first unique item in a list."]
   },
   {
     "id": "resume-project",
@@ -73,12 +84,10 @@ export default function PracticeTracksPage() {
 
   function handleStartTrack(track) {
     const isAuth = Boolean(getToken())
-    const targetType = track.targetType || track.id
-    if (isAuth) {
-      navigate(track.id === "resume-project" ? "/account?tab=resume" : `/interview/start?persona=${targetType}`)
-    } else {
-      navigate("/login")
-    }
+    const target = track.id === "resume-project" ? "/account?tab=resume"
+      : track.id === "coding" ? "/interview/start?track=coding"
+        : `/interview/start?persona=${track.targetType || track.id}`;
+    navigate(isAuth ? target : "/login", isAuth ? undefined : {state:{returnTo:target}});
   }
 
   const displayedTracks =
@@ -98,7 +107,7 @@ export default function PracticeTracksPage() {
             Choose what you want to <span className="text-primary">practice.</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-gray-600 leading-relaxed">
-            Choose HR or technical practice, with optional resume context. Review your answers and the limits of automated feedback.
+            Choose coding, technical, or HR practice, then pick a session length that fits your day. Add resume context when you want to rehearse your own experience.
           </p>
 
           {/* Filter Pills */}
@@ -107,6 +116,7 @@ export default function PracticeTracksPage() {
               { id: "all", label: "All Placement Tracks" },
               { id: "hr", label: "HR & Culture" },
               { id: "technical", label: "Core Technical & DSA" },
+              { id: "coding", label: "Coding Interviews" },
               { id: "resume-project", label: "Project & Stack Defense" },
             ].map((tab) => (
               <button

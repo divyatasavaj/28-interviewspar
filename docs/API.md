@@ -19,7 +19,8 @@ Missing/invalid/revoked authentication returns 401; another user's object return
 
 Names must contain non-whitespace text. Passwords require 8+ characters and at most
 72 UTF-8 bytes. JWTs expire after 24 hours and contain the stored token version.
-There are no password-reset, account-erasure, MFA, or role-administration endpoints.
+Email verification and password recovery use the existing account-email routes.
+There are no account-erasure, MFA, or HTTP administrator-promotion endpoints.
 
 ## Resume evidence and matching
 
@@ -56,8 +57,10 @@ The detailed assessment schema is in OpenAPI and
 
 | Method / path | Request | Response / flow |
 | --- | --- | --- |
-| `GET /api/interview/domains` | Public | Domains, hands-on coding domains, and a runner configuration indicator |
+| `GET /api/interview/domains` | Public | Domains, role presets, duration options, coding domains, and runner status |
+| `POST /api/interview/demo-feedback` | Public `answer` (1–12000 chars), optional `delivery` | Stateless structure feedback, guidance, and optional numeric delivery observations. Does not save an interview or call external AI. |
 | `POST /api/interview/start` | Settings below | 201 saved session and current question |
+| `POST /api/interview/role-requests` | `role` (1–120 chars), optional `note` (up to 1000 chars), Bearer | 201 saved request, deduplicated per account and normalized role |
 | `GET /api/interview/sessions` | Bearer | Up to 100 owned session summaries with overall_score, newest first; transcripts omitted |
 | `GET /api/interview/{session_id}` | Bearer | Current session state, for reload/resume |
 | `POST /api/interview/answer` | Answer below | Evaluate → atomic revision update → next question/completion |
@@ -74,6 +77,8 @@ Start request example (optional fields shown):
   "experience_level": "intern",
   "persona": "technical",
   "mode": "practice",
+  "duration_minutes": 15,
+  "target_role": "Backend developer",
   "coding_practice": true,
   "save_consent": true,
   "allow_ai": false,
@@ -83,6 +88,21 @@ Start request example (optional fields shown):
 
 Personas: `hr`, `technical` (`tech` alias accepted). Modes: `practice`, `assessment`.
 Experience levels are `intern`, `junior`, `mid` (default), `senior`, and `lead`.
+Optional `duration_minutes` accepts 10, 15, or 30 and reduces the question budget.
+The website defaults to 15. Omission preserves the older question count.
+The browser shows an active-practice countdown, pauses it when disconnected or
+confirming completion, and offers a five-minute extension at the time target.
+The target never submits an answer automatically. `target_role` is an optional
+label up to 120 characters. Optional `role_id` is a preset ID returned by
+`/domains` and must match the selected domain. For technical interviews,
+role scenarios replace the default technical/calibration prompts while retaining
+the duration budget and other rounds. Explicit `focus_topic`, coding-only
+practice, HR, and exact-question retries retain their original content.
+Session and report responses include `role_id` and the canonical role label.
+Exact-question retries stay at one question and focused spoken practice stays
+at three questions. Timed sessions do not insert additional AI follow-ups.
+The chosen duration is also returned in session summaries and reports.
+
 The selected level sets prompt depth. New interviews rotate domain prompts and
 algorithm exercises using the latest saved interview in the same domain and
 track. The existing free-text `experience` field is still accepted as context.
@@ -214,3 +234,96 @@ per minute. Production ingress must provide shared limits and trusted proxy
 configuration. Responses are marked `no-store`. `/api/interview/v2`, `/api/video`,
 old `/api/sessions`, `/api/answers`, marketplace/admin, and socket endpoints are
 not mounted by FastAPI.
+
+## Human-interview recruitment
+
+All endpoints below are under `/api/recruitment` and require the existing Bearer
+account. Organization roles are stored memberships checked on every operation;
+signup cannot set privileges. Recruitment mutations require Atlas/replica-set
+transactions. No personal practice history is included in recruitment responses.
+
+| Method / path | Access / behavior |
+| --- | --- |
+| `GET /workspace` | Own organizations, pending verified-email invitations, own participant interviews, professional application and college participation |
+| `GET /directory` | Bounded basic college directory; no student roster |
+| `POST /organizations` | Create company/college with active owner membership |
+| `GET /organizations/{id}` | Current member/admin; owner additionally sees team access |
+| `PUT /organizations/{id}` | Owner/admin; organization fields plus current `version`; identity changes reset prior approval |
+| `POST /organizations/{id}/team-invitations` | Owner/admin; `email`, `role: recruiter|viewer` |
+| `DELETE /organizations/{id}/members/{user_id}` | Owner/admin; revoke member, owner cannot be removed |
+| `GET /invitations/{id}` | Verified recipient only; pending, unexpired |
+| `POST /invitations/{id}/accept` | Same recipient; `consent:true`, candidate `availability:[{start,end}]`, optional link `token`, college `share_with_employers` |
+| `POST /invitations/{id}/decline` | Same verified recipient; ends pending invitation |
+| `POST /invitations/{id}/renew` | Sender's authorized org staff; rotates hash and returns private link; owner required for team invites |
+| `POST /invitations/{id}/send` | Same sender permissions; configured SMTP only, otherwise 503 with manual-delivery guidance |
+| `GET /organizations/{id}/openings` | Current org member/admin, optional `offset` |
+| `POST /organizations/{id}/openings` | Company owner/recruiter/admin; custom opening/rubric |
+| `PUT /openings/{id}` | Same staff; opening fields plus `version`; applies to future invitations |
+| `POST /openings/{id}/close` | Same staff; `version`; retains existing interviews |
+| `POST /openings/{id}/candidates` | Same staff; `candidates:[{name,email,round_label}]`, 1–100; atomic import and duplicate rejection |
+| `GET /organizations/{id}/bookings` | Org member/admin; scoped projections, optional `offset` |
+| `GET /bookings/{id}` | Candidate, assigned interviewer, company member, consented referring college or admin |
+| `PUT /bookings/{id}/availability` | Accepted candidate; `version,availability`; retain active appointment |
+| `POST /professional` | Own application; experience, expertise, professional evidence/link and availability; status starts pending |
+| `PUT /professional/availability` | Own application; retain active appointments |
+| `GET /professionals?org_id=...` | Authorized company member/admin; approved professional pool without private verification evidence |
+| `POST /professionals/{id}/verification` | Admin; `status:approved|rejected|suspended,note`; no self-approval |
+| `POST /bookings/{id}/assignment` | Company staff/admin; `version,interviewer_id,start,end,meeting_url`; future aware instants, matching verified expertise, independent interviewer and conflict-free calendars |
+| `POST /bookings/{id}/actions` | Scoped state machine; `version,action`, appropriate `note/conflict_clear/release_to_college` |
+| `POST /bookings/{id}/evaluation` | Assigned approved interviewer; `version,ratings,strengths,improvements,recommendation,internal_notes`; both attendance confirmations required |
+| `GET/POST /organizations/{id}/students` | College member reads; owner/recruiter/admin invites a student with `name,email` |
+| `POST /students/{id}/screening` | College staff/admin; `version,outcome:pending|passed|not_selected,note` |
+| `GET /organizations/{id}/partner-openings` | College member/admin; only openings authorizing this college |
+| `POST /openings/{id}/referrals` | Authorized college staff/admin; `student_id,round_label`; passed screening and student employer-sharing consent required |
+| `GET /organizations/{id}/placement-progress` | College member/admin; consented progress and separately authorized released feedback |
+| `GET /admin` | Admin oversight of bounded organizations, professionals, interviews, cases and policies |
+| `POST /organizations/{id}/verification` | Admin; reviewed status/note; suspension blocks normal org writes |
+| `GET /organizations/{id}/audit` | Org member/admin; sensitive financial details projected by access |
+| `GET /audit` | Admin, optional `offset`; append-only HTTP audit history |
+
+Openings accept `title,domain,experience,skills,description,instructions`, optional
+`partner_college_ids`, and 1–12 `criteria:[{id,label,max_score,guidance}]`.
+Criterion scales are job-specific; there is no mandatory universal rubric.
+Each invitation stores an immutable job/rubric snapshot.
+
+Normal interview progression:
+`invited → awaiting_assignment → offered → scheduled → in_progress → evaluated → reviewed`.
+Offers can be declined/reassigned; active work can be cancelled, and a no-show
+can be recorded after its end when attendance is missing. Actions include
+`accept_offer`, `decline_offer`, `join`, `cancel`, `no_show`, `request_correction`,
+`review`, `release_feedback`, `shortlist`, `hold`, `reject`, `hire`.
+The company decision is distinct from the professional recommendation.
+
+Evaluation ratings require exactly one `{criterion_id,score,evidence}` per saved
+criterion. `score:null` means not observed and still requires an explanation.
+`recommendation` is `advance|hold|do_not_advance`. Original submissions and prior
+released revisions survive corrections. Internal notes are not in candidate or
+college projections. Meeting links are hidden until confirmed and never shown
+to colleges. Attendance is explicitly self-attested.
+
+### Financial test API
+
+| Method / path | Access / behavior |
+| --- | --- |
+| `GET/POST /pricing` | Admin; create explicit immutable test-policy versions; no seeded prices or commissions |
+| `POST /bookings/{id}/quote` | Admin; `version,policy_id`; snapshot policy, billing and amounts for offered work without collected funds |
+| `POST /bookings/{id}/quote/approve` | Company owner/admin; current `version`; commercial approval |
+| `POST /bookings/{id}/finance-events` | Admin; `mode:test,idempotency_key,action,note`, optional refund `amount_minor`; action `collect|collection_failed|refund|payout|payout_failed` |
+| `GET /bookings/{id}/statement` | Company owner/recruiter, assigned interviewer or admin; projected test statement, never a valid tax invoice |
+| `POST /cases` | Actual company/candidate/interviewer parties/admin; `booking_id,kind:complaint|dispute|refund_request,message` |
+| `GET /cases` | Own filed cases; admins see all |
+| `POST /cases/{id}/resolve` | Admin; `version,status:resolved|dismissed,note` |
+
+Amounts are integer minor units, initially INR/paise. Policy fields include
+`base_fee_minor`, fixed/basis-point company fee and commission values, explicit
+optional tax/withholding rates and tax basis, supplier/tax metadata and notes.
+Percentage values use basis points; values above 10000 are rejected. Currency
+and precision are retained per quote. Float amounts and live mode are rejected.
+See OpenAPI for the exact bounded schemas.
+
+Finance history is append-only through the API. Repeated matching idempotency
+keys return the original event; changed payloads under the same key return 409.
+Duplicate collection, over-refund, double settlement and open-dispute settlement
+are rejected transactionally. Cancelling does not automatically refund. All
+movements are simulated; there is no payment-provider integration or live action.
+See [operations and business decisions](RECRUITMENT_OPERATIONS.md).

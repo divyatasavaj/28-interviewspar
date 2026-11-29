@@ -1,0 +1,191 @@
+# Recruitment pilot: configuration and operations
+
+This extends the supported React → FastAPI → MongoDB application. Open
+**Recruitment** from the signed-in workspace. Personal practice remains separate.
+The full scope, permissions, flows, roadmap and launch decisions are in
+[RECRUITMENT_PLAN.md](RECRUITMENT_PLAN.md).
+
+## Database and first administrator
+
+Recruitment writes require MongoDB Atlas or a replica set with transaction support.
+A standalone server can still run personal practice; recruitment mutations return
+an explicit 503 instead of partially saving scheduling or financial records.
+No data-destructive migration is used. Startup creates additive `recruitment_*`
+collections/indexes. Keep the application database separate from test databases.
+
+For an isolated local development replica set, start MongoDB with a dedicated data
+directory and `--replSet`, initialize it once with `rs.initiate()` in mongosh, and
+set `MONGODB_URL=mongodb://127.0.0.1:27017/?replicaSet=rs0` when the replica-set name
+is `rs0`. Use the actual configured port/name. A local single-node set validates
+transactions; it does not provide production redundancy.
+
+Register the operator account normally, then use trusted backend access:
+
+```sh
+cd backend
+python scripts/recruitment_admin.py operator@example.com --grant
+# To remove the privilege:
+python scripts/recruitment_admin.py operator@example.com --revoke
+```
+
+The CLI records an audit event. There are no default administrator credentials,
+client-side role flags, or HTTP privilege-promotion endpoints. Existing sessions
+read the current stored privilege. Restrict shell/database access accordingly.
+
+## Company and independent-candidate journey
+
+1. Sign in and verify your email, then create a company under **Organizations**. Owners can edit billing details and
+   invite recruiters or read-only viewers. Identity changes require a fresh
+   organization review if the profile was approved.
+2. Create a hiring opening with a domain, skills, experience, instructions and
+   job-related evaluation criteria. Add individual candidates or import CSV with
+   `name,email` and optional `round` headers, up to 100 per import.
+3. Deliver the private invitation link to its recipient, or use configured email
+   delivery. Pending invites can be renewed. Only the verified recipient can
+   accept; the invitation is also available in that user's recruitment inbox.
+4. The candidate reviews the purpose and disclosure terms, consents and provides
+   availability windows. Times display in the browser's local zone and store as
+   UTC. Candidates can add alternatives while retaining an existing appointment.
+5. Assign an approved professional with matching domain expertise. Supply a future
+   time within both calendars and the company's HTTPS meeting link. The system
+   rejects candidate/interviewer overlaps across organizations. Reassignment or
+   rescheduling creates a new offer requiring acceptance.
+6. An administrator creates a quotation from an explicit test policy. The company
+   owner approves it; the professional reviews compensation and declares no
+   conflict before accepting. Meeting access is then available to authorized
+   participants. The platform does not host or record the external call.
+7. Participants confirm attendance. The professional submits criterion evidence,
+   scores or “not observed”, strengths, development areas and a recommendation.
+8. Company staff reviews the evaluation or requests a documented correction.
+   Submitted revisions and original role/rubric snapshots remain intact. Compare
+   matching rubrics; changed rubric versions require individual review.
+9. Record a shortlist/hold/reject/hire decision and separately release feedback.
+   Candidate feedback excludes internal hiring notes. The company retains final
+   hiring authority; the practice classifier does not rank applicants.
+
+Company-provided links are intentionally the first-release meeting mechanism.
+Attendance is self-attested; it is not independent proof of presence or duration.
+End the actual call in the meeting application. Submitting the evaluation finishes
+the professional's work in InterviewSpar.
+
+## Professional and college journeys
+
+Professionals submit experience, expertise, evidence, a professional link and
+availability under **Interviewer work**. Administrators manually review external
+evidence and record approval/rejection/suspension. Registration never verifies an
+interviewer. Applicants cannot approve themselves. Professionals can access only
+their assigned interviews and their own compensation; they can accept or decline
+offers and raise support cases. Active work prevents profile replacement. New
+availability must retain scheduled appointments.
+
+College owners/recruiters invite students to a separate placement roster.
+Students consent to placement participation and independently choose whether the
+college may share their identity with partner employers. The college records
+screening evidence, then refers passed, consented students only to company openings
+that authorize that college. A referral creates a separate company invitation;
+college staff never receive the student's private invitation token.
+
+Colleges see consented placement progress. Company evaluation evidence is visible
+only after company review/release and explicit release to the referring college.
+Company meeting links and confidential hiring notes remain excluded.
+
+## Financial test mode
+
+No payment SDK, provider, bank transfer, payment collection or live payout is
+enabled. All policies, quotations, statements and events are marked **TEST**.
+India/INR is the initial UI configuration. Amounts store integer paise; records
+retain currency and precision for future markets.
+
+Authorized administrators enter all test assumptions: base compensation, fixed
+or percentage company fee, fixed or percentage interviewer commission, optional
+tax/withholding fields, tax basis, supplier identity and treatment notes. Blank
+tax fields mean unreviewed/unspecified, not a legal finding of zero tax. Each
+saved policy is a new version. Quotes retain their policy and billing snapshots.
+Rates and payout schedules are not seeded or inferred.
+
+After owner approval, administrators can record simulated collection success or
+failure, approved refund amounts, and simulated payout success or failure. Stable
+idempotency keys make retries safe. Failed events do not move the test balance.
+Refunds cannot exceed the remaining collection. Cancellations preserve financial
+history and do not automatically invent a refund percentage.
+
+The conservative **test settlement guard** requires reviewed work, full test
+collection and no open dispute/refund request. These are test invariants, not a
+final live commercial contract or payout schedule. Refunds after settled earnings
+require a future approved recovery policy. Corrections retain settled status so
+they cannot pay earnings twice. Zero-value collections are also protected from
+repricing. Support cases are available to actual interview parties; only admins
+resolve them with a written record.
+
+Test statements include service, supplier/customer, state, tax-review fields,
+fee/tax/withholding breakdowns and scoped transaction history. They explicitly
+state that no money moved and **are not valid GST tax invoices**. No IRN,
+e-invoicing, tax return, TCS/TDS determination or legal compliance is claimed.
+Company views exclude interviewer deductions; interviewer views exclude company
+charges. Audit details follow these same boundaries.
+
+## Delivery, recovery and operating limits
+
+Reuse the existing `PUBLIC_APP_URL` and `SMTP_*` configuration for invitation
+email. The public URL must identify the frontend origin. If SMTP is unavailable,
+the API returns an actionable error and manual/in-app invitations still work.
+Queued email is not described as delivered; operator records retain send/failure
+timestamps. No email is sent by the acceptance tests.
+
+Stale interview/profile/opening versions return 409. Refresh and review the
+current record before repeating an action. A failed form keeps its values.
+Revoked members lose organization access without changing their personal account.
+Suspended professionals cannot accept, evaluate or receive new assignments.
+Suspended organizations cannot make further normal organization writes or accept
+invitations. Existing records remain available for review and disputes.
+
+Lists are bounded (usually 100 records); company interview lists support loading
+more. This pilot has not established high-volume search, large-roster analytics,
+background-job delivery guarantees, distributed rate limiting or load capacity.
+Audit/ledger records are append-only through the API, not tamper-proof against a
+database administrator. Back up and restrict database access.
+
+Before real candidates or money: agree organization verification requirements,
+interviewer contracts/confidentiality and service standards; choose the supplier
+and fund-flow model, provider, KYC and tax treatment; define cancellation/refund,
+no-show, dispute and payout policies; agree data retention, candidate withdrawal,
+account erasure, legal holds and backup deletion; verify incident handling,
+monitoring, backup restoration and provider/browser acceptance. Recruitment
+retention/erasure is not automatically implemented. No biometric or practice
+observation is repurposed as a hiring score.
+
+## Verification commands
+
+Normal checks use the existing virtual environment:
+
+```sh
+cd backend
+python -m unittest discover -s tests -p 'test_*.py'
+cd ../frontend
+npm test
+npm run build
+npm run lint
+```
+
+For real transaction acceptance and a separate manual browser fixture, set
+`MONGODB_URL` to a **local test replica set**, then run from `backend`:
+
+```sh
+python tests/live_recruitment_check.py
+python tests/recruitment_preview.py
+```
+
+The API runner verifies and deletes its disposable database. The preview builds
+the production UI, starts isolated API/preview processes, and seeds synthetic
+verified accounts plus one offered interview. It disables mail/AI/execution
+providers. Open the printed origin; the printed temporary fixture file contains
+the test accounts, role names and interview identifiers. Continue through quote
+approval, attendance, evaluation, feedback, cases and test finance. Create a
+college or team invitation to verify those paths. Stop with Ctrl-C to clean up
+the preview services, synthetic database and account file. Do not open a real
+meeting or enter real candidate/payment data into this disposable preview.
+
+The participant screens were verified with the managed browser. Standalone Chrome
+automation stalled locally during role handoffs; no full automated recruitment
+browser pass is claimed. Existing student-flow Chrome checks passed separately.
+Local acceptance does not establish production readiness.

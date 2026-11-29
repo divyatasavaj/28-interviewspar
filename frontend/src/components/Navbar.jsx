@@ -7,6 +7,7 @@ import UiIcon from "./UiIcon"
 const links = [
   ["Features", "/features"],
   ["Practice tracks", "/practice-tracks"],
+  ["Guided demo", "/demo"],
   ["Resources", "/resources"],
   ["Pricing", "/pricing"],
 ]

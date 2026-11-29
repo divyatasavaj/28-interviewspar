@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import ProtectedRoute from "./components/ProtectedRoute"
+import GuidedDemo from "./pages/GuidedDemo"
 import Home from "./pages/Home"
 import FeaturesPage from "./pages/FeaturesPage"
 import PracticeTracksPage from "./pages/PracticeTracksPage"
@@ -11,6 +12,7 @@ import AccountEmail from "./pages/AccountEmail"
 import Login from "./pages/Login"
 import Signup from "./pages/Signup"
 import Dashboard from "./pages/Dashboard"
+import Recruitment from "./pages/Recruitment"
 import Preparation from "./pages/Preparation"
 import ResumeIntelligence from "./pages/ResumeIntelligence"
 import AccountManagement from "./pages/AccountManagement"
@@ -25,7 +27,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/preparation" element={<ProtectedRoute><Preparation /></ProtectedRoute>} />
+        <Route path="/recruitment" element={<ProtectedRoute><Recruitment /></ProtectedRoute>} />
         <Route path="/" element={<Home />} />
+        <Route path="/demo" element={<GuidedDemo />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/practice-tracks" element={<PracticeTracksPage />} />
         <Route path="/student-guide" element={<StudentGuidePage />} />

@@ -87,12 +87,28 @@ const guidePhases = [
 
 const faqs = [
   {
+    q: "How do I start a coding, technical, or HR interview?",
+    a: "Select Start practicing, then choose your track. Coding opens the JavaScript or Python editor. Technical asks you to explain your approach aloud, with an optional coding round. HR and behavioral practice focuses on your experience, teamwork, and decisions. Choose a role, level, and 10, 15, or 30-minute target before opening the device check.",
+  },
+  {
+    q: "How do I send an answer or code solution?",
+    a: "For spoken questions, use Chrome or Edge and allow microphone access. Speak, select Review transcript, then Send spoken answer. For coding, read the prompt and samples, write your solution, select Run samples, then Submit solution. You can skip a question when you want to move on.",
+  },
+  {
+    q: "How do I finish an interview early?",
+    a: "Select End interview at the top of the interview. Choose Save answer & finish to include your current draft, or Finish & view feedback when you have already submitted your answers. Submitted answers stay in your report. You can also return to the dashboard to resume an unfinished session later.",
+  },
+  {
+    q: "What happens when my selected time is up?",
+    a: "The selected duration gives you a smaller or fuller question set and a visible time guide while practicing. When time is up, you can review your submitted answers or continue practicing. Your current answer is never submitted automatically.",
+  },
+  {
     q: "How many mock interviews should I take before campus placement week?",
     a: "We recommend at least 4 to 6 sessions: 2 HR/STAR rounds to iron out pacing and vocal clarity, and 3 to 4 technical rounds to practice explaining curated questions in your own words.",
   },
   {
     q: "Can I practice if I don't have a completed resume yet?",
-    a: "Yes! InterviewSpar offers a Standard Placement Baseline mode that runs calibration questions on fundamental engineering and behavioral topics without requiring a resume file.",
+    a: "Yes. Choose a practice track and begin with the available questions. A resume is optional and can be added later to practice discussing your own projects and skills.",
   },
   {
     q: "What if the AI asks a question I don't know the answer to?",

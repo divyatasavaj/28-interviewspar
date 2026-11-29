@@ -94,6 +94,23 @@ observations separately from code scores.
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Optional isolated execution service and `X-Auth-Token` |
 | `API_PROXY_TARGET` | Optional Vite development proxy override |
 
+## Recruitment pilot
+
+Open **Recruitment** in the signed-in navigation to coordinate company interviews,
+professional verification, candidate invitations, college screening/referrals,
+scheduling, human evaluations, shortlisting and controlled feedback release.
+The existing personal-practice experience stays separate.
+
+Recruitment writes require MongoDB Atlas or a replica set. A trusted operator
+grants the first administrator; no default admin account exists. Companies supply
+meeting links. All quotations, collections, refunds and payouts are explicitly
+simulated; real money movement is disabled. Pricing and commissions are entered
+by authorized administrators, initially in INR.
+
+Read the [complete plan and stakeholder flows](docs/RECRUITMENT_PLAN.md) and
+[configuration, participant guide and operating limits](docs/RECRUITMENT_OPERATIONS.md)
+before enabling the pilot for real candidates.
+
 Voice mode defaults to browser text-to-speech; online Edge TTS is optional and
 falls back to the browser when unavailable. Browser dictation may use the browser
 vendor's speech service. Use Chrome or Edge with microphone permission on localhost
@@ -109,6 +126,37 @@ measurements. Unavailable observations stay null.
 Camera frames and raw microphone audio are never stored or uploaded by InterviewSpar.
 The face model loads locally only when the camera is enabled. See
 [the delivery feature guide](docs/VOICE_VIDEO_INTERVIEW.md) for definitions and limits.
+
+## Guided first interview
+
+Open `/demo` or choose **Try the guided demo** from Home or the practice chooser.
+The public walkthrough covers one question, transcript review, and feedback.
+Use the example answer without devices, or try a spoken answer with an optional
+camera preview. An optional silent camera clip can be recorded for up to two
+minutes and replayed locally to review framing. Clips are cleared on restart or
+when leaving the page. Only recognized text and numeric observations are sent
+for stateless feedback. The demo does not create an interview-history entry.
+
+Recognized spoken drafts in saved interviews now recover after refresh in the
+same browser tab. Rejoin to review the transcript before sending or recording
+again. Earlier audio/camera measurements cannot be recovered, so restored
+transcripts have incomplete speech coverage. Confirmed submission, completion,
+deletion, or logout clears the draft.
+
+Role presets now select from 55 curated scenarios across 11 roles.
+Explicit topic practice and exact-question retries retain their selected content.
+
+## Interview length and finish controls
+
+Choose Coding, Technical, or HR practice, then a 10, 15, or 30-minute target.
+New website sessions default to 15 minutes with a shorter question set.
+The countdown begins when you join. It pauses while disconnected or confirming
+completion and offers five more minutes when the target is reached.
+
+The sticky **End interview** control opens a confirmation. Students can save
+their current answer before finishing or open feedback for already submitted
+answers. Technical role presets use the curated role scenarios. HR practice and coding use the existing behavioral questions and domain exercises. New role requests
+are stored in MongoDB's `role_requests` collection with `status: "new"`.
 
 ## Preparation and email delivery
 
@@ -164,5 +212,6 @@ database and Chrome checks, their opt-in commands, confirmed fixes and remaining
 
 The classifier was trained mostly on synthetic examples and is not validated for
 hiring decisions. Seed role rubrics are provisional; unavailable scores stay null.
-Payments, human-interviewer matching, live socket rooms, automated anti-cheat,
-and certificate issuance are not enabled in the supported app.
+Live payments, managed video/socket rooms, automated anti-cheat, and certificate
+issuance are not enabled. Recruitment uses manual professional verification,
+domain-matched assignments and test financial records.
