@@ -264,3 +264,14 @@ Browser tests used synthetic speech/camera and coding-runner responses. Hosted J
 The camera recording was exercised with native MediaRecorder and synthetic camera footage.
 Speech recognition was simulated in browser checks. Hosted Judge0 and real-device media quality
 remain deployment checks. Demo feedback is stateless and uses no external AI request.
+
+## Recruitment expansion
+
+- [x] Inspect current runtime and legacy simulations; confirm meeting links and India/INR test finance.
+- [x] Write repository-grounded scope, workflows, permission matrix, data model and phased plan.
+- [ ] Implement organization, candidate, college, and professional onboarding workflows.
+- [ ] Implement conflict-safe assignments, human evaluations, decisions, release and audit.
+- [ ] Implement versioned pricing, test collection/refund/payout ledger and disputes.
+- [ ] Build connected light recruitment UI and operator documentation.
+- [ ] Verify participant journeys, isolation, concurrent operations and existing preparation.
+- [ ] Commit and push completed phases to b3.
