@@ -1,0 +1,95 @@
+# Try every module with demo data
+
+From the project folder, run:
+
+```sh
+python backend/scripts/run_demo.py
+```
+
+Use the Python environment that already runs the backend. The launcher prints the
+web address, account list, and sample-file locations. It uses a separate,
+persistent `interviewspar_demo` database and local-only servers. Your normal
+application database and settings are not replaced. Stopping the launcher keeps
+your demo changes for next time.
+The **Demo workspace** bar lets you switch roles with one click. An existing
+configured local code runner is used automatically; `--without-runner` lets you
+check the unavailable-runner guidance instead.
+
+All accounts use **`DemoPass@123`**. These public test credentials belong only in
+the isolated local demo; do not create these accounts in a public deployment.
+
+| Login | What to open and check |
+| --- | --- |
+| `demo.student@example.com` | Dashboard, practice history, resume, preparation plan, saved questions, and skill progress. |
+| `demo.company@example.com` | Recruitment → Organizations: openings, templates, candidates, suggested times, review, decisions, and test quotations. |
+| `demo.candidate@example.com` | Recruitment → My interviews: pending invitations, confirmed schedule, and company-released feedback. |
+| `demo.interviewer@example.com` | Recruitment → Interviewer work: approved profile, offers, evaluations, quality reviews, and simulated earnings. |
+| `demo.pending-interviewer@example.com` | Interviewer work: pending verification and the next-step guidance. |
+| `demo.college@example.com` | Recruitment → Organizations: student consent, screening, referral, and limited placement progress. |
+| `demo.admin@example.com` | Recruitment → Administration: verification, test pricing, disputes, audit, and quality. Also open Privacy → Private request to review the request queue. |
+| `demo.teammate@example.com` | Recruitment: read-only team access. Editing and financial actions should stay unavailable. |
+| `demo.unverified@example.com` | Recruitment: email-verification guidance should block protected actions. |
+
+Check these flows in order:
+
+1. **Student:** open a completed report, expand an answer, read its guidance,
+   save a question, and choose **Retry this question**. Resume the active coding
+   attempt from the dashboard.
+2. **Resume and job description:** view the synthetic resume and stored
+   comparison, then use the sample job-description file to create or edit a
+   preparation plan. Mark one task complete and check it stays saved.
+3. **Company:** open the waiting candidate, choose an approved interviewer, find
+   a shared slot, and save a proposal. Reuse a role template and confirm its fields
+   remain editable.
+4. **Interviewer:** inspect an offer, then open a completed assignment to view
+   evidence, quality feedback, and test earnings.
+5. **Candidate:** compare released and unreleased interviews. Internal hiring
+   notes and private interviewer quality reviews must stay hidden.
+6. **College:** review a consented student and placement progress. Private meeting
+   links and internal notes must stay hidden.
+7. **Admin:** inspect the pending interviewer, resolve a demo dispute, and review
+   a private data request. A request does not automatically delete account data.
+8. **Access checks:** sign in as the read-only teammate and unverified account.
+   Confirm each gets useful guidance instead of permission to manage interviews.
+9. **Account recovery:** use the printed demo verification and reset links. They
+   affect the unverified demo account only. Resetting the data restores its
+   original password and unverified state.
+
+The saved practice history is **synthetic demonstration data**, not proof that AI,
+camera analysis, or a code runner evaluated a real student. New sample runs need
+the configured isolated runner. Email and practice reminders stay off, company
+meeting links are fictional, and financial records never move real money.
+
+To restore the original demo data:
+
+```sh
+python backend/scripts/run_demo.py --reset-data
+```
+
+Reset affects only the reserved demo database. It removes edits made while
+testing those demo accounts. Keep your real work in the normal application.
+
+The sample resume, job description, candidate CSV and account-link file are in
+`backend/.demo/files/`. The launcher prints demo verification/reset links for the
+unverified account, so their single-use flow can be tried without sending mail.
+These demo links last 24 hours; normal password-reset emails keep their existing
+shorter lifetime. Reset refreshes dates and expiring examples. `DEMO_MONGODB_URL` and `DEMO_DATABASE`
+may select a different dedicated demo connection/name; ordinary database names
+are rejected. The default local replica set uses port 27037 and persistent files
+under `backend/.demo/mongo/`. The normal application's `.env` is not edited.
+
+Verification passed: 284 backend tests, 86 frontend tests, 31 real database flow
+checks plus the database-name guard, production build and lint (existing legacy
+warnings only). The demo helper/credentials are excluded from the normal
+production frontend build. Browser checks confirmed one-click role switching,
+populated student/preparation/company/admin screens and candidate privacy
+boundaries. Seeded code history stays explicitly ungraded; fresh
+attempts can use the already configured local isolated runner.
+Stopping/restarting the actual launcher also preserved the account IDs, practice
+history and working login during verification.
+Reset also renews the sample dates and links if an old demo no longer has future
+availability or its verification link has expired.
+
+Public pages and the guided demo do not need saved seed records; open them from
+the normal navigation. New live coding checks still use the separate isolated
+runner, and device checks still use your browser's own permissions.

@@ -318,3 +318,15 @@ decisions remain explicit launch gates.
 - [x] Verify the exact screenshot exercise: JavaScript and Python 2/2 public samples; wrong answer detection; hidden grading and saved report.
 - [x] Verify the browser cycle: Run samples 2/2 → Submit → report with 2/2 sample and 3/3 hidden results.
 - [x] Pass 272 backend and 86 frontend checks; production build/lint; keep credentials outside Git.
+
+## Persistent module demo data
+
+- [x] Seed nine fictional role accounts in a reserved, separate database.
+- [x] Add practice reports, a resumable coding session, resume/JD examples, preparation progress and bookmarks.
+- [x] Add company/college/interviewer/candidate scenarios, templates, test earnings, disputes, updates, quality and privacy requests.
+- [x] Provide uploadable resume, job-description text, CSV and single-use demo account links.
+- [x] Add a one-command launcher, one-click role switching, preserved edits and explicit reset.
+- [x] Preserve reset indexes, revoke old demo sessions on reset, and exclude demo controls from normal production builds.
+- [x] Verify 284 backend tests, 86 frontend tests and 31 real demo flow checks; build/lint and browser checks passed.
+- [x] Fix missing quotation-approval updates discovered while preparing demo scenarios.
+- [x] Confirm launcher restart preserves accounts, practice history and login.

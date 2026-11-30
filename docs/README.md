@@ -3,6 +3,7 @@
 Current implementation references:
 
 - [Setup](../README.md)
+- [Demo data, logins and module checklist](DEMO_DATA.md)
 - [Architecture and file map](../architecture.md)
 - [Supported API](API.md)
 - [Deployment](DEPLOYMENT.md)

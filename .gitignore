@@ -19,3 +19,4 @@ blockchain/cache/
 .pytest_cache/
 *.pyc
 .DS_Store
+backend/.demo/

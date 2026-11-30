@@ -97,6 +97,19 @@ observations separately from code scores.
 
 ## Recruitment pilot
 
+To try every supported module with fictional people, reports, a resume, preparation
+plan, recruitment assignments and test finances, start the separate persistent demo:
+
+```sh
+python backend/scripts/run_demo.py
+```
+
+Use the existing backend Python environment. The launcher creates its own local
+demo database and shows a **Switch demo role** bar. All nine demo accounts use
+`DemoPass@123`; these accounts are never created by normal application startup.
+Stop with Ctrl+C and resume later with the same command. Add `--reset-data` to
+restore only the marked demo workspace. See the [short module checklist](docs/DEMO_DATA.md).
+
 Open **Recruitment** in the signed-in navigation to coordinate company interviews,
 professional verification, candidate invitations, college screening/referrals,
 scheduling, human evaluations, shortlisting and controlled feedback release.
