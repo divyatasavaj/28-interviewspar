@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 LANGUAGES = {"javascript": 63, "python": 71}
-POLL_ATTEMPTS = 40
+POLL_ATTEMPTS = 120
 POLL_INTERVAL = 0.25
 EXECUTION_TIMEOUT = 30
 CASE_TIMEOUT = 12
@@ -26,6 +26,18 @@ class NoProviderRedirect(HTTPRedirectHandler):
 
 # Kept as a module-level callable so protocol tests can replace all network I/O.
 urlopen = build_opener(NoProviderRedirect()).open
+
+
+def provider_text(value):
+    """Judge0's Ruby Base64 output may wrap lines and end with a newline.
+
+    Strip only ASCII whitespace; strict decoding still rejects malformed input
+    and non-ASCII characters. The enclosing provider response remains bounded.
+    """
+    if not isinstance(value, str):
+        raise ValueError("Invalid provider text")
+    compact = value.translate({ord(character): None for character in " \t\r\n\v\f"})
+    return base64.b64decode(compact, validate=True).decode("utf8", errors="replace")
 
 
 def strict_json(text):
@@ -75,10 +87,29 @@ def same_json_value(actual, expected):
     return actual == expected
 
 
+def _execution_budgets():
+    """Queue/provider budgets are separate from the program's CPU/wall limits."""
+    values = []
+    for name, default, maximum in [("JUDGE0_CASE_TIMEOUT_SECONDS", CASE_TIMEOUT, 60),
+                                    ("JUDGE0_RUN_TIMEOUT_SECONDS", EXECUTION_TIMEOUT, 120)]:
+        raw = os.getenv(name, str(default)).strip()
+        if not re.fullmatch(r"[+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", raw):
+            raise ValueError("Configure positive finite runner time budgets: case at most 60 seconds and run at most 120 seconds.")
+        value = float(raw)
+        if not math.isfinite(value) or not 0 < value <= maximum:
+            raise ValueError("Configure positive finite runner time budgets: case at most 60 seconds and run at most 120 seconds.")
+        values.append(value)
+    case, run = values
+    if case > run:
+        raise ValueError("The runner case time budget cannot exceed the total run time budget.")
+    return case, run
+
+
 def _runner_settings():
     endpoint = os.getenv("JUDGE0_API_URL", "").strip().rstrip("/")
     if not endpoint:
         return None
+    _execution_budgets()
     try:
         parsed = urlsplit(endpoint)
         if (parsed.scheme not in {"https", "http"} or not parsed.hostname
@@ -142,10 +173,31 @@ def _provider_json(url, headers, deadline, body=None):
         raise TimeoutError("Execution deadline exceeded")
     request = Request(url, data=json.dumps(body).encode() if body is not None else None, headers=headers)
     with urlopen(request, timeout=min(8, remaining)) as response:
-        raw = response.read(131073)
-    if len(raw) > 131072:
-        raise ValueError("Provider response too large")
+        raw = bytearray()
+        reader = getattr(response, "read1", response.read)
+        while True:
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Execution deadline exceeded")
+            # urllib's HTTPResponse exposes its socket through this stream.
+            # Refresh the timeout between reads so a slow response does not
+            # receive a new full request budget for every received chunk.
+            socket = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+            if socket is not None:
+                socket.settimeout(min(8, remaining))
+            chunk = reader(min(16384, 131073 - len(raw)))
+            if monotonic() >= deadline:
+                raise TimeoutError("Execution deadline exceeded")
+            if not chunk:
+                break
+            raw.extend(chunk)
+            if len(raw) > 131072:
+                raise ValueError("Provider response too large")
+    if monotonic() >= deadline:
+        raise TimeoutError("Execution deadline exceeded")
     result = strict_json(raw)
+    if monotonic() >= deadline:
+        raise TimeoutError("Execution deadline exceeded")
     if not isinstance(result, dict):
         raise ValueError("Invalid provider response")
     return result
@@ -213,7 +265,8 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
             "message": "Invalid code or test cases.",
         }
     results = []
-    deadline = monotonic() + EXECUTION_TIMEOUT
+    case_timeout, run_timeout = _execution_budgets()
+    deadline = monotonic() + run_timeout
     for case in cases:
         args = case["args"]
         if language == "javascript":
@@ -244,14 +297,11 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
             "enable_network": False,
             "max_file_size": 128,
         }
+        case_deadline = min(deadline, monotonic() + case_timeout)
         try:
-            data = _submission_result(endpoint, headers, body, min(deadline, monotonic() + CASE_TIMEOUT))
+            data = _submission_result(endpoint, headers, body, case_deadline)
             status = data["status"]["id"]
-            output = (
-                base64.b64decode(data.get("stdout") or "", validate=True)
-                .decode("utf8", errors="replace")
-                .strip()
-            )
+            output = provider_text(data.get("stdout") or "").strip()
         except HTTPError as error:
             if error.code in {401, 403}:
                 return {**unavailable, "reason": "authentication_failed",
@@ -299,11 +349,12 @@ def execute_cases(code, language, cases, function_name="solve", *, include_diagn
             encoded = data.get("compile_output") or data.get("stderr")
             if status != 3 and isinstance(encoded, str):
                 try:
-                    result["diagnostic"] = base64.b64decode(encoded, validate=True).decode(
-                        "utf8", errors="replace"
-                    ).strip()[:1200]
+                    result["diagnostic"] = provider_text(encoded).strip()[:1200]
                 except ValueError:
                     pass
+        if monotonic() >= case_deadline:
+            return {**unavailable, "reason": "execution_timeout",
+                    "message": "The isolated code runner did not finish in time. Try again shortly; no correctness score was assigned."}
         results.append(result)
     return {
         "status": "evaluated",

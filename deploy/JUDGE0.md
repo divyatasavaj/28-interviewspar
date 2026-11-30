@@ -4,6 +4,12 @@ If samples say execution is not configured, the backend has no isolated runner
 URL. Installing the editor packages does not provide an execution service.
 Code stays saved and correctness stays unscored until a real runner is connected.
 
+Configure the runner on the machine hosting FastAPI. A local runner on one
+computer does not automatically connect a Windows or deployed backend elsewhere.
+That backend needs its own reachable private/HTTPS runner URL and server-side
+authentication settings, followed by an API restart. Never put these credentials
+in frontend environment variables or commit `backend/.env`.
+
 InterviewSpar sends JavaScript and Python submissions to a configured Judge0
 instance. Run the service on a dedicated Linux host or isolated VM. Start with
 the official [Judge0 CE release and deployment instructions](https://github.com/judge0/judge0/releases/tag/v1.13.1).
@@ -28,6 +34,47 @@ python scripts/check_code_runner.py --check-limits
 The verifier checks correct and wrong synthetic answers in Python and JavaScript.
 It never runs submitted programs on the API host. A URL being configured does not
 establish live runner health: the verifier must pass against the chosen service.
+
+For the complete sample/submission/report check, use a local disposable test
+MongoDB URL and the configured runner:
+
+```sh
+MONGODB_URL='mongodb://127.0.0.1:27017/?replicaSet=rs0' python tests/live_code_runner_check.py
+```
+
+This creates and removes its own test database, runs the missing-coverage exercise
+in both languages, verifies wrong outputs, and checks hidden results in the saved
+report. It sends no real email and disables AI review. To try the same isolated
+flow in the participant preview, `PREVIEW_CODE_RUNNER=true` enables only a
+configured loopback runner; preview execution remains off by default.
+
+## Existing local development VM
+
+The existing dedicated `judge0` VM has been restored using cached Judge0 1.13.1
+images. Its disk was expanded to 30 GiB, preserving the cached data; execution uses
+cgroups v1 and a token-protected loopback-only listener. The default Docker profile
+was not changed. Local backend credentials are in ignored `backend/.env`; new
+deployments need their own configuration. Keep the runner VM running while
+practicing. If this already configured VM is stopped, resume it with:
+
+```sh
+LIMA_HOME="$HOME/.colima/_lima" limactl start --tty=false colima-judge0
+LIMA_HOME="$HOME/.colima/_lima" limactl shell --workdir=/tmp colima-judge0 -- sudo docker compose -p interspar-judge0 -f /opt/interviewspar-judge0/compose.yml up -d
+```
+
+Use these existing-profile commands rather than regenerating its networking with
+`colima start`; its persistent Lima port-forwarding rules were narrowed to
+loopback. Startup environment dumps and container logging were disabled before
+the final credential rotation. Do not print runner configuration or raw startup
+environments when diagnosing it. The local emulated VM uses 30s case/90s run
+connection budgets; the program CPU 2s/wall 5s/memory/network limits remain intact.
+
+Real checks passed through the API and browser: both languages 2/2 public samples,
+wrong-answer detection, and submission/report 2/2 samples + 3/3 hidden cases. Old
+saved attempts that were never executed stay unscored; **Retry this question**
+creates a new attempt with the connected runner.
+Both languages also correctly reject a synthetic infinite loop with an observed
+Time Limit Exceeded result, rather than an infrastructure failure.
 
 The adapter uses asynchronous submission tokens with bounded polling, following
 the [Judge0 API protocol](https://ce.judge0.com/#submissions-submission-post).
@@ -64,6 +111,21 @@ cannot be forwarded to another endpoint; configure the final service base URL.
 - **Busy or timed out:** check the runner's workers, queue and service capacity.
 - **JavaScript or Python verifier failure:** confirm language IDs 63 and 71
   are available on that Judge0 instance.
+
+Slow development VMs can increase provider/queue budgets without increasing
+the submitted program's 2-second CPU or 5-second wall-time limits:
+
+```dotenv
+# Optional; defaults are 12 seconds per case and 30 seconds per run.
+JUDGE0_CASE_TIMEOUT_SECONDS=30
+JUDGE0_RUN_TIMEOUT_SECONDS=90
+```
+
+Use positive finite values, with case no greater than run. Maximum budgets are
+60 seconds per case and 120 seconds per run. Polling stops at the applicable
+deadline or its attempt cap; late results remain unscored. Keep the defaults
+unless the chosen runner's measured queue/virtualization overhead needs more
+time. Restart the API after changing these backend settings.
 
 The editor displays expected and returned values for public samples and bounded
 compile or runtime diagnostics when provided. Hidden cases remain server-side

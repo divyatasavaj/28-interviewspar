@@ -137,3 +137,27 @@ legacy warnings. Live finance and production gates remain unchanged.
 - Actual SMTP recipients, video meetings, execution providers, payments and
   payouts were not contacted. Operator/contact/eligibility/retention and live
   commercial policy decisions remain explicit configuration/launch work.
+
+## Real coding-runner follow-up
+
+The stopped dedicated local Judge0 VM was restored, its full disk expanded while
+preserving cached images, and its generated service credentials rotated. The
+backend's ignored local configuration now points to that token-protected
+loopback-only runner. Missing/old tokens are rejected, and execution networking
+cannot be enabled by a submission. Other deployments must configure their own
+reachable isolated runner; this local setup is not a public production service.
+
+Real execution revealed a Base64 newline incompatibility hidden by protocol
+fixtures. The adapter now accepts only ASCII whitespace around/wrapping encoded
+stdout and diagnostics, with strict validation and bounded outputs retained.
+It also handles queued submissions, deadline-aware incremental responses, and
+bounded configurable connection waits without changing program resource limits.
+
+The complete API check passed: screenshot exercise 2/2 samples in JavaScript and
+Python, observed wrong-answer outputs, hidden-test grading, and saved feedback.
+The managed browser then confirmed **Run samples: 2/2 passed**, submission, and a
+saved report showing **Sample 2/2 · Hidden 3/3** with worked solution/retry controls.
+The browser check used no physical camera/microphone. Final checks passed:
+272 backend tests and 86 frontend tests, production build, and lint with existing
+legacy warnings. Actual JavaScript and Python infinite-loop probes both returned
+Time Limit Exceeded as observed evaluated failures. No real money moved.

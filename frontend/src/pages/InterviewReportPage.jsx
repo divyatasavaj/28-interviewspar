@@ -25,6 +25,7 @@ function CodingResult({ evaluation }) {
       <p>Sample tests {result.sample_passed}/{result.sample_total} · Hidden tests {result.hidden_passed}/{result.hidden_total}</p>
       {result.passed < result.total && <p>Failed tests · {result.sample_total - result.sample_passed} sample, {result.hidden_total - result.hidden_passed} hidden</p>}
     </>}
+    {result && result.status!=='evaluated' && <p>No tests were verified for this saved attempt. Once the runner is available, use “Retry this question” to get test results in a new attempt.</p>}
     {evaluation.ai_review && <p><strong>AI code review</strong> · {evaluation.ai_review}</p>}
     {evaluation.ai_status === 'unavailable' && <p>AI code review is unavailable.</p>}
     {observation && <p className="report-answer-detail">

@@ -294,3 +294,27 @@ decisions remain explicit launch gates.
 - [x] Pair released feedback with outcomes; retain sharing choices.
 - [x] Verify 210 backend tests, 78 frontend checks, 29 database checks, build/lint and targeted browser flows.
 - [x] Prepare the verified follow-up corrections for b3.
+
+## Faster recruitment, easier booking and policies
+
+- [x] Load screens on demand with accessible loading and recovery.
+- [x] Search/filter/page candidate, interviewer and company interview lists.
+- [x] Suggest shared free slots and export scoped calendar appointments.
+- [x] Deliver private in-app updates and optional SMTP email updates.
+- [x] Publish accurate pilot Terms/Privacy with versioned signup acceptance.
+- [x] Save reusable company role and evaluation templates.
+- [x] Record evidence-based private interviewer quality reviews.
+- [x] Verify participant boundaries and complete flows: 251 backend tests, 86 frontend tests, 35 recruitment and 13 listing/template database groups; production build and lint passed (existing legacy warnings only).
+- [x] Commit the verified recruitment release for b3.
+
+## Sample execution follow-up
+
+- [x] Identify missing runner configuration and synchronous-only provider limitation.
+- [x] Support bounded queued submissions and configurable provider authentication.
+- [x] Show runner availability and useful setup/retry guidance in the editor/report.
+- [x] Decode real Judge0 wrapped Base64 without weakening strict validation.
+- [x] Enforce response/parse deadlines and configurable bounded provider waits.
+- [x] Restore the dedicated private runner, preserve cached images, rotate credentials and keep execution networking disabled.
+- [x] Verify the exact screenshot exercise: JavaScript and Python 2/2 public samples; wrong answer detection; hidden grading and saved report.
+- [x] Verify the browser cycle: Run samples 2/2 → Submit → report with 2/2 sample and 3/3 hidden results.
+- [x] Pass 272 backend and 86 frontend checks; production build/lint; keep credentials outside Git.

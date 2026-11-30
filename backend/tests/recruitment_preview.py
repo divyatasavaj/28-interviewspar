@@ -4,6 +4,7 @@ MONGODB_URL must identify a local replica set. Builds the production UI, starts
 private API/preview processes and seeds synthetic verified accounts plus an offer.
 Open the printed origin, use the temporary account fixture, and stop with Ctrl-C.
 No real mail, AI, meeting or payment provider is contacted.
+PREVIEW_CODE_RUNNER=true may use an already configured loopback-only Judge0 VM.
 """
 import json
 import os
@@ -37,10 +38,19 @@ def main():
     database = "r_ui_" + uuid4().hex
     api_port, web_port = port(), port()
     origin = f"http://127.0.0.1:{web_port}"
+    runner = {}
+    if os.getenv("PREVIEW_CODE_RUNNER") == "true":
+        from dotenv import dotenv_values
+        values = dotenv_values(ROOT/"backend"/".env")
+        runner = {name: os.getenv(name, values.get(name) or "") for name in
+                  ("JUDGE0_API_URL", "JUDGE0_API_KEY", "JUDGE0_AUTH_HEADER", "JUDGE0_API_HOST")}
+        if urlsplit(runner["JUDGE0_API_URL"]).hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise SystemExit("The optional preview code runner must be a configured loopback-only isolated service.")
     env = {**os.environ, "MONGODB_URL": uri, "MONGODB_DATABASE": database,
            "JWT_SECRET": secrets.token_urlsafe(48), "CLIENT_ORIGIN": origin,
            "SMTP_HOST": "", "SMTP_FROM": "", "GROQ_API_KEY": "", "JUDGE0_API_URL": "",
            "API_PROXY_TARGET": f"http://127.0.0.1:{api_port}"}
+    env.update(runner)
     processes = []
     mongo = MongoClient(uri, serverSelectionTimeoutMS=5000)
     with tempfile.TemporaryFile() as logs, tempfile.TemporaryDirectory(prefix="recruitment-ui-") as temporary:

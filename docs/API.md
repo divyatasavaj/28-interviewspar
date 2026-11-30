@@ -377,3 +377,12 @@ One immutable review is accepted per evaluation revision; concurrent corrections
 and duplicate reviews return 409. Candidates and colleges cannot read these reviews.
 Notification emails are optional, leased/retryable SMTP outbox delivery; email
 failure does not remove in-app updates. No real money moves.
+
+### Coding runner availability
+
+`GET /api/code/runner` requires authentication and reports safe configuration
+status only, without provider URL, credentials or a speculative health claim.
+`POST /api/code/run` still requires the user's own active coding question and
+uses server-selected sample inputs. Queued provider jobs are polled within bounded
+connection budgets; unavailable infrastructure never produces a correctness score.
+See [runner setup and real verification](../deploy/JUDGE0.md).
