@@ -90,7 +90,8 @@ def approve_quote(booking_id: str, body: schema.QuoteApproval, db=Depends(recrui
             "$set": {"approved_at": now(), "approved_by": user_id(user)},
         }, session=session)
         save_booking(db, booking, body.version, session)
-        audit(db, user, "test_quote_approved", quote["_id"], booking["org_id"], session=session)
+        audit(db, user, "test_quote_approved", quote["_id"], booking["org_id"],
+              {"booking_id": booking_id}, session=session)
         return booking_view(db, booking, user, session)
     return transact(db, approve)
 

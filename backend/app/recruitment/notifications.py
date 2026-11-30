@@ -62,9 +62,13 @@ def account_for(db, recipient, session=None):
 def notify_event(db, actor, event, booking_id, session=None, details=None):
     if event not in EVENTS:
         return
-    booking = db.recruitment_bookings.find_one({"_id": booking_id}, session=session)
+    # Some audit entities (for example a quotation) belong to a booking. Keep
+    # the original audit entity while targeting its explicitly linked booking.
+    target_id = (details or {}).get("booking_id", booking_id)
+    booking = db.recruitment_bookings.find_one({"_id": target_id}, session=session)
     if not booking:
         return
+    booking_id = booking["_id"]
     memberships = list(db.recruitment_memberships.find({
         "org_id": {"$in": list(filter(None, [booking["org_id"], booking.get("college_id")]))},
         "active": True,

@@ -3,6 +3,7 @@ os.environ.setdefault("MONGODB_URL", "mongodb://localhost:27017")
 os.environ.setdefault("JWT_SECRET", "test-recruitment-updates-secret")
 
 import unittest
+from copy import deepcopy
 from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
@@ -14,6 +15,9 @@ from app.recruitment.notifications import (
     notifications, notify_event, read_notification, update_settings,
 )
 from app.recruitment.quality import QualityReview, create_review, review_access, quality_summary
+from app.recruitment.finance import approve_quote
+from app.recruitment.schemas import QuoteApproval
+from app.recruitment.core import key
 
 
 class RecruitmentUpdateTests(unittest.TestCase):
@@ -68,6 +72,33 @@ class RecruitmentUpdateTests(unittest.TestCase):
         for event in ("shortlist", "reject", "hire", "hold"):
             notify_event(db, {"_id": "owner"}, event, "booking")
         db.recruitment_bookings.find_one.assert_not_called()
+
+    def test_real_quote_approval_keeps_quote_audit_entity_and_notifies_the_assigned_expert(self):
+        db = MagicMock()
+        booking = {**deepcopy(self.booking), "status": "offered", "quote_id": "quote-one"}
+        db.__getitem__.side_effect = lambda name: getattr(db, name)
+        db.recruitment_bookings.find_one.side_effect = lambda query, **kwargs: booking if query["_id"] == "booking" else None
+        db.recruitment_bookings.replace_one.return_value.modified_count = 1
+        db.recruitment_quotes.find_one.return_value = {"_id": "quote-one"}
+        db.recruitment_organizations.find_one.return_value = {"_id": "company", "verification": "approved"}
+        db.recruitment_memberships.find_one.return_value = {"role": "owner"}
+        db.recruitment_memberships.find.return_value = self.members
+        db.users.find_one.return_value = {"email_verified": True, "recruitment_email_updates": False}
+        owner = {"_id": "owner", "email": "owner@example.com", "email_verified": True}
+        with patch("app.recruitment.finance.transact", side_effect=lambda database, action: action("transaction")), patch(
+                "app.recruitment.finance.booking_view", return_value={"_id": "booking"}):
+            approve_quote("booking", QuoteApproval(version=4), db=db, user=owner)
+        event = db.recruitment_audit.insert_one.call_args.args[0]
+        self.assertEqual(event["entity_id"], "quote-one")
+        self.assertEqual(event["details"]["booking_id"], "booking")
+        created = db.recruitment_notifications.update_one.call_args
+        self.assertEqual(db.recruitment_notifications.update_one.call_count, 1)
+        self.assertEqual(created.args[0]["_id"], key("booking", "5", "test_quote_approved", "expert"))
+        update = created.args[1]["$setOnInsert"]
+        self.assertEqual(update["booking_id"], "booking")
+        self.assertEqual(update["user_id"], "expert")
+        self.assertEqual(update["audience"], "interviewer")
+        self.assertEqual(created.kwargs["session"], "transaction")
 
     def test_access_is_rechecked_when_membership_or_assignment_changes(self):
         db = MagicMock()
