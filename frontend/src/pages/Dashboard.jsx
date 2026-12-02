@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { getMe, listSessions, getLatestResumeAnalysis, getLatestMatch, getInterviewFeedback } from "../api/auth"
 import DashboardNavbar from "../components/DashboardNavbar"
 import UiIcon from "../components/UiIcon"
+import LearnerInterviews from "../components/LearnerInterviews"
 
 import LoadingCards from "../components/LoadingCards"
 import { recommendedAnswer, questionPracticeLink } from "../utils/practice"
@@ -99,6 +100,7 @@ export default function Dashboard() {
         <header className="dashboard-heading">
           <h1>Welcome, {user.name.split(" ")[0]}</h1>
         </header>
+        <LearnerInterviews revision={revision}/>
 
         {loading ? <LoadingCards label="Loading practice progress"/> : !historyError && <section className="progress-overview" aria-label="Practice progress">
           <div><strong>{completed.length}</strong><span>Completed sessions</span></div>

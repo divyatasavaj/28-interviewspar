@@ -16,7 +16,7 @@ DEMO_PASSWORD = "Practice123"
 DEMO_CREDENTIALS_VERSION = 2
 ACCOUNTS = {
     "student": {"name": "Demo Student", "email": "student@example.com", "path": "/dashboard"},
-    "candidate": {"name": "Demo Candidate", "email": "candidate@example.com", "path": "/recruitment?view=inbox"},
+    "candidate": {"name": "Demo Candidate", "email": "candidate@example.com", "path": "/dashboard"},
     "interviewer": {"name": "Demo Interviewer", "email": "interviewer@example.com", "path": "/recruitment?view=professional"},
     "company": {"name": "Demo Company Owner", "email": "company@example.com", "path": "/recruitment?view=organizations"},
     "college": {"name": "Demo College Coordinator", "email": "college@example.com", "path": "/recruitment?view=organizations"},
@@ -56,6 +56,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
             raise ValueError("Demo setup was interrupted. Use --reset-data to rebuild this dedicated demo workspace.")
         from app.demo_data.credentials import refresh_demo_logins
         existing = refresh_demo_logins(db, existing, stamp, repair=refresh_logins)
+        from app.demo_data.workflows import upgrade_demo_workflows
+        existing = upgrade_demo_workflows(db, existing, stamp)
         if fixtures_dir is not None:
             write_demo_files(existing, fixtures_dir)
         return existing
@@ -110,6 +112,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
                 "practice": practice, "recruitment": recruitment, "account_links": links,
                 "notice": "DEMO: Fictional people, coaching examples and financial test records. No real emails, calls, AI reviews or payments."}
     db.demo_seed_manifests.replace_one({"_id": DEMO_SEED}, manifest)
+    from app.demo_data.workflows import upgrade_demo_workflows
+    manifest = upgrade_demo_workflows(db, manifest, stamp)
     if fixtures_dir is not None:
         write_demo_files(manifest, fixtures_dir)
     return manifest

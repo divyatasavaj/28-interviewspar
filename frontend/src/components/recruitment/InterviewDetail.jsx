@@ -16,7 +16,7 @@ export function Assignment({booking,professionals,onRefresh}) {
   const professional=professionals.find(item=>item._id===professionalId);
   const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
   const selectedSlot=slots.data?.items.findIndex(slot=>localInput(slot.start)===start && localInput(slot.end)===end);
-  return <details className="recruit-disclosure"><summary>{booking.interviewer_id?'Reschedule / change interviewer':'Assign a verified interviewer'}</summary>
+  return <details className="recruit-disclosure" open={!booking.interviewer_id}><summary>{booking.interviewer_id?'Reschedule / change interviewer':'Assign a verified interviewer'}</summary>
     <p>The appointment must fit both availability windows. The professional must accept any new offer.</p>
     {!matching.length ? <p className="recruit-help">No approved interviewer currently matches {booking.job_snapshot.domain}. Ask an administrator to approve a professional with this expertise, or check the opening's domain before inviting more candidates.</p> : <>
     <div className="recruit-fields"><section><h4>Candidate availability</h4><WindowList windows={booking.availability}/></section>
@@ -24,7 +24,7 @@ export function Assignment({booking,professionals,onRefresh}) {
     <Form submit={form=>request('/bookings/'+booking._id+'/assignment',{
       version:booking.version,interviewer_id:professionalId,start:iso(text(form,'start')),end:iso(text(form,'end')),meeting_url:text(form,'meeting_url'),
     })} onDone={onRefresh} button="Offer interview assignment">
-      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>{setProfessionalId(event.target.value);setRequested(false);}}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.name} · {item.headline}</option>)}</select></Field>
+      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>{setProfessionalId(event.target.value);setRequested(false);}}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.preferred?'Shortlisted · ':''}{item.name} · {item.headline}</option>)}</select></Field>
       <div className="recruit-fields"><Field label="Suggested interview length"><select value={duration} onChange={event=>{setDuration(Number(event.target.value));setRequested(false);}}>{[10,15,30,45,60,90,120].map(minutes=><option value={minutes} key={minutes}>{minutes} minutes</option>)}</select></Field>
         <div><button type="button" className="spar-button secondary" disabled={!professionalId || slots.loading} onClick={()=>requested?slots.retry():setRequested(true)}>{slots.loading?'Finding shared times…':'Find available times'}</button></div></div>
       {requested && <>
@@ -178,7 +178,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       <ResourceStatus resource={pool}/>{pool.data && <Assignment key={JSON.stringify([booking._id,booking.interviewer_id,booking.start,booking.end,booking.meeting_url])} booking={booking} professionals={pool.data.items} onRefresh={onRefresh}/>}
     </>}
     <QuoteBreakdown quote={booking.quote}/>
-    {booking.finance && <p>{'collection_status' in booking.finance && <>Test collection: {statusLabel(booking.finance.collection_status)} · </>}Test payout: {statusLabel(booking.finance.payout_status)}</p>}
+    {booking.finance && <p>{'collection_status' in booking.finance && <>Test collection: {statusLabel(booking.finance.collection_status)} </>}{'payout_status' in booking.finance && <>Test payout: {statusLabel(booking.finance.payout_status)}</>}</p>}
     {['owner','admin'].includes(booking.access) && booking.quote && !booking.quote.approved_at &&
       <SimpleAction path={'/bookings/'+booking._id+'/quote/approve'} body={{version:booking.version}} label="Approve test quotation" onDone={onRefresh}/>}
     {booking.access==='interviewer' && booking.status==='offered' && <>

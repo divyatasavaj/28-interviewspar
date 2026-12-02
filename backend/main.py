@@ -28,6 +28,9 @@ from app.routes.recruitment_scheduling import router as recruitment_scheduling
 from app.routes.recruitment_templates import router as recruitment_templates
 from app.recruitment.notifications import router as recruitment_notifications, notification_loop
 from app.recruitment.quality import router as recruitment_quality
+from app.recruitment.partnerships import router as recruitment_partnerships
+from app.recruitment.opportunities import router as recruitment_opportunities
+from app.recruitment.organization_flows import router as recruitment_organization_flows
 from app.routes.policies import router as policies
 
 
@@ -57,7 +60,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Data-Consent"],
 )
 for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance,
-               recruitment_scheduling, recruitment_templates, recruitment_notifications, recruitment_quality, policies]:
+               recruitment_scheduling, recruitment_templates, recruitment_notifications, recruitment_quality,
+               recruitment_partnerships, recruitment_opportunities, recruitment_organization_flows, policies]:
     app.include_router(router, prefix="/api")
 
 # Bounded process-local protection; production ingress should also enforce limits.

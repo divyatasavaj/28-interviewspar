@@ -28,7 +28,6 @@ const staff = {
   college:{organizations:[{kind:'college'}]},
   interviewer:{professional_status:'approved'},
   admin:{admin:true},
-  candidate:{has_candidate_interviews:true},
 };
 
 for (const [role, workspace] of Object.entries(staff)) {
@@ -44,7 +43,7 @@ for (const [role, workspace] of Object.entries(staff)) {
 }
 
 test('students retain role preparation and private practice sections without duplicated statistics', () => {
-  for (const workspace of [{}, {is_college_student:true}]) {
+  for (const workspace of [{}, {is_college_student:true}, {has_candidate_interviews:true}]) {
     const html = render(workspace);
     assert.match(html, /Target Job Role|Experience Level/);
     assert.match(html, /href="\/account\?tab=resume"/);
@@ -61,7 +60,7 @@ test('general staff preferences show appearance without practice voice controls'
 
 test('saved resume/report links retain personal practice access for recruitment users', () => {
   for (const tab of ['resume','reports']) {
-    const html = render(staff.candidate, `tab=${tab}`);
+    const html = render(staff.company, `tab=${tab}`);
     assert.match(html, /href="\/account\?tab=profile&amp;practice=1"/);
     assert.match(html, /href="\/account\?tab=preferences&amp;practice=1"/);
     assert.match(html, /href="\/account\?tab=reports&amp;practice=1"/);

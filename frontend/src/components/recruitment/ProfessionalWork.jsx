@@ -3,6 +3,7 @@ import {BookingTable,BookingFilters,BookingPagination} from './BookingList';
 import {useBookingList} from './useBookingList';
 import {AvailabilityFields,Field,Form,ResourceStatus,WindowList} from './shared';
 import {QualitySummary} from './QualityReview';
+import {InterviewerOpportunityBoard} from './InterviewerOpportunities';
 import {money,names,readWindow,request,statusLabel,text} from '../../utils/recruitment';
 
 function ProfessionalProfile({profile,onRefresh}) {
@@ -51,10 +52,10 @@ function Assignments({workspace,onRefresh,onOpen,revision}) {
       <p>Compensation for the current interview page is shown below. Use the search and page controls above to find older earnings. Completed work awaits company review and administrator settlement. No real money is transferred.</p>
       {!interviews.some(item=>item.quote) && <p>Your quoted compensation will appear after an assignment has a quotation.</p>}
       <div className="recruit-table-wrap" role="region" aria-label="Interviewer test earnings" tabIndex={0}><table className="recruit-table">
-        <thead><tr><th>Interview</th><th>Quoted gross</th><th>Quoted net</th><th>Work status</th><th>Test payout</th></tr></thead>
+        <thead><tr><th>Interview</th><th>Agreed compensation</th><th>Net payable</th><th>Work status</th><th>Test payout</th></tr></thead>
         <tbody>{interviews.filter(item=>item.quote).map(item=><tr key={item._id}>
           <td><button className="text-action" onClick={()=>onOpen(item._id)}>{item.job_snapshot.title} · {item.candidate_name}</button></td>
-          <td>{money(item.quote.base_fee_minor,item.quote.currency,item.quote.currency_decimals)}</td>
+          <td>{money(item.quote.interviewer_compensation_minor,item.quote.currency,item.quote.currency_decimals)}</td>
           <td>{money(item.quote.interviewer_net_minor,item.quote.currency,item.quote.currency_decimals)}</td>
           <td>{statusLabel(item.status)}</td><td>{statusLabel(item.finance?.payout_status)}</td>
         </tr>)}</tbody>
@@ -66,6 +67,9 @@ function Assignments({workspace,onRefresh,onOpen,revision}) {
 
 export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=workspace,applicationOnly=false}) {
   const profile=workspace.professional;
-  if(applicationOnly || (!workspace.has_interviewer_bookings && profile?.status!=='approved'))return <ProfessionalProfile profile={profile} onRefresh={onRefresh}/>;
-  return <Assignments workspace={workspace} onRefresh={onRefresh} onOpen={onOpen} revision={revision}/>;
+  const [tab,setTab]=useState('assignments');
+  if(applicationOnly)return <ProfessionalProfile profile={profile} onRefresh={onRefresh}/>;
+  return <><nav className="page-tabs" aria-label="Interviewer workflow"><button type="button" aria-current={tab==='assignments'?'page':undefined} onClick={()=>setTab('assignments')}>My assignments & profile</button><button type="button" aria-current={tab==='opportunities'?'page':undefined} onClick={()=>setTab('opportunities')}>Find interview work</button></nav>
+    {tab==='opportunities'?<InterviewerOpportunityBoard revision={revision} onRefresh={onRefresh} professional={profile || {status:'unverified'}}/>:
+      !workspace.has_interviewer_bookings && profile?.status!=='approved'?<ProfessionalProfile profile={profile} onRefresh={onRefresh}/>:<Assignments workspace={workspace} onRefresh={onRefresh} onOpen={onOpen} revision={revision}/>}</>;
 }

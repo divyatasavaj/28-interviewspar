@@ -66,7 +66,7 @@ def get_record(db, collection, record_id, session=None):
     return record
 
 
-def org_access(db, org_id, user, write=False, owner=False, kind=None, session=None):
+def org_access(db, org_id, user, write=False, owner=False, kind=None, session=None, approved=False):
     if session is not None and (write or owner):
         gate_resources(db, ["organization:" + org_id], session)
     org = get_record(db, "recruitment_organizations", org_id, session)
@@ -83,6 +83,8 @@ def org_access(db, org_id, user, write=False, owner=False, kind=None, session=No
         verified(user)
     if kind and org["kind"] != kind:
         raise HTTPException(400, f"This action requires a {kind} organization")
+    if approved and org.get("verification") != "approved":
+        raise HTTPException(409, "Request platform approval and wait for an administrator's decision before starting this work.")
     return org, "admin" if admin(user) else role
 
 
@@ -191,7 +193,7 @@ def booking_view(db, booking, user, session=None):
         output["evaluation"] = (booking.get("released_evaluation")
                                 if role != "college" or booking.get("release_to_college") else None)
         output["decision"] = disclosed_decision(booking) if output["evaluation"] else "pending"
-    output["feedback_released"] = bool(booking.get("released_evaluation"))
+    output["feedback_released"] = bool(booking.get("released_evaluation") and (role != "college" or booking.get("release_to_college")))
     output["calendar_available"] = bool(role in {"owner", "recruiter", "viewer", "admin", "candidate", "interviewer"}
         and booking.get("start") and booking.get("end")
         and (booking["status"] in {"scheduled", "in_progress", "evaluated", "reviewed", "correction_requested", "no_show"}
@@ -209,20 +211,37 @@ def booking_view(db, booking, user, session=None):
     if quote and role in {"owner", "recruiter", "admin", "interviewer"}:
         output["quote"] = quote_view(quote, role)
         finance = booking.get("finance", {})
-        output["finance"] = {name: finance.get(name) for name in (
-            ("collection_status", "collected_minor", "refunded_minor", "payout_status", "paid_out_minor")
-            if role != "interviewer" else ("payout_status", "paid_out_minor"))}
+        financial_fields = (("collection_status", "collected_minor", "refunded_minor", "payout_status", "paid_out_minor")
+                            if role == "admin" else ("payout_status", "paid_out_minor")
+                            if role == "interviewer" else ("collection_status", "collected_minor", "refunded_minor"))
+        output["finance"] = {name: finance.get(name) for name in financial_fields}
     return output
 
 
 def quote_view(quote, role):
+    if role not in {"owner", "recruiter", "interviewer", "admin"}:
+        raise HTTPException(403, "Quotation access is unavailable for this participant.")
     common = ["_id", "booking_id", "policy_id", "mode", "currency", "currency_decimals",
               "approved_at", "created_at", "base_fee_minor", "tax_notes", "service_code"]
-    financial = (["commission_minor", "interviewer_tax_minor", "withholding_minor", "interviewer_net_minor"]
-                 if role == "interviewer" else ["company_fee_minor", "company_tax_minor", "company_total_minor"])
     if role == "admin":
-        financial += ["commission_minor", "interviewer_tax_minor", "withholding_minor", "interviewer_net_minor"]
-    return {field: quote.get(field) for field in common + financial}
+        financial = ["company_fee_minor", "company_tax_minor", "company_total_minor", "commission_minor",
+                     "interviewer_tax_minor", "withholding_minor", "interviewer_net_minor"]
+        return {**{field: quote.get(field) for field in common + financial}, "audience": "admin"}
+    common = [field for field in common if field not in {"policy_id", "base_fee_minor", "tax_notes"}]
+    output = {field: quote.get(field) for field in common}
+    reviewed = (quote.get("policy_snapshot") or {}).get("tax_applicability_reviewed", False)
+    output["tax_notes"] = ("Tax treatment review recorded for this test quotation." if reviewed
+                           else "Tax treatment is pending review. This test quotation is not a tax invoice.")
+    if role == "interviewer":
+        fields = ["interviewer_tax_minor", "withholding_minor", "interviewer_net_minor"]
+        output.update({field: quote.get(field) for field in fields})
+        output["interviewer_compensation_minor"] = sum(quote[field] for field in fields)
+        output["audience"] = "interviewer"
+    else:
+        output.update({field: quote.get(field) for field in ["company_tax_minor", "company_total_minor"]})
+        output["company_subtotal_minor"] = quote["company_total_minor"] - quote["company_tax_minor"]
+        output["audience"] = "company"
+    return output
 
 
 def new_invitation(kind, org, recipient, **target):

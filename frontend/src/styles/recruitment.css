@@ -100,7 +100,7 @@
   .recruit-fields { grid-template-columns:1fr; gap:0; }
   .recruit-detail-heading { flex-direction:column; gap:10px; }
   .recruit-page .page-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .recruit-page .page-tabs a { white-space:normal; }
+  .recruit-page .page-tabs :is(a,button) { white-space:normal; }
   .recruit-page .spar-button { width:100%; }
   .recruit-list .recruit-form { width:100%; }
   .recruit-inline-actions { width:100%; }

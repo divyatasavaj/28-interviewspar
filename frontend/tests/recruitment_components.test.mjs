@@ -4,17 +4,31 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
 
-let server,Assignment,Attendance,ReleaseFeedback,FinancialControls;
+let server,Assignment,Attendance,ReleaseFeedback,FinancialControls,QuoteBreakdown;
 before(async()=>{
   server=await createServer({server:{middlewareMode:true,ws:false},appType:'custom',logLevel:'error'});
   ({Assignment,Attendance,ReleaseFeedback}=await server.ssrLoadModule('/src/components/recruitment/InterviewDetail.jsx'));
-  ({FinancialControls}=await server.ssrLoadModule('/src/components/recruitment/Finance.jsx'));
+  ({FinancialControls,QuoteBreakdown}=await server.ssrLoadModule('/src/components/recruitment/Finance.jsx'));
 });
 after(async()=>{await server?.close();});
 
 const render=(Component,props)=>renderToStaticMarkup(createElement(Component,props));
 const booking={_id:'interview-one',version:3,status:'scheduled',access:'candidate',
   job_snapshot:{domain:'Backend'},availability:[],candidate_joined_at:null,interviewer_joined_at:null};
+
+test('customer quotations show bundled payable amounts and keep internal pricing admin-only',()=>{
+  const quote={currency:'INR',currency_decimals:2,base_fee_minor:100000,company_fee_minor:10000,
+    company_subtotal_minor:110000,company_tax_minor:1800,company_total_minor:111800,
+    commission_minor:10000,interviewer_compensation_minor:90000,interviewer_tax_minor:1800,
+    withholding_minor:1000,interviewer_net_minor:87200};
+  const company=render(QuoteBreakdown,{quote:{...quote,audience:'company'}});
+  assert.match(company,/Interview service|Total payable/);
+  assert.doesNotMatch(company,/Company service fee|Platform commission|Interviewer gross fee|Interviewer net compensation/);
+  const expert=render(QuoteBreakdown,{quote:{...quote,audience:'interviewer'}});
+  assert.match(expert,/Agreed compensation|Tax deduction|Withholding|Net payable/);
+  assert.doesNotMatch(expert,/Company service fee|Platform commission|Interviewer gross fee|Company total/);
+  assert.match(render(QuoteBreakdown,{quote:{...quote,audience:'admin'}}),/Company service fee|Platform commission/);
+});
 
 test('participants confirm attendance once and retain a visible confirmation',()=>{
   const waiting=render(Attendance,{booking});

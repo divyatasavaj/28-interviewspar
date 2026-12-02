@@ -5,10 +5,15 @@ import {QualitySummary} from './QualityReview';
 import {Field,Form,Note,ResourceStatus} from './shared';
 import {dateLabel,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
+import {OrganizationReviews,QuotationQueue} from './OrganizationApproval';
+import {PartnershipOversight} from './Partners';
 
 export default function Administration({revision,onRefresh,onOpen,userId}) {
   const resource=useResource('/admin',revision);
   return <>
+    <OrganizationReviews revision={revision} onRefresh={onRefresh}/>
+    <PartnershipOversight revision={revision} onRefresh={onRefresh}/>
+    <QuotationQueue revision={revision} onOpen={onOpen}/>
     <ResourceStatus resource={resource}/>
     {resource.data && <>
       <section className="recruit-panel"><h2>Interviewer verification</h2>
@@ -23,15 +28,6 @@ export default function Administration({revision,onRefresh,onOpen,userId}) {
             <Field label="Verification decision"><select required name="status"><option value="">Choose after review</option><option value="approved">Approve</option><option value="rejected">Reject</option><option value="suspended">Suspend</option></select></Field>
             <Note label="Verification evidence and decision record" minLength={10}/>
           </Form>}
-        </details>)}
-      </section>
-      <section className="recruit-panel"><h2>Organization oversight</h2>
-        {resource.data.organizations.map(org=><details key={org._id} className="recruit-disclosure"><summary>{org.name} · {org.kind} · {org.verification}</summary>
-          <p>{org.legal_name} · {org.address} · GSTIN: {org.gstin || 'not provided'}</p>
-          <Form submit={form=>request('/organizations/'+org._id+'/verification',{status:text(form,'status'),note:text(form,'note')})} onDone={onRefresh} button="Record organization review">
-            <Field label="Review outcome"><select required name="status"><option value="">Choose after review</option><option value="approved">Approve</option><option value="rejected">Reject</option><option value="suspended">Suspend</option></select></Field>
-            <Note label="Review evidence" minLength={10}/>
-          </Form>
         </details>)}
       </section>
       <PricingForm onRefresh={onRefresh}/>

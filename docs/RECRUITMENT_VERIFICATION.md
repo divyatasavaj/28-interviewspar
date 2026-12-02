@@ -1,5 +1,35 @@
 # Recruitment verification record
 
+## Connected workflow follow-up — 2 December 2026
+
+The current release adds independent platform approval, bilateral company–college
+connections, opening-specific interview collaboration, professional opportunities
+and applications, unified learners, full college status/history and audience-scoped
+financial presentation. It retains external company meetings and test-only finance.
+
+- **337 backend tests** and **110 frontend tests** passed; frontend production build
+  and lint passed with existing warnings.
+- The updated recruitment acceptance runner passed **35 groups**, listing/templates
+  passed **13 groups**, and the connected workflow runner passed **18 groups**.
+  The latter includes two-way requests, independent acceptance, current approvals,
+  consent/referral, applications/shortlist, explicit assignment, quotations,
+  evaluation/release, 106-student paging, older-round history and revocation.
+- The demo runner passed **34 groups** plus the reserved-database guard, including
+  fresh account creation, credential repair, additive workflow examples and
+  preservation of edited records. All acceptance databases were disposable and
+  cleaned; no real email, meetings, AI calls or payments were used by these runners.
+- Managed browser checks confirmed the company partner directory and connection,
+  college cohort/status table and two-round history, shared student/candidate
+  navigation, admin onboarding/quotation queues, an interviewer application with
+  sharing/conflict consent, company shortlisting, the preferred candidate-assignment
+  option, and company quotation service/tax/total without internal fee line items.
+
+The server rejects unilateral partner permission changes, self-approval,
+cross-organization access, stale updates, ineligible/conflicted experts and new
+work without current platform approval. Offer acceptance rechecks current company
+and interviewer approval; an interviewer may still decline after losing approval.
+Existing interview records retain their original rubric and sharing controls.
+
 Verified locally on 29 November 2026, on branch `b3`. This is a usable pilot,
 not a claim of production deployment, legal compliance or live settlement.
 

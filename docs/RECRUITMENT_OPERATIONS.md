@@ -1,14 +1,60 @@
 # Recruitment pilot: configuration and operations
 
-This extends the supported React → FastAPI → MongoDB application. Open
-**Recruitment** from the signed-in workspace. Personal practice remains separate.
-The initial section follows your current work; explicit tab choices stay in the
-URL. **My interviews & invites** contains personal recruitment invitations and
-candidate interviews. Returning from another tab refreshes status. Accepting an
+This extends the supported React → FastAPI → MongoDB application. Sign-in opens
+the relevant work area. Students and candidates share the same dashboard,
+practice tools and **My interviews** inbox. Hiring staff use **Hiring**, college
+staff use **Placements**, professionals use **Interviewer work**, and platform
+operators use **Administration**. Work sections stay in the URL. Returning from
+another tab refreshes status. Accepting an
 interview invitation opens that interview; accepting a team invitation opens its
 organization.
 The full scope, permissions, flows, roadmap and launch decisions are in
 [RECRUITMENT_PLAN.md](RECRUITMENT_PLAN.md).
+
+## Simple connected flow
+
+1. **Platform connection:** an administrator shares the company/college signup
+   link from **Company & college onboarding**. The owner creates an account and
+   organization, supplies identity/contact evidence, and selects **Request
+   platform approval**. The administrator verifies the evidence and records an
+   approval or a reason for rejection. Owners cannot approve their own organization.
+2. **Partners:** an approved company or college opens **Partners & interview
+   requests**. The directory shows platform-approved organizations and whether
+   they are connected, waiting for a reply, or not connected. Send a connection
+   request; a different authorized representative of the other organization must
+   accept. Platform approval and partnership acceptance are separate decisions.
+3. **Interview request:** the company creates its candidate hiring opening.
+   Either partner can request interviews for that opening. The other partner
+   accepts before the college receives referral access. Editing an opening cannot
+   silently add college permissions. Ending the connection stops future referrals
+   and keeps existing interview history and its disclosure rules.
+4. **Students:** the college invites students, students accept placement
+   coordination and choose employer-sharing consent, and the college records
+   screening evidence. A passed, consenting student can be referred to an accepted
+   opening. The student then accepts the separate company interview invitation
+   and shares availability. **Students & progress** searches and pages the full
+   roster, shows cohort totals, and expands each student's interview history.
+5. **Interviewer recruitment:** a company opens **Recruit interviewers**, posts
+   the domain, expertise, experience and expected work, then reviews applications
+   from approved professionals. An application requires conflict and profile-sharing
+   consent. Shortlisting makes that professional a preferred choice; it does not
+   assign any candidate automatically.
+6. **Candidate assignment:** the company opens the accepted candidate's row and
+   chooses **Assign interviewer**. Pick a verified, independent professional and
+   shared free time, supply the company meeting link, and send the offer. Admin's
+   **Assignments awaiting quotation** queue leads to a configured test quotation;
+   the company owner approves the total, then the interviewer accepts. Conflicting
+   appointments, stale versions and unverified accounts are rejected.
+7. **Interview and feedback:** confirm attendance, submit evidence-based evaluation,
+   and let the company review and decide. Releasing feedback to the student and
+   releasing it to a college are separate controls. College status views exclude
+   private practice, resumes, internal hiring notes, meeting links and financial data.
+
+Customer quotations display the agreed interview service amount, tax and total.
+Interviewer statements display agreed compensation, deductions and net earnings.
+Internal platform fees, commission and margins are available only to authorized
+administrators, including through API projections. Calculations and audit records
+are retained; all collections and payouts remain in test mode.
 
 ## Database and first administrator
 
@@ -39,10 +85,11 @@ read the current stored privilege. Restrict shell/database access accordingly.
 
 ## Company and independent-candidate journey
 
-1. Sign in and verify your email, then create a company under **Organizations**. Owners can edit billing details and
+1. Sign in and verify your email, then create a company through **Workspace setup**
+   and request platform approval. Owners can edit billing details and
    invite recruiters or read-only viewers. Identity changes require a fresh
    organization review if the profile was approved.
-2. Create a hiring opening with a domain, skills, experience, instructions and
+2. After platform approval, create a hiring opening with a domain, skills, experience, instructions and
    job-related evaluation criteria. Add individual candidates or import CSV with
    `name,email` and optional `round` headers, up to 100 per import.
 3. Deliver the private invitation link to its recipient, or use configured email
@@ -84,8 +131,9 @@ the professional's work in InterviewSpar.
 Professionals submit experience, expertise, evidence, a professional link and
 availability under **Interviewer work**. Administrators manually review external
 evidence and record approval/rejection/suspension. Registration never verifies an
-interviewer. Applicants cannot approve themselves. Professionals can access only
-their assigned interviews and their own compensation; they can accept or decline
+interviewer. Applicants cannot approve themselves. Approved professionals can browse
+company interviewer opportunities and consent to share an application. Candidate
+records remain limited to their assigned interviews and their own compensation; they can accept or decline
 offers and raise support cases. Active work prevents profile replacement. New
 availability must retain scheduled appointments.
 
@@ -93,7 +141,8 @@ College owners/recruiters invite students to a separate placement roster.
 Students consent to placement participation and independently choose whether the
 college may share their identity with partner employers. The college records
 screening evidence, then refers passed, consented students only to company openings
-that authorize that college. A referral creates a separate company invitation;
+that have an active, mutually accepted interview collaboration with that college.
+A referral creates a separate company invitation;
 college staff never receive the student's private invitation token.
 
 Colleges see consented placement progress. Company evaluation evidence is visible

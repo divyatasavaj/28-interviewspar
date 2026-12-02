@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from pymongo import MongoClient
+from bson import ObjectId
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 uri = os.environ["MONGODB_URL"]
@@ -49,8 +50,15 @@ def run(client, db):
         return response.json()
 
     owner, candidate, expert, outsider, viewer = [account(name) for name in ("listing-owner", "listing-candidate", "listing-expert", "listing-outsider", "listing-viewer")]
+    operator = account("listing-operator")
+    db.users.update_one({"_id":ObjectId(operator["id"])},{"$set":{"recruitment_admin":True}})
     organization = call("POST", "/organizations", owner, {"name": "Synthetic Listing Company", "kind": "company"}, 201)
     other_organization = call("POST", "/organizations", outsider, {"name": "Other Synthetic Company", "kind": "company"}, 201)
+    for company, actor in [(organization, owner), (other_organization, outsider)]:
+        call("POST",f"/organizations/{company['_id']}/approval-request",actor,{
+            "version":company["version"],"message":"Synthetic organization identity evidence for listing acceptance checks."})
+        call("POST",f"/organizations/{company['_id']}/verification",operator,{
+            "version":company["version"]+1,"status":"approved","note":"Synthetic platform approval for controlled listing tests."})
     org_id = organization["_id"]
     db.recruitment_memberships.insert_one({"_id": key(org_id, viewer["id"]), "org_id": org_id,
         "user_id": viewer["id"], "role": "viewer", "active": True, "name": "Read only", "email": "listing-viewer@example.com"})

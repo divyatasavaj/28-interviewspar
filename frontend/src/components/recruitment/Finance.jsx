@@ -45,17 +45,20 @@ export function PricingForm({onRefresh}) {
   </details>;
 }
 
-const quoteLabels={
+const internalQuoteLabels={
   base_fee_minor:'Interviewer gross fee',company_fee_minor:'Company service fee',company_tax_minor:'Company-side tax',
   company_total_minor:'Company total',commission_minor:'Platform commission',interviewer_tax_minor:'Tax on commission',
   withholding_minor:'Withholding',interviewer_net_minor:'Interviewer net compensation',
 };
+const companyQuoteLabels={company_subtotal_minor:'Interview service',company_tax_minor:'Tax',company_total_minor:'Total payable'};
+const interviewerQuoteLabels={interviewer_compensation_minor:'Agreed compensation',interviewer_tax_minor:'Tax deduction',withholding_minor:'Withholding',interviewer_net_minor:'Net payable'};
 
 export function QuoteBreakdown({quote}) {
   if(!quote)return null;
+  const labels=quote.audience==='admin'?internalQuoteLabels:quote.audience==='interviewer'?interviewerQuoteLabels:companyQuoteLabels;
   return <section className="recruit-quote">
-    <h3>Test quotation</h3>
-    <dl>{Object.entries(quoteLabels).filter(([field])=>field in quote).map(([field,label])=><div key={field}>
+    <h3>{quote.audience==='interviewer'?'Your agreed compensation':'Test interview quotation'}</h3>
+    <dl>{Object.entries(labels).filter(([field])=>field in quote).map(([field,label])=><div key={field}>
       <dt>{label}</dt><dd>{money(quote[field],quote.currency,quote.currency_decimals)}</dd>
     </div>)}</dl>
     <p>{quote.approved_at?'Company-approved on '+dateLabel(quote.approved_at):'Awaiting company-owner approval.'}</p>

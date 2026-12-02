@@ -6,7 +6,7 @@ const accounts=[
   ['Student','student@example.com','/dashboard'],
   ['Company','company@example.com','/recruitment?view=organizations'],
   ['Interviewer','interviewer@example.com','/recruitment?view=professional'],
-  ['Candidate','candidate@example.com','/recruitment?view=inbox'],
+  ['Candidate','candidate@example.com','/dashboard'],
   ['College','college@example.com','/recruitment?view=organizations'],
   ['Admin','admin@example.com','/recruitment?view=admin'],
   ['Read-only teammate','viewer@example.com','/recruitment?view=organizations'],

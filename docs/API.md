@@ -386,3 +386,40 @@ status only, without provider URL, credentials or a speculative health claim.
 uses server-selected sample inputs. Queued provider jobs are polled within bounded
 connection budgets; unavailable infrastructure never produces a correctness score.
 See [runner setup and real verification](../deploy/JUDGE0.md).
+
+### Connected recruitment workflow
+
+All paths below start with `/api/recruitment`. Organization and participant
+authorization is checked on the server; choosing a signup purpose grants no
+privileges. List responses use bounded offset/limit pagination and total counts.
+
+| Endpoint | Purpose and boundary |
+| --- | --- |
+| `POST /organizations/{id}/approval-request` | Owner submits `{version,message}` for manual platform approval. |
+| `GET /organization-reviews` | Admin searches/filter/pages company and college approval records. |
+| `POST /organizations/{id}/verification` | Admin records `{version,status,note}`; cannot approve their own organization. |
+| `GET /partners/directory?org_id=...` | Scoped directory of opposite-kind approved organizations and connection status; no billing/member/student data. |
+| `GET/POST /organizations/{id}/partnerships` | Authorized organization requests a company–college connection. |
+| `POST /partnerships/{id}/actions` | Versioned counterpart acceptance/decline or end. Admin may end but cannot accept for a party. |
+| `GET /organizations/{id}/partner-opportunities` | College discovers open roles of its active company partners. |
+| `GET/POST /organizations/{id}/collaborations` | Either partner requests interviews for a specific company opening. |
+| `POST /collaborations/{id}/actions` | Counterpart agrees before referral access; ending stops future access. |
+| `GET /partnerships/admin` | Admin oversight with ending controls, no unilateral partner acceptance. |
+| `GET /organizations/{id}/student-status` | College-only paginated roster, consent/screening, truthful cohort counts and scoped latest interview status. |
+| `GET /organizations/{id}/placement-progress?student_id=...` | Search/page the student's full consented college interview history; foreign-college IDs rejected. |
+| `GET/POST /organizations/{id}/interviewer-opportunities` | Approved company posts and manages interviewer work. |
+| `POST /interviewer-opportunities/{id}/status` | Authorized company opens/closes a versioned request. |
+| `GET /interviewer-opportunities` | Approved professionals browse eligible public work listings. |
+| `GET/POST /interviewer-opportunities/{id}/applications` | Company reviews its applicants; verified experts apply with sharing/conflict consent. |
+| `GET /interviewer-applications/mine` | Private professional application history, retained when new applications are unavailable. |
+| `POST /interviewer-applications/{id}/actions` | Company shortlist/decline or applicant withdrawal, with stale-version and self-review checks. |
+| `GET /quote-queue` | Admin finds offered assignments still awaiting a test quotation. |
+| `GET /learner-overview` | Same learner account sees private practice entry points and its own recruitment invitations/interviews. |
+
+Opening creation cannot set partner colleges unilaterally; edits preserve the
+agreed partner set. New referrals require current approval, an active bilateral
+connection, an active opening collaboration and the student's sharing consent.
+Shortlisting an interviewer never assigns a candidate: the existing assignment
+endpoint still validates independent expertise, account verification, calendars
+and offer acceptance. Company quotes expose bundled service/tax/total; interviewer
+quotes expose agreed compensation/deductions/net; full margins remain admin-only.

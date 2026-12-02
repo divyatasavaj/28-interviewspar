@@ -115,7 +115,11 @@ restore only the marked demo workspace. See the [short module checklist](docs/DE
 
 Sign-in opens your relevant workspace: **Hiring**, **Placements**, **Interviewer
 work**, **My interviews**, or **Administration**, according to current access.
-Student accounts keep their practice dashboard. The Account menu provides
+Students and candidates share a dashboard with practice and recruitment interviews.
+Approved companies and colleges connect through **Partners & interview requests**;
+companies publish professional work under **Recruit interviewers**. Colleges can
+search all students and open their complete consented interview history.
+The Account menu provides
 **Workspace setup** for new organizations/interviewer applications and optional
 **Personal practice** for people using a work account. Shared account settings
 keep identity, security, appearance and privacy together.

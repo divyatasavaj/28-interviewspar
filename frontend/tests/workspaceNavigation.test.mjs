@@ -17,17 +17,17 @@ const at = (pathname,search='') => ({pathname,search});
 
 test('each primary journey opens its relevant workspace using confirmed access',()=>{
   assert.deepEqual(Object.fromEntries(Object.entries(roles).map(([role,user])=>[role,workspaceHome(user)])),{
-    student:'/dashboard',candidate:'/recruitment?view=inbox',company:'/recruitment?view=organizations',
+    student:'/dashboard',candidate:'/dashboard',company:'/recruitment?view=organizations',
     interviewer:'/recruitment?view=professional',college:'/recruitment?view=organizations',admin:'/recruitment?view=admin',
   });
-  assert.equal(workspaceHome(account({has_invitations:true})),'/recruitment?view=inbox');
+  assert.equal(workspaceHome(account({has_invitations:true})),'/dashboard');
   assert.equal(workspaceHome(account({has_interviewer_assignments:true})),'/recruitment?view=professional');
   assert.equal(workspaceHome(account({professional_status:'pending'})),'/recruitment?view=professional');
   assert.equal(workspaceHome(account({})),'/dashboard');
 });
 
 test('work navigation removes unrelated student and onboarding pages for all staff roles',()=>{
-  for (const [role,label] of [['company','Hiring'],['college','Placements'],['interviewer','Interviewer work'],['admin','Administration'],['candidate','My interviews']]) {
+  for (const [role,label] of [['company','Hiring'],['college','Placements'],['interviewer','Interviewer work'],['admin','Administration']]) {
     const links=workspaceMainLinks(roles[role],at('/recruitment'));
     assert.deepEqual(links.map(([name])=>name),[label]);
     assert.equal(links.some(([,to])=>['/dashboard','/preparation','/resume-intelligence','/recruitment?view=setup'].includes(to)),false);
@@ -58,12 +58,15 @@ test('personal practice stays reachable without dominating the default work menu
   assert.equal(isPracticePath(at('/recruitment','?view=professional')),false);
 });
 
-test('student navigation keeps practice tools and only relevant recruitment access',()=>{
-  assert.equal(isPracticeAccount(roles.student),true);
-  assert.deepEqual(workspaceMainLinks(roles.student,at('/dashboard')).map(([name])=>name),[
-    'Dashboard','Preparation','Resume intelligence','Reports','My interviews',
-  ]);
-  assert.equal(workspaceSections(account({})).length,0);
+test('student and candidate accounts share learner tools and an interview inbox',()=>{
+  for (const user of [roles.student,roles.candidate,account({has_invitations:true}),account({})]) {
+    assert.equal(isPracticeAccount(user),true);
+    assert.deepEqual(workspaceMainLinks(user,at('/dashboard')).map(([name])=>name),[
+      'Dashboard','Preparation','Resume intelligence','Reports','My interviews',
+    ]);
+    assert.equal(workspaceAccountLinks(user,at('/dashboard')).some(([name])=>name==='Resume & projects'),true);
+  }
+  assert.deepEqual(workspaceSections(account({})).map(({id})=>id),['inbox']);
   assert.deepEqual(workspaceMainLinks(null,at('/dashboard')),[]);
   assert.equal(isPracticeAccount(null),false);
 });
@@ -71,5 +74,5 @@ test('student navigation keeps practice tools and only relevant recruitment acce
 test('demo labels and email patterns cannot grant company or administrator navigation',()=>{
   const untrustedLabels={name:'Admin',email:'demo.admin@example.com',demo_role:'admin',workspace:{}};
   assert.equal(workspaceHome(untrustedLabels),'/dashboard');
-  assert.deepEqual(workspaceSections(untrustedLabels),[]);
+  assert.deepEqual(workspaceSections(untrustedLabels).map(({id})=>id),['inbox']);
 });

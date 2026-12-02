@@ -1,11 +1,12 @@
 """Conflict-safe scheduling, attendance attestations, evaluations and decisions."""
 from copy import deepcopy
+from bson import ObjectId
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.recruitment import schemas as schema
 from app.recruitment.core import (
-    audit, booking_resources, booking_view, gate_resources, get_record, key, now,
+    audit, booking_resources, booking_view, gate_resources, get_record, key, now, org_access,
     require_booking_staff, role_for_booking, save_booking, transact, user_id,
 )
 from app.routes.auth import require_user
@@ -23,6 +24,11 @@ def approved_professional(db, professional_id, session):
     professional = get_record(db, "recruitment_professionals", professional_id, session)
     if professional["status"] != "approved":
         raise HTTPException(409, "This professional is not currently approved.")
+    if not ObjectId.is_valid(professional_id):
+        raise HTTPException(409, "The interviewer's account is unavailable. Choose a currently verified professional.")
+    account = db.users.find_one({"_id": ObjectId(professional_id)}, projection={"email_verified": 1}, session=session)
+    if not account or account.get("email_verified") is not True:
+        raise HTTPException(409, "The interviewer must have a current email-verified account.")
     return professional
 
 
@@ -72,6 +78,7 @@ def assign(booking_id: str, body: schema.Assignment, db=Depends(recruitment_db),
     def schedule(session):
         booking = get_record(db, "recruitment_bookings", booking_id, session)
         require_booking_staff(db, booking, user, session=session)
+        org_access(db, booking["org_id"], user, write=True, session=session, approved=True)
         if booking["status"] not in {"awaiting_assignment", "offered", "declined", "scheduled"}:
             raise HTTPException(409, "This interview cannot be assigned or rescheduled in its current state.")
         gate_resources(db, booking_resources(booking, body.interviewer_id), session)
@@ -108,7 +115,7 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
     def action(session):
         booking = get_record(db, "recruitment_bookings", booking_id, session)
         access = role_for_booking(db, booking, user, session)
-        gate_resources(db, booking_resources(booking), session)
+        gate_resources(db, booking_resources(booking) + ["organization:" + booking["org_id"]], session)
         operation = body.action
         status = booking["status"]
         staff_operations = {"no_show", "request_correction", "review", "release_feedback", "shortlist", "hold", "reject", "hire"}
@@ -120,8 +127,11 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
         if operation in {"accept_offer", "decline_offer"}:
             if access != "interviewer" or status != "offered":
                 raise HTTPException(409, "Only the assigned interviewer can respond to a current offer.")
-            approved_professional(db, user_id(user), session)
             if operation == "accept_offer":
+                approved_professional(db, user_id(user), session)
+                company = get_record(db, "recruitment_organizations", booking["org_id"], session)
+                if company.get("verification") != "approved":
+                    raise HTTPException(409, "The company needs current platform approval before this interview offer can be confirmed.")
                 independent_professional(db, booking, user_id(user), session)
                 if not body.conflict_clear:
                     raise HTTPException(422, "Confirm that you have no conflict of interest before accepting.")

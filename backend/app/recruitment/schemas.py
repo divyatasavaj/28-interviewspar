@@ -149,6 +149,10 @@ class Verification(Input):
     note: str = Field(min_length=10, max_length=2000)
 
 
+class OrganizationReview(Verification):
+    version: int = Field(ge=0)
+
+
 class Assignment(Window):
     version: int = Field(ge=0)
     interviewer_id: str

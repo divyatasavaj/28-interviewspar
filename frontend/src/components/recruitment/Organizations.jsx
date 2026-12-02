@@ -1,18 +1,23 @@
 import {useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
 import {parseCandidatesCsv} from '../../utils/recruitmentCsv';
 import AuditTrail from './AuditTrail';
-import {Field,Form,InvitationLink,Note,ResourceStatus} from './shared';
+import {Field,Form,InvitationLink,ResourceStatus} from './shared';
+import OrganizationApproval from './OrganizationApproval';
+import OrganizationPartners from './Partners';
+import CompanyInterviewerOpportunities from './InterviewerOpportunities';
+import CollegeStudents from './CollegeStudents';
 import {dateLabel,names,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
 import {BookingTable,BookingFilters,BookingPagination} from './BookingList';
 import {useBookingList} from './useBookingList';
 export {BookingTable} from './BookingList';
 
-function OrganizationFields({organization}) {
+function OrganizationFields({organization,defaultKind='company'}) {
   return <>
     <div className="recruit-fields">
       <Field label="Organization name" name="name" minLength={2} maxLength={160} defaultValue={organization?.name}/>
-      {!organization && <Field label="Organization type"><select name="kind"><option value="company">Hiring company</option><option value="college">College / placement team</option></select></Field>}
+      {!organization && <Field label="Organization type"><select name="kind" defaultValue={defaultKind}><option value="company">Hiring company</option><option value="college">College / placement team</option></select></Field>}
       <Field label="Website (HTTPS)" name="website" type="url" required={false} maxLength={300} defaultValue={organization?.website}/>
       <Field label="Legal billing name (optional)" name="legal_name" required={false} maxLength={200} defaultValue={organization?.legal_name}/>
       <Field label="GSTIN, if applicable" name="gstin" required={false} maxLength={15} defaultValue={organization?.gstin}/>
@@ -29,11 +34,11 @@ function organizationValues(form,organization) {
   };
 }
 
-export function OrganizationCreator({onCreated}) {
-  return <details className="recruit-panel recruit-disclosure">
+export function OrganizationCreator({onCreated,defaultKind='company',initiallyOpen=false}) {
+  return <details className="recruit-panel recruit-disclosure" open={initiallyOpen}>
     <summary>Create an organization</summary>
     <Form submit={form=>request('/organizations',organizationValues(form))} onDone={onCreated} button="Create organization">
-      <OrganizationFields/>
+      <OrganizationFields defaultKind={defaultKind}/>
     </Form>
   </details>;
 }
@@ -103,7 +108,7 @@ function CriteriaFields({criteria=[]}) {
   </section>;
 }
 
-function OpeningForm({orgId,colleges,onRefresh,job,templates=[]}) {
+function OpeningForm({orgId,onRefresh,job,templates=[]}) {
   const [templateId,setTemplateId]=useState('');
   const preset=job || templates.find(item=>item._id===templateId)?.opening;
   return <details className="recruit-panel recruit-disclosure">
@@ -118,7 +123,7 @@ function OpeningForm({orgId,colleges,onRefresh,job,templates=[]}) {
       return request(job?'/openings/'+job._id:'/organizations/'+orgId+'/openings',{
         title:text(form,'title'),domain:text(form,'domain'),experience:text(form,'experience'),
         skills:names(text(form,'skills')),description:text(form,'description'),instructions:text(form,'instructions'),
-        criteria,partner_college_ids:form.getAll('college'),...(job?{version:job.version}:{}),
+        criteria,partner_college_ids:job?.partner_college_ids || [],...(job?{version:job.version}:{}),
       },job?'PUT':'POST');
     }} onDone={onRefresh} button={job?'Save opening changes':'Create opening'}>
       <div className="recruit-fields">
@@ -131,9 +136,7 @@ function OpeningForm({orgId,colleges,onRefresh,job,templates=[]}) {
       <Field label="Candidate/interviewer instructions"><textarea name="instructions" maxLength={4000} rows={3} defaultValue={preset?.instructions}/></Field>
       <CriteriaFields criteria={preset?.criteria}/>
       <p className="recruit-help">Define job-related criteria. Each invitation keeps its own copy, so later openings cannot change an agreed rubric.</p>
-      {!!colleges.length && <fieldset className="recruit-checkboxes"><legend>Partner colleges (optional)</legend>
-        {colleges.map(college=><label key={college._id}><input type="checkbox" name="college" value={college._id} defaultChecked={job?.partner_college_ids.includes(college._id)}/>{college.name}</label>)}
-      </fieldset>}
+      <p className="recruit-help">To interview college students, use Partners to connect with a verified college and agree a request for this opening.</p>
     </Form>
   </details>;
 }
@@ -228,59 +231,30 @@ function Comparison({items,job}) {
   </details>;
 }
 
-function College({organization,revision,onRefresh,onOpen}) {
-  const roster=useResource('/organizations/'+organization._id+'/students',revision);
-  const partners=useResource('/organizations/'+organization._id+'/partner-openings',revision);
-  const progress=useResource('/organizations/'+organization._id+'/placement-progress',revision);
-  const [link,setLink]=useState(null);
-  const writable=organization.access!=='viewer';
-  return <>
-    {writable && <section className="recruit-panel"><Form title="Invite a student to placement coordination"
-      submit={form=>request('/organizations/'+organization._id+'/students',{name:text(form,'name'),email:text(form,'email')})}
-      onDone={result=>{setLink(result);onRefresh();}} button="Invite student">
-      <div className="recruit-fields"><Field label="Student name" name="name" maxLength={120}/><Field label="Student email" name="email" type="email"/></div>
-    </Form><InvitationLink result={link}/></section>}
-    <ResourceStatus resource={roster}/>
-    <section className="recruit-panel"><h3>Student screening</h3>
-      {!roster.data?.items.length && <p>Accepted student invitations appear here for screening.</p>}
-      {roster.data?.items.map(student=><details key={student._id} className="recruit-disclosure">
-        <summary>{student.name} · {statusLabel(student.screening)} · {student.status}</summary>
-        <p>{student.email} · Employer sharing consent: {student.share_with_employers?'given':'not given'}</p>
-        {writable && student.status==='accepted' && <>
-          <Form submit={form=>request('/students/'+student._id+'/screening',{
-            version:student.version,outcome:text(form,'outcome'),note:text(form,'note'),
-          })} onDone={onRefresh} button="Save screening">
-            <Field label="Screening outcome"><select name="outcome" defaultValue={student.screening}><option value="pending">Pending</option><option value="passed">Passed</option><option value="not_selected">Not selected</option></select></Field><Note label="Screening evidence"/>
-          </Form>
-          {student.screening==='passed' && student.share_with_employers && <>
-            <ResourceStatus resource={partners}/>
-            {partners.data && !partners.data.items.length && <p className="recruit-help">No partner opening is available yet. Ask the hiring company to add this college to an open hiring role, then refresh the workspace.</p>}
-            {!!partners.data?.items.length && <Form submit={form=>request('/openings/'+text(form,'job')+'/referrals',{student_id:student._id,round_label:text(form,'round')})} onDone={onRefresh} button="Refer to partner company">
-            <Field label="Partner opening"><select name="job" required><option value="">Choose an authorized opening</option>{partners.data?.items.map(job=><option key={job._id} value={job._id}>{job.title}</option>)}</select></Field>
-            <Field label="Interview round" name="round" defaultValue="Technical round" maxLength={100}/>
-          </Form>}</>}
-        </>}
-      </details>)}
-    </section>
-    <section className="recruit-panel"><h3>Consented placement progress</h3><ResourceStatus resource={progress}/><BookingTable items={progress.data?.items} onOpen={onOpen}/></section>
-  </>;
-}
-
 export default function Organizations({organization,revision,onRefresh,onOpen}) {
+  const [params,setParams]=useSearchParams();
+  const section=['work','partners','interviewers','settings'].includes(params.get('section'))?params.get('section'):'work';
+  const work=section==='work';
+  const changeSection=next=>setParams(current=>{const query=new URLSearchParams(current);query.set('section',next);return query;});
   const [openingPage,setOpeningPage]=useState({offset:0,q:'',status:'all'});
-  const jobs=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/openings?'+new URLSearchParams({...openingPage,limit:'25'}):null,revision);
-  const {resource:bookings,filters,setFilters}=useBookingList(organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
-  const directory=useResource(organization.kind==='company' && organization.access!=='viewer'?'/directory':null,revision);
+  const jobs=useResource(work && organization.kind==='company'?'/organizations/'+organization._id+'/openings?'+new URLSearchParams({...openingPage,limit:'25'}):null,revision);
+  const {resource:bookings,filters,setFilters}=useBookingList(work && organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
   const [templateOffset,setTemplateOffset]=useState(0);
-  const templates=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/templates?offset='+templateOffset:null,revision);
-  const [jobId,setJobId]=useState('');
-  const writable=organization.access!=='viewer';
+  const templates=useResource(work && organization.kind==='company'?'/organizations/'+organization._id+'/templates?offset='+templateOffset:null,revision);
+  const jobId=params.get('opening') || '';
+  const setJobId=id=>setParams(current=>{const query=new URLSearchParams(current);query.set('opening',id);return query;});
+  const writable=organization.access!=='viewer' && organization.verification==='approved';
   const job=jobs.data?.items.find(item=>item._id===jobId) || jobs.data?.items[0];
   const items=bookings.data?.items || [];
   return <>
     <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{organization.kind} · Access: {organization.access} · Verification: {organization.verification}</p></header>
-    {organization.kind==='college' ? <College organization={organization} revision={revision} onRefresh={onRefresh} onOpen={onOpen}/> : <>
-      {writable && <><ResourceStatus resource={directory}/><OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} templates={templates.data?.items || []} onRefresh={onRefresh}/></>}
+    <nav className="page-tabs" aria-label="Organization workflow">{[['work',organization.kind==='college'?'Students & progress':'Openings & candidates'],['partners','Partners & interview requests'],...(organization.kind==='company'?[['interviewers','Recruit interviewers']]:[]),['settings','Settings & team']].map(([key,label])=><button key={key} type="button" aria-current={section===key?'page':undefined} onClick={()=>changeSection(key)}>{label}</button>)}</nav>
+    {work && organization.verification!=='approved' && <OrganizationApproval organization={organization} onRefresh={onRefresh}/>}
+    {section==='partners' && <OrganizationPartners organization={organization} revision={revision} onRefresh={onRefresh}/>}
+    {section==='interviewers' && organization.kind==='company' && <CompanyInterviewerOpportunities organization={organization} revision={revision} onRefresh={onRefresh}/>}
+    {work && (organization.kind==='college' ? <CollegeStudents organization={organization} revision={revision} onRefresh={onRefresh} onOpen={onOpen}/> : <>
+      <p className="recruit-step">Create opening → Invite candidate → Candidate accepts & shares availability → Assign interviewer → Approve quotation → Interview & review.</p>
+      {writable && <OpeningForm orgId={organization._id} templates={templates.data?.items || []} onRefresh={onRefresh}/>}
       <section className="recruit-panel"><h3>Hiring openings</h3>
         <form className="recruit-inline-actions" aria-label="Search openings" onSubmit={event=>{
           event.preventDefault();const q=new FormData(event.currentTarget).get('opening_search').trim();setOpeningPage(value=>({...value,q,offset:0}));
@@ -307,17 +281,18 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
       </section>
       <Comparison job={job} items={items}/>
       {job && writable && <details className="recruit-panel recruit-disclosure"><summary>Opening settings & templates</summary>
-        {job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} colleges={directory.data?.colleges || []} job={job} onRefresh={onRefresh}/>}
+        {job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} job={job} onRefresh={onRefresh}/>}
         <SaveTemplate key={job._id+':'+job.version} organization={organization} job={job} onRefresh={onRefresh}/>
         {job.status==='open' && <Form submit={()=>request('/openings/'+job._id+'/close',{version:job.version})} onDone={onRefresh} button="Close opening"/>}
       </details>}
       <TemplateLibrary organization={organization} resource={templates} offset={templateOffset} setOffset={setTemplateOffset} onRefresh={onRefresh}/>
-    </>}
-    <PendingInvitations organization={organization} onRefresh={onRefresh}/>
-    {['owner','admin'].includes(organization.access) && <details className="recruit-panel recruit-disclosure"><summary>Organization settings & team</summary>
+    </>)}
+    {work && <PendingInvitations organization={organization} onRefresh={onRefresh}/>}
+    {section==='settings' && <>
+      <OrganizationApproval organization={organization} onRefresh={onRefresh}/>
       <OrganizationProfile organization={organization} onRefresh={onRefresh}/>
       <Team organization={organization} onRefresh={onRefresh}/>
-    </details>}
-    <AuditTrail orgId={organization._id} revision={revision}/>
+      <AuditTrail orgId={organization._id} revision={revision}/>
+    </>}
   </>;
 }

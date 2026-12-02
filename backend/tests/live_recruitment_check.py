@@ -8,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sys
-import time
 from urllib.parse import urlsplit
 from uuid import uuid4
 from unittest.mock import patch
@@ -23,6 +22,8 @@ assert urlsplit(uri).hostname in {"localhost","127.0.0.1"}
 database = "recruitment_check_" + uuid4().hex
 os.environ["MONGODB_DATABASE"] = database
 os.environ["JWT_SECRET"] = "local-recruitment-test-secret-with-enough-entropy"
+os.environ.update(SMTP_HOST="", SMTP_FROM="", GROQ_API_KEY="", JUDGE0_API_URL="", JUDGE0_API_KEY="")
+import main
 from main import app
 from app.policies import TERMS_VERSION, PRIVACY_VERSION
 
@@ -36,13 +37,14 @@ def check(label, condition=True):
 
 
 def run(client, db):
-    request_times = []
+    request_count = 0
     def call(method, path, actor=None, body=None, status=200):
-        recent = [stamp for stamp in request_times if stamp > time.monotonic() - 60]
-        if len(recent) >= 100:
-            print("Pacing acceptance checks within the application request limit.", flush=True)
-            time.sleep(max(0, 60.1 - (time.monotonic() - recent[0])))
-        request_times.append(time.monotonic())
+        nonlocal request_count
+        if request_count and request_count % 90 == 0:
+            # These isolated, in-process scenarios test transactions and access,
+            # not rate limiting. No running application's limiter is changed.
+            main.requests.clear()
+        request_count += 1
         response = client.request(method, "/api/recruitment"+path,
             headers=actor["headers"] if actor else {}, **({"json":body} if body is not None else {}))
         assert response.status_code == status, (method,path,response.status_code,response.text[:900])
@@ -67,6 +69,17 @@ def run(client, db):
     org = call("POST","/organizations",owner,{"name":"Company Test","kind":"company"},201)
     other = call("POST","/organizations",outsider,{"name":"Other Company","kind":"company"},201)
     college = call("POST","/organizations",college_owner,{"name":"College Test","kind":"college"},201)
+    def approve_organization(organization, actor):
+        current = call("GET", "/organizations/"+organization["_id"], actor)
+        call("POST", f"/organizations/{current['_id']}/approval-request", actor, {
+            "version":current["version"],"message":"Synthetic organization identity evidence for a controlled platform review."})
+        current = call("GET", "/organizations/"+organization["_id"], actor)
+        call("POST", f"/organizations/{current['_id']}/verification", operator, {
+            "version":current["version"],"status":"approved","note":"Synthetic administrator review completed for this test organization."})
+        return call("GET", "/organizations/"+organization["_id"], actor)
+    org = approve_organization(org, owner)
+    other = approve_organization(other, outsider)
+    college = approve_organization(college, college_owner)
     call("GET","/organizations/"+org["_id"],outsider,status=404)
     for person,role in [(recruiter,"recruiter"),(viewer,"viewer")]:
         invite = call("POST",f"/organizations/{org['_id']}/team-invitations",owner,{"email":person["email"],"role":role},201)
@@ -91,9 +104,19 @@ def run(client, db):
         "description":"Design APIs and build reliable database workflows.","instructions":"Discuss a retry-safe API.",
         "criteria":[{"id":"api","label":"API reasoning","guidance":"Explain a retry-safe API approach.","max_score":5},
                     {"id":"data","label":"Database reasoning","guidance":"Explain concurrency and correctness evidence.","max_score":10}],
-        "partner_college_ids":[college["_id"]]}
+        "partner_college_ids":[]}
     job = call("POST",f"/organizations/{org['_id']}/openings",recruiter,opening,201)
     call("POST",f"/organizations/{org['_id']}/openings",viewer,opening,404)
+    connection = call("POST",f"/organizations/{org['_id']}/partnerships",owner,{
+        "partner_org_id":college["_id"],"message":"Please connect our synthetic hiring and placement teams."},201)
+    call("POST",f"/partnerships/{connection['_id']}/actions",college_owner,{
+        "org_id":college["_id"],"version":connection["version"],"action":"accept","message":"The college agrees to this synthetic partnership."})
+    collaboration = call("POST",f"/organizations/{org['_id']}/collaborations",owner,{
+        "partner_org_id":college["_id"],"opening_id":job["_id"],"message":"Please conduct interviews for this synthetic hiring role."},201)
+    call("POST",f"/collaborations/{collaboration['_id']}/actions",college_owner,{
+        "org_id":college["_id"],"version":collaboration["version"],"action":"accept","message":"The college agrees to coordinate this interview request."})
+    job = db.recruitment_openings.find_one({"_id":job["_id"]})
+    opening["partner_college_ids"] = job["partner_college_ids"]
 
     def invite_accept(actor, job_id, person, label="Technical"):
         invitation = call("POST",f"/openings/{job_id}/candidates",actor,{"candidates":[
@@ -165,7 +188,9 @@ def run(client, db):
         return call("POST",f"/bookings/{record}/quote/approve",actor,{"version":booking(actor,record)["version"]})
     row = quote_and_approve(owner,bid)
     check("Integer quotation arithmetic is exact and remains test-only",
-          row["quote"]["company_total_minor"]==111800 and booking(expert)["quote"]["interviewer_net_minor"]==87200)
+          row["quote"]["company_total_minor"]==111800 and row["quote"]["company_subtotal_minor"]==110000
+          and booking(expert)["quote"]["interviewer_net_minor"]==87200
+          and all(field not in row["quote"] for field in ("base_fee_minor","company_fee_minor","commission_minor")))
     call("POST",f"/bookings/{bid}/quote/approve",recruiter,{"version":row["version"]},404)
     db.users.update_one({"_id": ObjectId(expert["id"])}, {"$set": {"recruitment_admin": True}})
     assert booking(expert)["access"] == "interviewer"
@@ -265,6 +290,7 @@ def run(client, db):
          "legal_name":"Updated legal entity","version":org["version"]})
     call("PUT",f"/organizations/{org['_id']}",owner,{"name":"Stale Company","kind":"company","version":org["version"]},409)
     assert call("GET",f"/bookings/{bid}/statement",owner)["customer"]==old_customer
+    org = approve_organization(call("GET", "/organizations/"+org["_id"],owner),owner)
     call("PUT",f"/openings/{job['_id']}",owner,{**opening,"title":"Updated Backend role","version":job["version"]})
     call("PUT",f"/openings/{job['_id']}",owner,{**opening,"version":job["version"]},409)
     check("Editing organizations and roles preserves existing billing and interview snapshots",booking()["job_snapshot"]["title"]=="Backend Engineer")

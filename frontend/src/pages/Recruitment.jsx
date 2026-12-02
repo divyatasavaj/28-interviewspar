@@ -65,8 +65,11 @@ export default function Recruitment() {
     const query=new URLSearchParams(next);
     navigate({pathname:'/recruitment',search:'?'+query,hash:''},{replace});
   }
-  const openInterview=id=>change({view,...(selectedId?{org:selectedId}:{}),interview:id});
-  const closeInterview=()=>change({view,...(selectedId?{org:selectedId}:{})});
+  const currentSection=params.get('section');
+  const currentOpening=params.get('opening');
+  const parentQuery={view,...(selectedId?{org:selectedId}:{}),...(currentSection?{section:currentSection}:{}),...(currentOpening?{opening:currentOpening}:{})};
+  const openInterview=id=>change({...parentQuery,interview:id});
+  const closeInterview=()=>change(parentQuery);
   const afterAcceptance=(result,invitation,accepted)=>{
     refreshWorkspace();change(acceptedInvitationDestination(invitation,accepted),true);
     setNotice(result?.message || 'Invitation updated.');
@@ -105,10 +108,10 @@ export default function Recruitment() {
           {organization.data && <Organizations key={organization.data._id} organization={organization.data} revision={revision} onRefresh={refreshWorkspace} onOpen={openInterview}/>}
         </>}
         {showList && view==='setup' && <>
-          <section className="recruit-panel"><h2>Company or college</h2><p>Create an organization, or ask its owner for a team invitation if one already exists.</p>
-            <OrganizationCreator onCreated={org=>{refreshWorkspace();change({view:'organizations',org:org._id});}}/>
-          </section>
-          <details className="recruit-panel recruit-disclosure"><summary>Conduct interviews as a professional</summary><ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/></details>
+          {params.get('kind')!=='interviewer' && <section className="recruit-panel"><h2>Company or college</h2><p>Create your organization → Request platform approval → Connect with partners → Conduct interviews.</p>
+            <OrganizationCreator defaultKind={params.get('kind')==='college'?'college':'company'} initiallyOpen={['company','college'].includes(params.get('kind'))} onCreated={org=>{refreshWorkspace();change({view:'organizations',org:org._id});}}/>
+          </section>}
+          {!['company','college'].includes(params.get('kind')) && <details className="recruit-panel recruit-disclosure" open={params.get('kind')==='interviewer'}><summary>Conduct interviews as a professional</summary><ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/></details>}
         </>}
         {showList && view==='admin' && user.admin && <Administration revision={revision} onRefresh={refresh} onOpen={openInterview} userId={user.id}/>}
         {!!cases.data?.items.length && view!=='admin' && <details className="recruit-panel recruit-disclosure"><summary>My support cases</summary>

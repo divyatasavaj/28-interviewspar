@@ -292,11 +292,9 @@ def openings(org_id: str, offset: int = Query(0, ge=0, le=1000000),
 @router.post("/organizations/{org_id}/openings", status_code=201)
 def create_opening(org_id: str, body: schema.Opening, db=Depends(recruitment_db), user=Depends(require_user)):
     def create(session):
-        org_access(db, org_id, user, write=True, kind="company", session=session)
-        for college_id in body.partner_college_ids:
-            college = get_record(db, "recruitment_organizations", college_id, session)
-            if college["kind"] != "college":
-                raise HTTPException(422, "Partner organizations must be colleges.")
+        org_access(db, org_id, user, write=True, kind="company", session=session, approved=True)
+        if body.partner_college_ids:
+            raise HTTPException(422, "Create the opening first, then send an interview request from Partners. Both organizations must accept before students can be referred.")
         row = {"_id": identifier(), "org_id": org_id, **body.model_dump(), "status": "open",
                "version": 0, "created_at": now()}
         db.recruitment_openings.insert_one(row, session=session)
@@ -323,13 +321,11 @@ def close_opening(job_id: str, body: schema.QuoteApproval, db=Depends(recruitmen
 def update_opening(job_id: str, body: schema.OpeningUpdate, db=Depends(recruitment_db), user=Depends(require_user)):
     def update(session):
         job = get_record(db, "recruitment_openings", job_id, session)
-        org_access(db, job["org_id"], user, write=True, session=session)
+        org_access(db, job["org_id"], user, write=True, session=session, approved=True)
         if job["status"] != "open":
             raise HTTPException(409, "This opening is closed. Create a new opening for future candidates.")
-        for college_id in body.partner_college_ids:
-            college = get_record(db, "recruitment_organizations", college_id, session)
-            if college["kind"] != "college":
-                raise HTTPException(422, "Partner organizations must be colleges.")
+        if set(body.partner_college_ids) != set(job.get("partner_college_ids", [])):
+            raise HTTPException(422, "Manage college access through accepted interview requests in Partners.")
         result = db.recruitment_openings.update_one({"_id": job_id, "version": body.version},
             {"$set": {**body.model_dump(exclude={"version"}), "updated_at": now()}, "$inc": {"version": 1}}, session=session)
         if not result.modified_count:
@@ -346,7 +342,7 @@ def invite_candidates(job_id: str, body: schema.CandidateImport, db=Depends(recr
         raise HTTPException(422, "Remove duplicate email/round rows before importing.")
     def create(session):
         job = get_record(db, "recruitment_openings", job_id, session)
-        org_access(db, job["org_id"], user, write=True, session=session)
+        org_access(db, job["org_id"], user, write=True, session=session, approved=True)
         return {"invitations": [new_booking(db, job, candidate, user, session) for candidate in body.candidates]}
     return transact(db, create)
 
@@ -416,9 +412,15 @@ def save_availability(body: schema.Availability, db=Depends(recruitment_db), use
 @router.get("/professionals")
 def professionals(org_id: str, db=Depends(recruitment_db), user=Depends(require_user)):
     org_access(db, org_id, user, kind="company")
-    return {"items": list(db.recruitment_professionals.find({"status": "approved"}, {
+    from app.recruitment.opportunities import preferred_interviewer_ids
+    preferred = preferred_interviewer_ids(db, org_id)
+    items = list(db.recruitment_professionals.find({"status": "approved"}, {
         "name": 1, "headline": 1, "experience_years": 1, "expertise": 1, "availability": 1,
-    }).limit(200))}
+    }).limit(200))
+    for row in items:
+        row["preferred"] = row["_id"] in preferred
+    items.sort(key=lambda row: (not row["preferred"], row.get("name", "").casefold()))
+    return {"items": items}
 
 
 @router.post("/professionals/{professional_id}/verification")
@@ -452,7 +454,7 @@ def students(org_id: str, db=Depends(recruitment_db), user=Depends(require_user)
 @router.post("/organizations/{org_id}/students", status_code=201)
 def invite_student(org_id: str, body: schema.Student, db=Depends(recruitment_db), user=Depends(require_user)):
     def invite(session):
-        org, _ = org_access(db, org_id, user, write=True, kind="college", session=session)
+        org, _ = org_access(db, org_id, user, write=True, kind="college", session=session, approved=True)
         row = {"_id": identifier(), "org_id": org_id, "email": email(body.email), "name": body.name,
                "status": "invited", "screening": "pending", "version": 0, "created_at": now()}
         db.recruitment_students.insert_one(row, session=session)
@@ -483,17 +485,27 @@ def screening(student_id: str, body: schema.Screening, db=Depends(recruitment_db
 @router.get("/organizations/{org_id}/partner-openings")
 def partner_openings(org_id: str, db=Depends(recruitment_db), user=Depends(require_user)):
     org_access(db, org_id, user, kind="college")
-    return {"items": page(db.recruitment_openings, {"partner_college_ids": org_id, "status": "open"})}
+    from app.recruitment.partnerships import require_collaboration
+    items = []
+    for job in page(db.recruitment_openings, {"partner_college_ids": org_id, "status": "open"}):
+        try:
+            require_collaboration(db, job, org_id)
+        except HTTPException as error:
+            if error.status_code in {404, 409}:
+                continue
+            raise
+        items.append(job)
+    return {"items": items}
 
 
 @router.post("/openings/{job_id}/referrals", status_code=201)
 def refer_student(job_id: str, body: schema.Referral, db=Depends(recruitment_db), user=Depends(require_user)):
     def refer(session):
         student = get_record(db, "recruitment_students", body.student_id, session)
-        org_access(db, student["org_id"], user, write=True, kind="college", session=session)
+        org_access(db, student["org_id"], user, write=True, kind="college", session=session, approved=True)
         job = get_record(db, "recruitment_openings", job_id, session)
-        if student["org_id"] not in job["partner_college_ids"]:
-            raise HTTPException(404, "Partner opening not found")
+        from app.recruitment.partnerships import require_collaboration
+        require_collaboration(db, job, student["org_id"], session)
         if student.get("screening") != "passed" or not student.get("share_with_employers") or student["status"] != "accepted":
             raise HTTPException(409, "Referral needs accepted placement consent, employer-sharing consent, and passed screening.")
         candidate = schema.Candidate(name=student["name"], email=student["email"], round_label=body.round_label)
@@ -505,9 +517,19 @@ def refer_student(job_id: str, body: schema.Referral, db=Depends(recruitment_db)
 
 
 @router.get("/organizations/{org_id}/placement-progress")
-def placement_progress(org_id: str, db=Depends(recruitment_db), user=Depends(require_user)):
+def placement_progress(org_id: str, student_id: str | None = None,
+        offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
+        q: str = Query("", max_length=120), status: Literal["all", "invited", "awaiting_assignment", "offered", "declined", "scheduled", "in_progress", "correction_requested", "evaluated", "reviewed", "cancelled", "no_show"] = "all",
+        sort: Literal["upcoming", "newest"] = "newest",
+        db=Depends(recruitment_db), user=Depends(require_user)):
     org_access(db, org_id, user, kind="college")
-    return {"items": [booking_view(db, row, user) for row in page(db.recruitment_bookings, {"college_id": org_id, "college_consent": True})]}
+    scope = {"college_id": org_id, "college_consent": True}
+    if student_id:
+        student = get_record(db, "recruitment_students", student_id)
+        if student["org_id"] != org_id:
+            raise HTTPException(404, "Student not found in this college.")
+        scope["candidate_email"] = student["email"]
+    return booking_page(db, booking_query(scope, status, q), user, offset, limit, sort)
 
 
 @router.get("/admin")
@@ -529,12 +551,20 @@ def pricing(db=Depends(recruitment_db), user=Depends(require_user)):
 
 
 @router.post("/organizations/{org_id}/verification")
-def verify_organization(org_id: str, body: schema.Verification, db=Depends(recruitment_db), user=Depends(require_user)):
+def verify_organization(org_id: str, body: schema.OrganizationReview, db=Depends(recruitment_db), user=Depends(require_user)):
     require_admin(user)
     def verify(session):
         gate_resources(db, ["organization:" + org_id], session)
-        get_record(db, "recruitment_organizations", org_id, session)
-        db.recruitment_organizations.update_one({"_id": org_id}, {"$set": {"verification": body.status}}, session=session)
+        org = get_record(db, "recruitment_organizations", org_id, session)
+        if body.status == "approved" and db.recruitment_memberships.find_one({"org_id": org_id, "user_id": user_id(user), "active": True}, session=session):
+            raise HTTPException(403, "Another administrator must approve an organization you belong to.")
+        if org.get("version", 0) != body.version:
+            raise HTTPException(409, "The organization changed. Refresh before recording a review.")
+        result = db.recruitment_organizations.update_one({"_id": org_id, "version": body.version}, {"$set": {
+            "verification": body.status, "verification_note": body.note,
+            "verified_by": user_id(user), "verified_at": now()}, "$inc": {"version": 1}}, session=session)
+        if not result.modified_count:
+            raise HTTPException(409, "The organization changed. Refresh before recording a review.")
         audit(db, user, "organization_" + body.status, org_id, org_id, {"note": body.note}, session)
         return {"message": "Organization verification saved."}
     return transact(db, verify)

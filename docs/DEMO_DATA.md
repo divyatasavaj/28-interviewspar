@@ -28,8 +28,8 @@ revokes other sessions belonging to that same account.
 An existing configured local code runner is used automatically; `--without-runner` lets you
 check the unavailable-runner guidance instead.
 
-Normal sign-in now opens the relevant workspace. Student accounts see practice,
-preparation, resume and reports; candidates see their recruitment interviews;
+Normal sign-in now opens the relevant workspace. Student and candidate accounts
+share practice, preparation, resume, reports and their recruitment invitations;
 company, college, interviewer and admin accounts see their own work menus.
 Users with overlapping responsibilities keep all relevant work sections.
 The Account menu keeps **Personal practice**, **Workspace setup**, preferences,
@@ -52,6 +52,14 @@ the isolated local demo; do not create these accounts in a public deployment.
 | `pending@example.com` | Interviewer work: pending verification and the next-step guidance. |
 | `viewer@example.com` | Hiring: read-only team access. Editing and financial actions should stay unavailable. |
 | `unverified@example.com` | Email-verification guidance should block protected actions. |
+
+The demo now also includes a fictional accepted company–college connection,
+accepted interview requests for the sample hiring roles, and an open interviewer
+work request. Open company/college **Partners & interview requests** to check both
+sides, company **Recruit interviewers** to review applicants, interviewer **Find
+interview work** to apply, and college **Students & progress** for roster status
+and each student's interview history. Existing demo data receives these examples
+once on the next demo start; edited or ended relationships are not reset.
 
 Existing demo installations receive these simpler logins on the next demo start,
 while keeping their saved practice and recruitment records. If someone later
@@ -113,7 +121,7 @@ may select a different dedicated demo connection/name; ordinary database names
 are rejected. The default local replica set uses port 27037 and persistent files
 under `backend/.demo/mongo/`. The normal application's `.env` is not edited.
 
-Verification passed: 296 backend tests, 100 frontend tests, 34 real database flow
+Verification passed: 337 backend tests, 110 frontend tests, 34 real database flow
 checks plus the database-name guard and production build. The demo helper and
 credentials are excluded from the normal production frontend build. Browser
 checks confirmed all six new role credentials, one-click role switching,

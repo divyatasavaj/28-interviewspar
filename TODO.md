@@ -350,3 +350,15 @@ decisions remain explicit launch gates.
 - [x] Upgrade existing demo logins and repair changed passwords without resetting interview records.
 - [x] Keep frontend account choices and advertised credentials consistent with the seed.
 - [x] Verify fresh demo data, login repair, all six browser logins and production credential exclusion.
+
+## Connected recruitment flow
+
+- [x] Add explicit owner requests and independent admin approval for companies and colleges.
+- [x] Show verified partner directories and mutually accepted company–college connections.
+- [x] Support interview requests in both directions before college referral access.
+- [x] Add interviewer work postings, consented applications, shortlist and preferred assignment choices.
+- [x] Unify student/candidate dashboards, practice tools and recruitment invitations.
+- [x] Show complete college roster status, search, pagination and student interview history.
+- [x] Keep bundled service/tax/total visible while restricting internal fee and commission detail to admins.
+- [x] Add explicit assignment actions, quotation queue, eligibility, conflict and stale-update checks.
+- [x] Add non-destructive demo workflow examples and verify real database and browser journeys.

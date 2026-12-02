@@ -10,6 +10,7 @@ os.environ.setdefault("JWT_SECRET", "test-only-recruitment-scheduling-key-with-e
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from bson import ObjectId
 
 from app.recruitment.core import key
 from app.recruitment.scheduling import SLOT_LIMIT, calendar_document, suggested_slots
@@ -18,6 +19,7 @@ from app.routes.recruitment import recruitment_db
 from app.routes.recruitment_scheduling import router
 
 CURRENT = datetime(2030, 1, 1, 8, 0, tzinfo=timezone.utc)
+EXPERT = "507f1f77bcf86cd799439011"
 
 
 def window(start=9, end=12):
@@ -80,14 +82,15 @@ class Database:
             {"_id": key("college", "coordinator"), "active": True, "role": "owner"},
         ])
         self.recruitment_professionals = Collection([
-            {"_id": "expert", "name": "Synthetic expert", "email": "expert@example.com", "status": "approved",
+            {"_id": EXPERT, "name": "Synthetic expert", "email": "expert@example.com", "status": "approved",
              "expertise": ["Backend"], "availability": [window()]},
         ])
+        self.users = Collection([{"_id": ObjectId(EXPERT), "email_verified": True}])
         self.recruitment_bookings = Collection([
             {"_id": "booking", "org_id": "company", "org_name": "Synthetic company", "version": 2,
              "candidate_user_id": "candidate", "candidate_email": "candidate@example.com",
              "college_id": "college", "college_consent": True,
-             "interviewer_id": "expert", "status": "scheduled", "start": window()["start"],
+             "interviewer_id": EXPERT, "status": "scheduled", "start": window()["start"],
              "end": window()["start"] + timedelta(minutes=30), "availability": [window()],
              "accepted_at": CURRENT - timedelta(days=1), "updated_at": CURRENT,
              "job_snapshot": {"title": "Backend developer", "domain": "Backend"},
@@ -150,13 +153,13 @@ class SchedulingHttpTests(unittest.TestCase):
         self.client.close()
 
     def slots(self, query=""):
-        return self.client.get("/api/recruitment/bookings/booking/slots?interviewer_id=expert" + query)
+        return self.client.get("/api/recruitment/bookings/booking/slots?interviewer_id=" + EXPERT + query)
 
     def calendar(self):
         return self.client.get("/api/recruitment/bookings/booking/calendar")
 
     def test_suggestions_exclude_candidate_and_expert_conflicts_across_organizations(self):
-        for identity in [{"interviewer_id": "expert"}, {"candidate_email": "candidate@example.com"}]:
+        for identity in [{"interviewer_id": EXPERT}, {"candidate_email": "candidate@example.com"}]:
             with self.subTest(identity=identity):
                 self.db.recruitment_bookings.rows = self.db.recruitment_bookings.rows[:1]
                 self.db.recruitment_bookings.rows.append({
@@ -169,7 +172,7 @@ class SchedulingHttpTests(unittest.TestCase):
         self.assertTrue(self.slots().json()["items"])
 
     def test_only_verified_independent_hiring_staff_can_suggest_times(self):
-        for identity in ["candidate", "expert", "viewer", "coordinator", "stranger"]:
+        for identity in ["candidate", EXPERT, "viewer", "coordinator", "stranger"]:
             with self.subTest(identity=identity):
                 self.user["_id"] = identity
                 self.assertIn(self.slots().status_code, {403, 404})
@@ -188,7 +191,7 @@ class SchedulingHttpTests(unittest.TestCase):
                 expert.clear()
                 expert.update(previous)
         for org_id in ["company", "college"]:
-            self.db.recruitment_memberships.rows.append({"_id": key(org_id, "expert"), "active": True})
+            self.db.recruitment_memberships.rows.append({"_id": key(org_id, EXPERT), "active": True})
             self.assertEqual(self.slots().status_code, 409)
             self.db.recruitment_memberships.rows.pop()
 
@@ -202,7 +205,7 @@ class SchedulingHttpTests(unittest.TestCase):
         self.assertEqual(self.slots().status_code, 409)
 
     def test_calendar_is_private_for_confirmed_participants_and_company_only(self):
-        for identity in ["owner", "viewer", "expert", "candidate"]:
+        for identity in ["owner", "viewer", EXPERT, "candidate"]:
             with self.subTest(identity=identity):
                 self.user["_id"] = identity
                 result = self.calendar()
@@ -218,7 +221,7 @@ class SchedulingHttpTests(unittest.TestCase):
 
     def test_unaccepted_offer_cannot_be_exported_even_by_company_or_proposed_expert(self):
         self.db.recruitment_bookings.rows[0]["status"] = "offered"
-        for identity in ["owner", "expert", "candidate"]:
+        for identity in ["owner", EXPERT, "candidate"]:
             self.user["_id"] = identity
             self.assertEqual(self.calendar().status_code, 409)
         self.db.recruitment_bookings.rows[0]["candidate_user_id"] = None

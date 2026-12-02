@@ -183,6 +183,7 @@ def statement(booking_id: str, db=Depends(recruitment_db), user=Depends(require_
     supplier = {field: policy.get("supplier_" + field, "") for field in ("legal_name", "address", "gstin", "state_code")}
     return {
         "document_type": "test_statement", "mode": "test", "valid_tax_invoice": False,
+        "audience": projected["quote"]["audience"],
         "statement_number": "TEST-" + quote["_id"][:16], "issued_at": quote["created_at"],
         "service_description": quote["service_description"], "service_code": quote["service_code"],
         "supplier": supplier, "customer": quote["customer_snapshot"] if role != "interviewer" else {"name": booking["org_name"]},

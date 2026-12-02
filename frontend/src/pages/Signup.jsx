@@ -6,7 +6,9 @@ import { usePublicPolicies } from "../hooks/usePublicPolicies"
 
 export default function Signup() {
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
+  const requestedPurpose = new URLSearchParams(search).get('workspace')
+  const [purpose,setPurpose] = useState(['company','college','interviewer'].includes(requestedPurpose) ? requestedPurpose : 'learner')
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -47,7 +49,7 @@ export default function Signup() {
         privacy_version: policies.data.privacy_version,
       })
       setToken(data.token)
-      navigate(state?.returnTo || "/dashboard", { replace: true })
+      navigate(state?.returnTo || (purpose==='learner'?'/dashboard':'/recruitment?view=setup&kind='+purpose), { replace: true })
     } catch (err) {
       setError(err.message)
       if (err.status === 409 && /polic/i.test(err.message)) {
@@ -71,6 +73,7 @@ export default function Signup() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div><label htmlFor="signup-purpose" className="block text-sm font-medium text-gray-700 mb-1.5">What would you like to do?</label><select id="signup-purpose" className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm" value={purpose} onChange={event=>setPurpose(event.target.value)}><option value="learner">Practice or attend interviews</option><option value="company">Hire candidates for a company</option><option value="college">Coordinate college placements</option><option value="interviewer">Conduct interviews</option></select><p className="mt-2 text-xs text-gray-500">Organization and interviewer access require a separate verification. This choice does not grant permissions.</p></div>
             <div>
               <label htmlFor="signup-name" className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
               <input

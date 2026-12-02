@@ -3,6 +3,15 @@ import {useBookingList} from './useBookingList';
 import {dateLabel,statusLabel} from '../../utils/recruitment';
 import {bookingStatuses} from '../../utils/recruitmentListings';
 
+export function bookingActionLabel(item) {
+  const staff=['owner','recruiter','admin'].includes(item.access);
+  if(staff && ['awaiting_assignment','declined'].includes(item.status))return 'Assign interviewer';
+  if(staff && item.status==='evaluated')return 'Review evaluation';
+  if(item.access==='interviewer' && item.status==='offered')return 'Review interview offer';
+  if(['candidate','college'].includes(item.access) && item.feedback_released)return 'View released feedback';
+  return 'Open interview';
+}
+
 export function BookingTable({items=[],onOpen}) {
   if(!items.length)return <p className="recruit-empty">No interviews in this view yet.</p>;
   return <div className="recruit-table-wrap" role="region" aria-label="Recruitment interviews" tabIndex={0}>
@@ -10,7 +19,7 @@ export function BookingTable({items=[],onOpen}) {
       <tbody>{items.map(item=><tr key={item._id}>
         <td><strong>{item.candidate_name}</strong><small>{item.job_snapshot.title} · {item.round_label}</small></td>
         <td>{statusLabel(item.status)}</td><td>{dateLabel(item.start)}</td><td>{statusLabel(item.decision)}</td>
-        <td><button type="button" className="text-action" onClick={()=>onOpen(item._id)}>Open interview</button></td>
+        <td><button type="button" className="text-action" onClick={()=>onOpen(item._id)}>{bookingActionLabel(item)}</button></td>
       </tr>)}</tbody>
     </table>
   </div>;

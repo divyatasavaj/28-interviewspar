@@ -5,7 +5,7 @@ export function workspaceSections(user) {
   if (!user) return [];
   const access = facts(user), organizations = access.organizations || [];
   const sections = [];
-  if (access.has_invitations || access.has_candidate_interviews || access.is_college_student) {
+  if (isPracticeAccount(user) || access.has_invitations || access.has_candidate_interviews || access.is_college_student) {
     sections.push({id:'inbox',label:'My interviews',to:'/recruitment?view=inbox'});
   }
   if (organizations.length) {
@@ -25,8 +25,6 @@ export function workspaceHome(user) {
   if (access.admin) return '/recruitment?view=admin';
   if (access.organizations?.length) return '/recruitment?view=organizations';
   if (access.professional_status || access.has_interviewer_assignments) return '/recruitment?view=professional';
-  if (access.is_college_student) return '/dashboard';
-  if (access.has_candidate_interviews || access.has_invitations) return '/recruitment?view=inbox';
   return '/dashboard';
 }
 
