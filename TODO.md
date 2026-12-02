@@ -341,3 +341,12 @@ decisions remain explicit launch gates.
 - [x] Focus interview details without repeating the entire interview list beneath them.
 - [x] Keep profile/security/privacy common and remove student fields from staff accounts.
 - [x] Verify six live role logins, account/setup/detail navigation, 290 backend tests, 100 frontend tests, production build and lint.
+
+## Easy tester logins
+
+- [x] Verify the old six-role credentials and identify separate local database setup.
+- [x] Use memorable role@example.com emails and one demo password, Practice123.
+- [x] Create simple accounts automatically on each tester's first demo start.
+- [x] Upgrade existing demo logins and repair changed passwords without resetting interview records.
+- [x] Keep frontend account choices and advertised credentials consistent with the seed.
+- [x] Verify fresh demo data, login repair, all six browser logins and production credential exclusion.

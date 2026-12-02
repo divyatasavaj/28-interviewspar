@@ -6,6 +6,15 @@ From the project folder, run:
 python backend/scripts/run_demo.py
 ```
 
+**Each tester must run this on their own PC after pulling branch `b3`.** Pulling
+GitHub code does not copy another person's database or accounts. This command
+creates the local demo accounts and starts both services. Open the login address
+it prints (usually `http://127.0.0.1:5174/login`); the page has a **DEMO** banner.
+Use the installed backend Python environment and frontend dependencies. This
+local demo also needs the MongoDB Community server: `mongod --version` should
+work in the terminal. On Windows, add MongoDB's installed `bin` folder to PATH
+and reopen the terminal if that command is missing.
+
 Use the Python environment that already runs the backend. The launcher prints the
 web address, account list, and sample-file locations. It uses a separate,
 persistent `interviewspar_demo` database and local-only servers. Your normal
@@ -29,20 +38,32 @@ Company/team settings and approved interviewer profile/availability are secondar
 disclosures. Old interview setup and report links still work; inactive public
 pricing/subscription URLs return to Home because there is no live subscription checkout.
 
-All accounts use **`DemoPass@123`**. These public test credentials belong only in
+All accounts use **`Practice123`** (capital **P**). These public test credentials belong only in
 the isolated local demo; do not create these accounts in a public deployment.
 
 | Login | What to open and check |
 | --- | --- |
-| `demo.student@example.com` | Dashboard, practice history, resume, preparation plan, saved questions, and skill progress. |
-| `demo.company@example.com` | Recruitment → Organizations: openings, templates, candidates, suggested times, review, decisions, and test quotations. |
-| `demo.candidate@example.com` | Recruitment → My interviews: pending invitations, confirmed schedule, and company-released feedback. |
-| `demo.interviewer@example.com` | Recruitment → Interviewer work: approved profile, offers, evaluations, quality reviews, and simulated earnings. |
-| `demo.pending-interviewer@example.com` | Interviewer work: pending verification and the next-step guidance. |
-| `demo.college@example.com` | Recruitment → Organizations: student consent, screening, referral, and limited placement progress. |
-| `demo.admin@example.com` | Recruitment → Administration: verification, test pricing, disputes, audit, and quality. Also open Privacy → Private request to review the request queue. |
-| `demo.teammate@example.com` | Recruitment: read-only team access. Editing and financial actions should stay unavailable. |
-| `demo.unverified@example.com` | Recruitment: email-verification guidance should block protected actions. |
+| `student@example.com` | Dashboard, practice history, resume, preparation plan, saved questions, and skill progress. |
+| `company@example.com` | Hiring: openings, templates, candidates, suggested times, review, decisions, and test quotations. |
+| `candidate@example.com` | My interviews: pending invitations, confirmed schedule, and company-released feedback. |
+| `interviewer@example.com` | Interviewer work: approved profile, offers, evaluations, quality reviews, and simulated earnings. |
+| `college@example.com` | Placements: student consent, screening, referral, and limited placement progress. |
+| `admin@example.com` | Administration: verification, test pricing, disputes, audit, and quality. Also open Data & privacy to review the private request queue. |
+| `pending@example.com` | Interviewer work: pending verification and the next-step guidance. |
+| `viewer@example.com` | Hiring: read-only team access. Editing and financial actions should stay unavailable. |
+| `unverified@example.com` | Email-verification guidance should block protected actions. |
+
+Existing demo installations receive these simpler logins on the next demo start,
+while keeping their saved practice and recruitment records. If someone later
+changes a test password, stop the demo and restore its advertised logins with:
+
+```sh
+python backend/scripts/run_demo.py --refresh-logins
+```
+
+This repairs demo logins without deleting test work. Other tabs using an old
+session must sign in again. The six main roles become email-verified for testing;
+supporting accounts keep their existing verification status.
 
 Check these flows in order:
 
@@ -92,10 +113,10 @@ may select a different dedicated demo connection/name; ordinary database names
 are rejected. The default local replica set uses port 27037 and persistent files
 under `backend/.demo/mongo/`. The normal application's `.env` is not edited.
 
-Verification passed: 284 backend tests, 86 frontend tests, 31 real database flow
-checks plus the database-name guard, production build and lint (existing legacy
-warnings only). The demo helper/credentials are excluded from the normal
-production frontend build. Browser checks confirmed one-click role switching,
+Verification passed: 296 backend tests, 100 frontend tests, 34 real database flow
+checks plus the database-name guard and production build. The demo helper and
+credentials are excluded from the normal production frontend build. Browser
+checks confirmed all six new role credentials, one-click role switching,
 populated student/preparation/company/admin screens and candidate privacy
 boundaries. Seeded code history stays explicitly ungraded; fresh
 attempts can use the already configured local isolated runner.

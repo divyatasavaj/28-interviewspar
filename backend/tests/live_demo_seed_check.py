@@ -26,17 +26,11 @@ os.environ.update(MONGODB_URL=URI, MONGODB_DATABASE=DATABASE,
                   SMTP_HOST="", SMTP_FROM="", GROQ_API_KEY="", JUDGE0_API_URL="",
                   JUDGE0_API_KEY="", JUDGE0_CASE_TIMEOUT_SECONDS="12", JUDGE0_RUN_TIMEOUT_SECONDS="30")
 
-from app.demo_data import seed_demo
+from app.demo_data import ACCOUNTS as SEEDED_ACCOUNTS, DEMO_PASSWORD as PASSWORD, seed_demo
 from main import app
 
-PASSWORD = "DemoPass@123"
-ACCOUNTS = {
-    "student": "demo.student@example.com", "candidate": "demo.candidate@example.com",
-    "interviewer": "demo.interviewer@example.com", "company": "demo.company@example.com",
-    "college": "demo.college@example.com", "admin": "demo.admin@example.com",
-    "teammate": "demo.teammate@example.com", "unverified": "demo.unverified@example.com",
-    "pending": "demo.pending-interviewer@example.com",
-}
+ACCOUNTS = {('pending' if role == 'expert_pending' else role): account['email']
+            for role, account in SEEDED_ACCOUNTS.items()}
 
 
 def run(client, db, fixtures):
@@ -189,6 +183,19 @@ def run(client, db, fixtures):
     seed_demo(db, fixtures_dir=fixtures)
     check("Rerunning the seed preserves edits made while testing",
           db.users.find_one({"_id": student_id})["name"] == "Demo student edited during verification")
+    before_repair = {name: db[name].count_documents({}) for name in db.list_collection_names()}
+    repaired = seed_demo(db, refresh_logins=True, fixtures_dir=fixtures)
+    check("Login repair preserves account IDs, saved test work and collection counts",
+          repaired["accounts"]["student"]["id"] == str(student_id)
+          and db.users.find_one({"_id": student_id})["name"] == "Demo student edited during verification"
+          and db.privacy_requests.find_one({"_id": created_request}) is not None
+          and before_repair == {name: db[name].count_documents({}) for name in db.list_collection_names()})
+    check("Login repair revokes prior demo sessions",
+          client.get("/api/auth/me", headers=tokens["student"]).status_code == 401)
+    for role, email in ACCOUNTS.items():
+        restored = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
+        assert restored.status_code == 200, (role, restored.status_code, restored.text[:500])
+    check("All nine simple credentials work after repairing changed test passwords")
     seed_demo(db, reset=True, fixtures_dir=fixtures)
     check("Explicit demo reset restores fresh account data",
           db.users.find_one({"email": ACCOUNTS["student"]})["name"] != "Demo student edited during verification"

@@ -12,17 +12,18 @@ from pymongo.errors import DuplicateKeyError
 DEMO_SEED = "interviewspar_demo_v1"
 DEMO_DATABASE = "interviewspar_demo"
 DEMO_MONGODB_URL = "mongodb://127.0.0.1:27037/?replicaSet=interviewspar_demo"
-DEMO_PASSWORD = "DemoPass@123"
+DEMO_PASSWORD = "Practice123"
+DEMO_CREDENTIALS_VERSION = 2
 ACCOUNTS = {
-    "student": {"name": "Demo Student", "email": "demo.student@example.com", "path": "/dashboard"},
-    "candidate": {"name": "Demo Candidate", "email": "demo.candidate@example.com", "path": "/recruitment?view=inbox"},
-    "interviewer": {"name": "Demo Interviewer", "email": "demo.interviewer@example.com", "path": "/recruitment?view=professional"},
-    "company": {"name": "Demo Company Owner", "email": "demo.company@example.com", "path": "/recruitment?view=organizations"},
-    "college": {"name": "Demo College Coordinator", "email": "demo.college@example.com", "path": "/recruitment?view=organizations"},
-    "admin": {"name": "Demo Platform Admin", "email": "demo.admin@example.com", "path": "/recruitment?view=admin"},
-    "teammate": {"name": "Demo Company Viewer", "email": "demo.teammate@example.com", "path": "/recruitment?view=organizations"},
-    "unverified": {"name": "Demo Unverified Account", "email": "demo.unverified@example.com", "path": "/account?tab=profile"},
-    "expert_pending": {"name": "Demo Pending Interviewer", "email": "demo.pending-interviewer@example.com", "path": "/recruitment?view=professional"},
+    "student": {"name": "Demo Student", "email": "student@example.com", "path": "/dashboard"},
+    "candidate": {"name": "Demo Candidate", "email": "candidate@example.com", "path": "/recruitment?view=inbox"},
+    "interviewer": {"name": "Demo Interviewer", "email": "interviewer@example.com", "path": "/recruitment?view=professional"},
+    "company": {"name": "Demo Company Owner", "email": "company@example.com", "path": "/recruitment?view=organizations"},
+    "college": {"name": "Demo College Coordinator", "email": "college@example.com", "path": "/recruitment?view=organizations"},
+    "admin": {"name": "Demo Platform Admin", "email": "admin@example.com", "path": "/recruitment?view=admin"},
+    "teammate": {"name": "Demo Company Viewer", "email": "viewer@example.com", "path": "/recruitment?view=organizations"},
+    "unverified": {"name": "Demo Unverified Account", "email": "unverified@example.com", "path": "/account?tab=profile"},
+    "expert_pending": {"name": "Demo Pending Interviewer", "email": "pending@example.com", "path": "/recruitment?view=professional"},
 }
 
 
@@ -32,7 +33,7 @@ def ensure_demo_database(db):
         raise ValueError("Demo data requires a dedicated interviewspar_demo database (or a suffixed test copy).")
 
 
-def seed_demo(db, reset=False, now=None, fixtures_dir=None):
+def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False):
     ensure_demo_database(db)
     stamp = now or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
@@ -53,6 +54,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None):
     if existing:
         if existing.get("status") != "ready":
             raise ValueError("Demo setup was interrupted. Use --reset-data to rebuild this dedicated demo workspace.")
+        from app.demo_data.credentials import refresh_demo_logins
+        existing = refresh_demo_logins(db, existing, stamp, repair=refresh_logins)
         if fixtures_dir is not None:
             write_demo_files(existing, fixtures_dir)
         return existing
@@ -99,18 +102,10 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None):
                       "at": stamp - timedelta(days=1), "reviewer_id": str(users["admin"]["_id"])}]},
     ]
     db.privacy_requests.insert_many([{**row, "demo_seed": DEMO_SEED} for row in requests])
-    links = {}
-    for purpose in ("verify", "reset"):
-        token = token_urlsafe(32)
-        user = users["unverified"]
-        value = {"hash": sha256(token.encode()).hexdigest(), "sent": stamp,
-                 "expires": stamp + timedelta(hours=24),
-                 "password_version": hashed if purpose == "reset" else None}
-        db.users.update_one({"_id": user["_id"]}, {"$set": {"email_links." + purpose: value}})
-        links[purpose] = {"path": ("/verify-email" if purpose == "verify" else "/reset-password") + "#token=" + token,
-                          "expires_at": value["expires"].isoformat(), "email": user["email"]}
+    from app.demo_data.credentials import issue_demo_links
+    links = issue_demo_links(db, users["unverified"], hashed, stamp)
     manifest = {"_id": DEMO_SEED, "demo_seed": DEMO_SEED, "status": "ready", "created_at": stamp,
-                "database": db.name, "password": DEMO_PASSWORD,
+                "database": db.name, "password": DEMO_PASSWORD, "credentials_version": DEMO_CREDENTIALS_VERSION,
                 "accounts": {role: {**account, "id": str(users[role]["_id"])} for role, account in ACCOUNTS.items()},
                 "practice": practice, "recruitment": recruitment, "account_links": links,
                 "notice": "DEMO: Fictional people, coaching examples and financial test records. No real emails, calls, AI reviews or payments."}

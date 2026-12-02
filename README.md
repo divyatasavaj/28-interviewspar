@@ -106,7 +106,10 @@ python backend/scripts/run_demo.py
 
 Use the existing backend Python environment. The launcher creates its own local
 demo database and shows a **Switch demo role** bar. All nine demo accounts use
-`DemoPass@123`; these accounts are never created by normal application startup.
+`Practice123`; use `student@example.com`, `company@example.com`,
+`interviewer@example.com`, `candidate@example.com`, `college@example.com`, or
+`admin@example.com`. Each tester must run this demo command on their own PC to
+create its local accounts. These accounts are never created by normal application startup.
 Stop with Ctrl+C and resume later with the same command. Add `--reset-data` to
 restore only the marked demo workspace. See the [short module checklist](docs/DEMO_DATA.md).
 

@@ -17,6 +17,7 @@ from app.demo_data.runtime import ROOT, STATE, demo_settings, ensure_mongo, envi
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reset-data", action="store_true", help="Restore original examples in this demo workspace only.")
+    parser.add_argument("--refresh-logins", action="store_true", help="Restore the simple demo emails/passwords without deleting practice or recruitment data; existing demo sessions are revoked.")
     parser.add_argument("--without-runner", action="store_true", help="Disable even an already-configured local code runner.")
     args = parser.parse_args()
     uri, database = demo_settings()
@@ -31,7 +32,7 @@ def main():
             processes.append(mongo)
         from app.database import get_db, init_db, client
         init_db()
-        manifest = seed_demo(get_db(), reset=args.reset_data, fixtures_dir=STATE / "files")
+        manifest = seed_demo(get_db(), reset=args.reset_data, fixtures_dir=STATE / "files", refresh_logins=args.refresh_logins)
         npm = shutil.which("npm")
         if not npm or not (ROOT / "frontend" / "node_modules" / "vite").exists():
             raise RuntimeError("Install frontend dependencies first: run npm ci inside frontend, then start this demo again.")

@@ -30,7 +30,7 @@ RESUME_FILENAME = "Demo_Student_Resume.docx"
 RESUME_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 RESUME_PARAGRAPHS = [
     ("title", "DEMO Student Resume — synthetic example"),
-    ("paragraph", "Demo Student | demo.student@example.com | https://example.com/demo-portfolio"),
+    ("paragraph", "Demo Student | student@example.com | https://example.com/demo-portfolio"),
     ("heading", "Profile"),
     ("paragraph", "Computer science student preparing for a junior backend developer role. This resume and every metric below are fictional examples for product testing."),
     ("heading", "Skills"),

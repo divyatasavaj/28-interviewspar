@@ -111,7 +111,7 @@ def ensure_mongo(uri):
         probe.close()
     executable = shutil.which("mongod")
     if not executable:
-        raise RuntimeError("Start a local MongoDB replica set, or install MongoDB Community, then run this launcher again. You may set DEMO_MONGODB_URL for a dedicated demo database connection.")
+        raise RuntimeError("MongoDB server (mongod) was not found. Install MongoDB Community or add its bin folder to PATH, reopen the terminal, then run this demo again. On Windows the folder is usually C:\\Program Files\\MongoDB\\Server\\<version>\\bin. You may also set DEMO_MONGODB_URL for a dedicated demo replica-set connection.")
     STATE.mkdir(parents=True, exist_ok=True)
     database_path = STATE / "mongo"
     database_path.mkdir(exist_ok=True)
