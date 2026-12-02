@@ -11,7 +11,11 @@ web address, account list, and sample-file locations. It uses a separate,
 persistent `interviewspar_demo` database and local-only servers. Your normal
 application database and settings are not replaced. Stopping the launcher keeps
 your demo changes for next time.
-The **Demo workspace** bar lets you switch roles with one click. An existing
+The **Demo workspace** bar lets you switch roles with one click. Each demo tab
+keeps its own login, so you can compare the company, candidate and interviewer
+journeys side by side. Reloading keeps that tab signed in; closing it ends that
+tab's login. Switching or signing out affects only that tab and its unsent drafts.
+An existing
 configured local code runner is used automatically; `--without-runner` lets you
 check the unavailable-runner guidance instead.
 

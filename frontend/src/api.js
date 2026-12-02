@@ -1,14 +1,16 @@
+import {getAuthStorage} from './utils/authStorage.js';
+
 const BASE = "/api";
 const TOKEN_KEY = "interviewspar_token";
 
 export function getToken() {
-  return typeof localStorage !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null;
+  return getAuthStorage()?.getItem(TOKEN_KEY) ?? null;
 }
 export function setToken(t) {
-  if (typeof localStorage !== "undefined") localStorage.setItem(TOKEN_KEY, t);
+  getAuthStorage()?.setItem(TOKEN_KEY, t);
 }
 export function clearToken() {
-  if (typeof localStorage !== "undefined") localStorage.removeItem(TOKEN_KEY);
+  getAuthStorage()?.removeItem(TOKEN_KEY);
 }
 
 async function req(path, { method = "GET", body, auth = true } = {}) {

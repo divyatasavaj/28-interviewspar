@@ -36,7 +36,7 @@ function DemoControls() {
     <p><strong>DEMO</strong><span>Fictional people, results and test payments.</span></p>
     <button type="button" aria-expanded={open} aria-controls="demo-account-menu" onClick={()=>setOpen(value=>!value)}>{open?'Close accounts':'Switch demo role'}</button>
     {open && <section className="demo-account-menu" id="demo-account-menu" aria-labelledby="demo-account-title">
-      <h2 id="demo-account-title">Try another role</h2><p>Switching clears unsent demo drafts. All passwords: <code>DemoPass@123</code></p>
+      <h2 id="demo-account-title">Try another role</h2><p>Each tab keeps its own login. Switching clears this tab’s unsent demo drafts. All passwords: <code>DemoPass@123</code></p>
       <div className="demo-account-options">{accounts.map(([label,email,path])=><button type="button" key={email} disabled={Boolean(busy)} onClick={()=>switchRole(email,path)}>
         <strong>{busy===email?'Signing in…':label}</strong><small>{email}</small>
       </button>)}</div>
