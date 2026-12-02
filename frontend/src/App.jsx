@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { lazy } from "react"
 import ProtectedRoute from "./components/ProtectedRoute"
 import RouteScreen from "./components/RouteScreen"
+import { WorkspaceProvider } from "./WorkspaceContext"
 const DemoWorkspace = import.meta.env.VITE_DEMO_MODE === 'true'
   ? lazy(() => import("./components/DemoWorkspace")) : null
 const GuidedDemo = lazy(() => import("./pages/GuidedDemo"))
@@ -9,7 +10,6 @@ const Home = lazy(() => import("./pages/Home"))
 const FeaturesPage = lazy(() => import("./pages/FeaturesPage"))
 const PracticeTracksPage = lazy(() => import("./pages/PracticeTracksPage"))
 const StudentGuidePage = lazy(() => import("./pages/StudentGuidePage"))
-const SubscriptionPage = lazy(() => import("./pages/SubscriptionPage"))
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage"))
 const ContactPage = lazy(() => import("./pages/ContactPage"))
 const TermsPage = lazy(() => import("./pages/TermsPage"))
@@ -23,8 +23,6 @@ const Recruitment = lazy(() => import("./pages/Recruitment"))
 const Preparation = lazy(() => import("./pages/Preparation"))
 const ResumeIntelligence = lazy(() => import("./pages/ResumeIntelligence"))
 const AccountManagement = lazy(() => import("./pages/AccountManagement"))
-const InterviewType = lazy(() => import("./pages/InterviewType"))
-const InterviewComplete = lazy(() => import("./pages/InterviewComplete"))
 const StartInterviewPage = lazy(() => import("./pages/StartInterviewPage"))
 const InterviewPage = lazy(() => import("./pages/InterviewPage"))
 const InterviewReportPage = lazy(() => import("./pages/InterviewReportPage"))
@@ -32,6 +30,7 @@ const InterviewReportPage = lazy(() => import("./pages/InterviewReportPage"))
 export default function App() {
   return (
     <BrowserRouter>
+      <WorkspaceProvider>
       <RouteScreen>
       {DemoWorkspace && <DemoWorkspace />}
       <Routes>
@@ -42,8 +41,8 @@ export default function App() {
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/practice-tracks" element={<PracticeTracksPage />} />
         <Route path="/student-guide" element={<StudentGuidePage />} />
-        <Route path="/subscription" element={<SubscriptionPage />} />
-        <Route path="/pricing" element={<SubscriptionPage />} />
+        <Route path="/subscription" element={<Navigate to="/" replace />} />
+        <Route path="/pricing" element={<Navigate to="/" replace />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/terms" element={<TermsPage />} />
@@ -82,7 +81,7 @@ export default function App() {
           path="/interview-type"
           element={
             <ProtectedRoute>
-              <InterviewType />
+              <Navigate to="/interview/start" replace />
             </ProtectedRoute>
           }
         />
@@ -114,7 +113,7 @@ export default function App() {
           path="/interview-complete"
           element={
             <ProtectedRoute>
-              <InterviewComplete />
+              <InterviewReportPage />
             </ProtectedRoute>
           }
         />
@@ -122,6 +121,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </RouteScreen>
+      </WorkspaceProvider>
     </BrowserRouter>
   )
 }

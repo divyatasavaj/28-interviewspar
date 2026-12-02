@@ -638,10 +638,10 @@ try {
     await checkShortInterview();
   await checkInterviewCall({goto,click,fill,select,waitFor,evaluate,check,command,screenshot,savePdf,viewport,layout,hasText,finishInterview});
   } else {
-  await goto('/interview-type',hasText('Choose a practice track'));
-  await click('a.feature-tile[href="/interview/start?track=coding"]');
-  await waitFor('document.querySelector("#interview-track")?.value==="coding"', 'coding track from chooser');
-  check('Track chooser links directly to coding setup',true);
+  await goto('/interview-type',hasText('Set up your interview.'));
+  await click('input[name="practice-track"][value="coding"]');
+  await waitFor('document.querySelector("input[name=practice-track][value=coding]")?.checked', 'coding track in consolidated setup');
+  check('Legacy track link opens the single setup with working coding selection',true);
   await goto('/dashboard',hasText('Practice tracks'));
   check('Dashboard puts practice before resume matching',await evaluate(`document.querySelector('#practice').compareDocumentPosition(document.querySelector('#resume-tools')) & Node.DOCUMENT_POSITION_FOLLOWING`));
   await layout('desktop dashboard'); await screenshot('dashboard-desktop');
@@ -741,7 +741,7 @@ try {
     await goto('/account?tab=reports',hasText('View Report'));
     await click('button','View Report');
     await waitFor(hasText('Your interview feedback'),'saved history report');
-    check(`${persona} saved report opens from account history`,await evaluate('location.pathname==="/interview-complete"'));
+    check(`${persona} saved report opens from account history`,await evaluate('location.pathname.startsWith("/interview/") && location.pathname.endsWith("/report")'));
     await click('button','Delete this interview'); await click('dialog button','Permanently delete');
     await waitFor('location.pathname==="/dashboard"','interview deletion');
   }

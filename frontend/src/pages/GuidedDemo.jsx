@@ -237,7 +237,7 @@ function DemoExperience({ onRestart }) {
       <header className="demo-heading">
         <div><p className="section-kicker">Try the interview flow</p><h1>Try one interview answer.</h1>
           <p>About two minutes to learn how to answer, review, and use your feedback. No account needed.</p></div>
-        <Link className="text-action" to="/interview-type">Choose a full practice session</Link>
+        <Link className="text-action" to="/interview/start">Set up a full practice session</Link>
       </header>
       <ol className="demo-stepper" aria-label="Guided demo progress">{steps.map((label, index) => <li key={label} aria-current={step === index ? 'step' : undefined} data-completed={step > index}>{label}</li>)}</ol>
       <div className={hasVideoPanel ? 'demo-layout' : 'demo-layout demo-layout--single'}>
@@ -281,7 +281,7 @@ function DemoExperience({ onRestart }) {
               {result.guidance.example && <details><summary>{result.guidance.example_label || 'Example spoken answer'}</summary><p>{result.guidance.example}</p></details>}
             </section>}
             {result.delivery ? <InterviewAnalytics delivery={result.delivery}/> : <p className="demo-observations-note">{mode === 'example' ? 'No microphone or camera observations were collected for this example.' : 'Device observations were unavailable for this answer.'} In your own video session, feedback can show measured speaking pace, pauses, framing, and tab visibility when enough evidence is available.</p>}
-            <div className="demo-actions"><button className="spar-button secondary" onClick={onRestart}>Try the demo again</button><Link className="spar-button" to="/interview-type">Start my practice</Link></div>
+            <div className="demo-actions"><button className="spar-button secondary" onClick={onRestart}>Try the demo again</button><Link className="spar-button" to="/interview/start">Start my practice</Link></div>
             <nav className="demo-next-tracks" aria-label="Practice tracks after the demo"><Link to="/interview/start?persona=hr">HR practice</Link><Link to="/interview/start">Technical practice</Link><Link to="/interview/start?track=coding">Coding practice</Link></nav>
           </div>}
         </section>

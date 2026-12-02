@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState } from "react"
 import { NavLink, Link, useLocation } from "react-router-dom"
-import { getToken } from "../api/auth"
+import { useWorkspace } from "../WorkspaceContext"
+import { workspaceHome } from "../utils/workspaceNavigation"
 import Brand from "./Brand"
 import UiIcon from "./UiIcon"
 
 const links = [
-  ["Features", "/features"],
   ["Practice tracks", "/practice-tracks"],
   ["Guided demo", "/demo"],
   ["Resources", "/resources"],
-  ["Pricing", "/pricing"],
 ]
 
 export default function Navbar() {
   const [openFor, setOpenFor] = useState(null)
-  const [loggedIn, setLoggedIn] = useState(false)
+  const {user} = useWorkspace()
   const location = useLocation()
   const menuButton = useRef(null)
   const nav = useRef(null)
   const open = openFor === location.key
-  useEffect(() => setLoggedIn(Boolean(getToken())), [location.key])
 
   useEffect(() => {
     if (!open) return
@@ -41,8 +39,8 @@ export default function Navbar() {
   }, [open])
 
   const navLinks = links.map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)
-  const actions = loggedIn ? (
-    <Link className="spar-button" to="/dashboard">Dashboard <UiIcon name="arrow" /></Link>
+  const actions = user ? (
+    <Link className="spar-button" to={workspaceHome(user)}>My workspace <UiIcon name="arrow" /></Link>
   ) : (
     <>
       <Link className="public-login" to="/login">Log in</Link>

@@ -53,10 +53,10 @@ class Collection:
     def matches(self, doc, query):
         return all(doc.get(k) == v for k, v in query.items())
 
-    def find(self, query):
+    def find(self, query, projection=None):
         return Cursor([copy.deepcopy(d) for d in self.docs if self.matches(d, query)])
 
-    def find_one(self, query):
+    def find_one(self, query, projection=None):
         return next(iter(self.find(query)), None)
 
     def insert_one(self, doc):
@@ -417,6 +417,12 @@ class InterviewApiTests(unittest.TestCase):
                     "interview_sessions",
                     "resume_assessments",
                     "integrity_logs",
+                    "recruitment_memberships",
+                    "recruitment_organizations",
+                    "recruitment_professionals",
+                    "recruitment_invitations",
+                    "recruitment_bookings",
+                    "recruitment_students",
                 ]
             }
         )

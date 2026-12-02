@@ -1,17 +1,14 @@
+import {useState} from 'react';
 import {BookingTable,BookingFilters,BookingPagination} from './BookingList';
 import {useBookingList} from './useBookingList';
 import {AvailabilityFields,Field,Form,ResourceStatus,WindowList} from './shared';
 import {QualitySummary} from './QualityReview';
 import {money,names,readWindow,request,statusLabel,text} from '../../utils/recruitment';
 
-export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=workspace}) {
-  const profile=workspace.professional;
-  const {resource,filters,setFilters}=useBookingList('/my-bookings?role=interviewer',revision);
-  const interviews=resource.data?.items || [];
-  return <>
-    <section className="recruit-panel">
-      <h2>Professional interviewer application</h2>
-      <p>Provide your experience and expertise for manual review. Approval is required before companies can assign work.</p>
+function ProfessionalProfile({profile,onRefresh}) {
+  return <section className="recruit-panel">
+      <h2>{profile?.status==='approved'?'Interviewer profile & availability':'Professional interviewer application'}</h2>
+      {profile?.status!=='approved' && <p>Provide your experience and expertise for manual review. Approval is required before companies can assign work.</p>}
       {profile && <p>Application status: <strong>{statusLabel(profile.status)}</strong> · {profile.headline}</p>}
       {(!profile || ['pending','rejected'].includes(profile.status)) && <Form submit={form=>request('/professional',{
         headline:text(form,'headline'),experience_years:Number(text(form,'experience')),
@@ -35,14 +32,22 @@ export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=wo
           <p className="recruit-help">Existing appointments must remain within your availability until they are rescheduled or cancelled.</p>
         </Form>
       </details>}
-    </section>
+    </section>;
+}
+
+function Assignments({workspace,onRefresh,onOpen,revision}) {
+  const profile=workspace.professional;
+  const {resource,filters,setFilters}=useBookingList('/my-bookings?role=interviewer',revision);
+  const interviews=resource.data?.items || [];
+  const [qualityOpen,setQualityOpen]=useState(false);
+  return <>
     <section className="recruit-panel"><h2>Assigned interviews</h2>
       <BookingFilters filters={filters} setFilters={setFilters} loading={resource.loading}/><ResourceStatus resource={resource}/>
       {resource.data && <BookingTable items={interviews} onOpen={onOpen}/>}
       <BookingPagination resource={resource} filters={filters} setFilters={setFilters}/>
     </section>
-    {profile?.status==='approved' && <QualitySummary revision={revision}/>}
-    <section className="recruit-panel"><h2>Interview earnings and test payout status</h2>
+    <details className="recruit-panel recruit-disclosure"><summary>Profile & availability</summary><ProfessionalProfile profile={profile} onRefresh={onRefresh}/></details>
+    <details className="recruit-panel recruit-disclosure"><summary>Earnings & test payout status</summary>
       <p>Compensation for the current interview page is shown below. Use the search and page controls above to find older earnings. Completed work awaits company review and administrator settlement. No real money is transferred.</p>
       {!interviews.some(item=>item.quote) && <p>Your quoted compensation will appear after an assignment has a quotation.</p>}
       <div className="recruit-table-wrap" role="region" aria-label="Interviewer test earnings" tabIndex={0}><table className="recruit-table">
@@ -54,6 +59,13 @@ export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=wo
           <td>{statusLabel(item.status)}</td><td>{statusLabel(item.finance?.payout_status)}</td>
         </tr>)}</tbody>
       </table></div>
-    </section>
+    </details>
+    {profile?.status==='approved' && <details className="recruit-panel recruit-disclosure" onToggle={event=>setQualityOpen(event.currentTarget.open)}><summary>Company reviews of your work</summary>{qualityOpen && <QualitySummary revision={revision}/>}</details>}
   </>;
+}
+
+export default function ProfessionalWork({workspace,onRefresh,onOpen,revision=workspace,applicationOnly=false}) {
+  const profile=workspace.professional;
+  if(applicationOnly || (!workspace.has_interviewer_bookings && profile?.status!=='approved'))return <ProfessionalProfile profile={profile} onRefresh={onRefresh}/>;
+  return <Assignments workspace={workspace} onRefresh={onRefresh} onOpen={onOpen} revision={revision}/>;
 }

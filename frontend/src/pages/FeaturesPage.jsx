@@ -175,7 +175,7 @@ export default function FeaturesPage() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link
-                to="/interview-type"
+                to="/interview/start"
                 className="bg-primary hover:bg-[var(--action-hover)] text-white font-bold text-sm px-8 py-4 rounded-full shadow-lg shadow-primary/30 transition-all hover:scale-105"
               >
                 Launch Mock Session Now

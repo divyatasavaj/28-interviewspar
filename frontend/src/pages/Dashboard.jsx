@@ -114,7 +114,7 @@ export default function Dashboard() {
             <p>{active ? `${interviewName(active)} · Question ${active.progress.current} of ${active.progress.total}`
               : "Choose a track and set up your next interview."}</p>
             <div className="dashboard-hero-actions">
-              <Link className="spar-button" to={active ? `/interview/${active.id}` : "/interview-type"}>
+              <Link className="spar-button" to={active ? `/interview/${active.id}` : "/interview/start"}>
                 {active ? "Resume interview" : "Start practice"} <UiIcon name="arrow" />
               </Link>
               {latestReport && <Link className="text-action" to={`/interview/${latestReport.id}/report`}>View latest report</Link>}

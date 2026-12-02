@@ -3,15 +3,15 @@ import ThemePreference from "../components/ThemePreference"
 import { useState, useEffect } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import {
-  clearToken,
   uploadResume,
   getLatestResume,
   listSessions,
-  getMe,
   deleteResume,
   updateUserProfile,
   changeUserPassword,
 } from "../api/auth"
+import { useWorkspace } from "../WorkspaceContext"
+import { isPracticeAccount } from "../utils/workspaceNavigation"
 import DashboardNavbar from "../components/DashboardNavbar"
 import { fetchTtsVoices } from "../api/tts"
 import { playHumanSpeech, stopAnySpeech } from "../utils/naturalSpeech"
@@ -51,7 +51,7 @@ function Icon({ name, className = "w-5 h-5" }) {
   )
 }
 
-function ProfileView({ user, onUserUpdate, completedCount }) {
+function ProfileView({ user, onUserUpdate, practice }) {
   const [name, setName] = useState(user.name || "")
   const [targetRole, setTargetRole] = useState(user.target_role || "Software Engineer")
   const [experienceLevel, setExperienceLevel] = useState(user.experience_level || "mid")
@@ -73,12 +73,10 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
     setSuccessMsg("")
     setErrorMsg("")
     try {
-      const updated = await updateUserProfile({
-        name,
-        target_role: targetRole,
-        experience_level: experienceLevel,
-      })
-      onUserUpdate(updated)
+      const updated = await updateUserProfile({name, ...(practice ? {
+        target_role: targetRole, experience_level: experienceLevel,
+      } : {})})
+      await onUserUpdate(updated)
       setSuccessMsg("Profile details saved successfully!")
       setTimeout(() => setSuccessMsg(""), 4000)
     } catch (err) {
@@ -112,7 +110,7 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
   return (
     <>
       <div className="flex flex-col lg:flex-row gap-8 mb-8">
-        <form onSubmit={handleSaveProfile} className="lg:w-[70%] bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8">
+        <form onSubmit={handleSaveProfile} className="w-full bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-gray-900">Profile Details</h2>
             {successMsg && (
@@ -155,7 +153,7 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
               />
               <EmailVerification verified={user.email_verified}/>
             </div>
-            <div>
+            {practice && <><div>
               <label htmlFor="profile-role" className="block text-xs font-semibold text-gray-700 mb-1.5">Target Job Role</label>
               <input
                 id="profile-role"
@@ -180,7 +178,7 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
                 <option value="senior">Senior Engineer (5–8 years)</option>
                 <option value="lead">Staff / Lead (8+ years)</option>
               </select>
-            </div>
+            </div></>}
           </div>
 
           <div className="flex items-center justify-end gap-3 mt-8">
@@ -194,27 +192,11 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
           </div>
         </form>
 
-        <div className="lg:w-[30%] bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8 flex flex-col items-center justify-center text-center">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-6">Your practice so far</h2>
-          <div className="space-y-6 w-full">
-            <div>
-              <p className="text-3xl font-extrabold text-primary">{completedCount}</p>
-              <p className="text-[10px] font-bold tracking-[0.12em] text-gray-400 mt-1 uppercase">MOCK SESSIONS COMPLETED</p>
-            </div>
-            <div className="w-full h-px bg-gray-100" />
-            <div>
-              <p className="text-3xl font-extrabold text-emerald-600">
-                {user.resume_status === "present" ? "Active" : "None"}
-              </p>
-              <p className="text-[10px] font-bold tracking-[0.12em] text-gray-400 mt-1 uppercase">RESUME PROFILE STATUS</p>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Security Section */}
       <div className="flex flex-col lg:flex-row gap-8 mb-8">
-        <div className="lg:w-[70%] bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8">
+        <div className={`${practice ? 'lg:w-[70%]' : 'w-full'} bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8`}>
           <h2 className="text-xl font-bold text-gray-900 mb-6">Keep your account secure</h2>
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -238,12 +220,12 @@ function ProfileView({ user, onUserUpdate, completedCount }) {
           </div>
         </div>
 
-        <div className="lg:w-[30%] bg-white rounded-3xl shadow-sm border border-l-4 border-l-primary p-8 flex flex-col justify-center">
+        {practice && <div className="lg:w-[30%] bg-white rounded-3xl shadow-sm border border-l-4 border-l-primary p-8 flex flex-col justify-center">
           <h2 className="text-sm font-bold text-gray-900 mb-2">Practice Advice</h2>
           <p className="text-xs text-gray-500 leading-relaxed italic">
             Review your saved answers, choose one improvement, and practice explaining the same example again. The report is a practice aid, not a validated measure of improvement.
           </p>
-        </div>
+        </div>}
       </div>
 
       {/* Change Password Modal */}
@@ -514,7 +496,7 @@ function ReportsView() {
         </div>
         <h3 className="text-lg font-bold text-gray-900 mb-2">No interview reports yet</h3>
         <p className="text-sm text-gray-500 mb-6 max-w-sm mx-auto">Complete your first mock interview to generate performance feedback reports and rubrics.</p>
-        <Link to="/interview-type" className="bg-primary hover:bg-[var(--action-hover)] text-white font-semibold text-sm px-6 py-3 rounded-full shadow-md shadow-primary/20 transition-all inline-flex items-center gap-2 hover:-translate-y-0.5">
+        <Link to="/interview/start" className="bg-primary hover:bg-[var(--action-hover)] text-white font-semibold text-sm px-6 py-3 rounded-full shadow-md shadow-primary/20 transition-all inline-flex items-center gap-2 hover:-translate-y-0.5">
           <span>Start Practice Mock</span>
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -566,7 +548,7 @@ function ReportsView() {
               </span>
 
               <button
-                onClick={() => navigate(`/interview-complete?session_id=${s.id}`)}
+                onClick={() => navigate(`/interview/${s.id}/report`)}
                 className="text-xs font-semibold text-primary hover:text-white hover:bg-primary border border-primary/20 px-4 py-2 rounded-full transition-all"
               >
                 View Report →
@@ -755,45 +737,37 @@ function PreferencesView() {
   )
 }
 
-export default function AccountManagement() {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const [user, setUser] = useState(null)
+export function AccountSettings({user, searchParams, onUserUpdate}) {
   const view = ["profile", "resume", "reports", "preferences"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "profile"
-  const [completedCount, setCompletedCount] = useState(0)
-  const [accountError, setAccountError] = useState("")
-
-  useEffect(() => {
-    getMe()
-      .then(setUser)
-      .catch(error => {
-        if (error.status === 401) { clearToken(); navigate("/login"); }
-        else setAccountError(error.message);
-      })
-  }, [navigate])
-
-  useEffect(() => {
-    listSessions()
-      .then((sessions) => setCompletedCount((sessions || []).filter((s) => s.status === "completed").length))
-      .catch(() => {})
-  }, [])
-
-  if (!user) return <main className="p-10 text-gray-900"><p role="status">{accountError || "Loading account…"}</p><Link to="/login">Sign in</Link></main>
-
-  const titles={profile:'Personal profile',resume:'Resume & projects',reports:'Interview reports',preferences:'Voice & preferences'};
-  const descriptions={profile:'Keep your details and target role up to date.',resume:'Manage your resume and the evidence used in your interviews.',reports:'Return to an interview or review your saved feedback.',preferences:'Choose how your interviewer sounds and save your voice settings.'};
+  const student = isPracticeAccount(user)
+  const practice = student || searchParams.get('practice') === '1' || ['resume','reports'].includes(view)
+  const practiceSuffix = practice && !student ? '&practice=1' : ''
+  const items = practice ? menuItems : menuItems.filter(item => ['profile','preferences'].includes(item.view))
+  const titles={profile:'Personal profile',resume:'Resume & projects',reports:'Interview reports',preferences:practice?'Voice & preferences':'Preferences'};
+  const descriptions={profile:practice?'Keep your details and target role up to date.':'Manage your personal details and account security.',resume:'Manage your resume and the evidence used in your practice interviews.',reports:'Return to a practice interview or review your saved feedback.',preferences:practice?'Choose your theme and interviewer voice for personal practice.':'Choose your workspace appearance.'};
   return <div className="min-h-screen">
     <DashboardNavbar name={user.name}/>
     <main className="workspace-page account-page page-enter">
       <header className="page-heading"><div><p className="section-kicker">Your account</p><h1>{titles[view]}</h1><p>{descriptions[view]}</p></div><div className="account-identity"><strong>{user.name}</strong><span>{user.email}</span></div></header>
-      <nav className="page-tabs" aria-label="Account sections">{menuItems.map(item=><Link key={item.view} to={`/account?tab=${item.view}`} aria-current={view===item.view?'page':undefined}><Icon name={item.icon}/>{item.label}</Link>)}</nav>
-      {accountError && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-red-700">{accountError}</p>}
+      <nav className="page-tabs" aria-label="Account sections">{items.map(item=><Link key={item.view} to={`/account?tab=${item.view}${practiceSuffix}`} aria-current={view===item.view?'page':undefined}><Icon name={item.icon}/>{item.view === 'preferences' && !practice ? 'Preferences' : item.label}</Link>)}</nav>
       <div className="account-content">
-        {view==='profile' && <ProfileView user={user} onUserUpdate={setUser} completedCount={completedCount}/>}
+        {view==='profile' && <ProfileView user={user} onUserUpdate={onUserUpdate} practice={practice}/>}
         {view==='resume' && <ResumeView/>}
         {view==='reports' && <ReportsView/>}
-        {view==='preferences' && <><ThemePreference/><PreferencesView/></>}
+        {view==='preferences' && <><ThemePreference/>{practice && <PreferencesView/>}</>}
       </div>
+      <section className="mt-8 rounded-2xl border border-gray-100 bg-white p-6">
+        <h2 className="font-semibold">Privacy</h2>
+        <p className="mt-2 text-sm text-gray-600">Review how your information is used or request a copy, correction, or deletion.</p>
+        <div className="mt-3 flex flex-wrap gap-5 text-sm"><Link className="text-action" to="/privacy">Privacy policy</Link><Link className="text-action" to="/privacy/requests">Privacy & data requests</Link></div>
+      </section>
     </main>
   </div>;
+}
+
+export default function AccountManagement() {
+  const [searchParams] = useSearchParams()
+  const {user, error, refresh} = useWorkspace()
+  if (!user) return <main className="workspace-page"><p role={error ? 'alert' : 'status'}>{error || 'Loading account…'}</p>{error && <button className="text-action" onClick={()=>refresh().catch(()=>{})}>Retry</button>}</main>
+  return <AccountSettings user={user} searchParams={searchParams} onUserUpdate={refresh}/>
 }

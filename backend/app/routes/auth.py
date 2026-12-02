@@ -6,6 +6,7 @@ from pymongo.errors import DuplicateKeyError
 from app.auth import create_access_token, decode_token, hash_password, verify_password
 from app.database import get_db
 from app.policies import signup_acceptance
+from app.workspace import workspace_facts
 from app.schemas import (
     SignupRequest,
     LoginRequest,
@@ -34,7 +35,7 @@ def require_user_id(user=Depends(require_user)):
     return str(user["_id"])
 
 
-def user_response(user):
+def user_response(user, db):
     resume = user.get("resume") or {}
     return UserResponse(
         id=str(user["_id"]),
@@ -49,6 +50,7 @@ def user_response(user):
         target_role=user.get("target_role", "Software Engineer"),
         experience_level=user.get("experience_level", "mid"),
         created_at=str(user["_id"].generation_time),
+        workspace=workspace_facts(db, user),
     )
 
 
@@ -84,8 +86,8 @@ def login(body: LoginRequest, db=Depends(get_db)):
 
 
 @router.get("/me", response_model=UserResponse)
-def get_me(user=Depends(require_user)):
-    return user_response(user)
+def get_me(user=Depends(require_user), db=Depends(get_db)):
+    return user_response(user, db)
 
 
 @router.put("/profile", response_model=UserResponse)
@@ -100,7 +102,7 @@ def update_profile(
     if updates:
         db.users.update_one({"_id": user["_id"]}, {"$set": updates})
         user.update(updates)
-    return user_response(user)
+    return user_response(user, db)
 
 
 @router.post("/change-password")

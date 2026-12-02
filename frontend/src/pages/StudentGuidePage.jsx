@@ -230,7 +230,7 @@ export default function StudentGuidePage() {
             Reading guides builds knowledge, but simulation builds confidence. Take an AI mock round right now.
           </p>
           <Link
-            to="/interview-type"
+            to="/interview/start"
             className="inline-flex items-center gap-2 bg-white text-gray-950 hover:bg-gray-100 font-bold text-sm px-8 py-3.5 rounded-full shadow-lg transition-all hover:scale-105"
           >
             <span>Start Simulation Now</span>

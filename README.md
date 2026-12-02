@@ -110,10 +110,12 @@ demo database and shows a **Switch demo role** bar. All nine demo accounts use
 Stop with Ctrl+C and resume later with the same command. Add `--reset-data` to
 restore only the marked demo workspace. See the [short module checklist](docs/DEMO_DATA.md).
 
-Open **Recruitment** in the signed-in navigation to coordinate company interviews,
-professional verification, candidate invitations, college screening/referrals,
-scheduling, human evaluations, shortlisting and controlled feedback release.
-The existing personal-practice experience stays separate.
+Sign-in opens your relevant workspace: **Hiring**, **Placements**, **Interviewer
+work**, **My interviews**, or **Administration**, according to current access.
+Student accounts keep their practice dashboard. The Account menu provides
+**Workspace setup** for new organizations/interviewer applications and optional
+**Personal practice** for people using a work account. Shared account settings
+keep identity, security, appearance and privacy together.
 
 Recruitment writes require MongoDB Atlas or a replica set. A trusted operator
 grants the first administrator; no default admin account exists. Companies supply

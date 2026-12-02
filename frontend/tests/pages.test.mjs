@@ -10,13 +10,13 @@ import { createServer } from 'vite';
 const pages = [
   ['GuidedDemo', '/demo'], ['Home', '/'], ['FeaturesPage', '/features'],
   ['PracticeTracksPage', '/practice-tracks'], ['StudentGuidePage', '/student-guide'],
-  ['SubscriptionPage', '/pricing'], ['ResourcesPage', '/resources'],
+  ['ResourcesPage', '/resources'],
   ['ContactPage', '/contact'], ['Login', '/login'], ['Signup', '/signup'],
   ['TermsPage', '/terms'], ['PrivacyPage', '/privacy'], ['PrivacyRequestsPage', '/privacy/requests'],
   ['AccountEmail', '/forgot-password'], ['Preparation', '/preparation'], ['Dashboard', '/dashboard'], ['ResumeIntelligence', '/resume-intelligence'],
-  ['AccountManagement', '/account'], ['InterviewType', '/interview-type'], ['Recruitment', '/recruitment'],
+  ['AccountManagement', '/account'], ['Recruitment', '/recruitment'],
   ['StartInterviewPage', '/interview/start'], ['InterviewPage', '/interview/example'],
-  ['InterviewReportPage', '/interview/example/report'], ['InterviewComplete', '/interview-complete'],
+  ['InterviewReportPage', '/interview/example/report'],
 ];
 let server;
 let routes;
@@ -43,7 +43,7 @@ for (const [name, path] of pages) {
       { initialEntries: [path] }, createElement(Page)));
     markup.set(name, html);
     assert.ok(html.length > 50, 'Expected visible page or loading state');
-    if (['GuidedDemo','Home','FeaturesPage','PracticeTracksPage','StudentGuidePage','SubscriptionPage','ResourcesPage','ContactPage','Login','Signup'].includes(name)) {
+    if (['GuidedDemo','Home','FeaturesPage','PracticeTracksPage','StudentGuidePage','ResourcesPage','ContactPage','Login','Signup'].includes(name)) {
       assert.match(html, /<h1[ >]/, 'Public pages need a primary heading');
     }
     for (const [, href] of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {

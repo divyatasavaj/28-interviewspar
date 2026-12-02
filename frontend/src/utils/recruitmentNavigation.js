@@ -1,7 +1,13 @@
-const views=['inbox','organizations','professional','admin'];
+export function recruitmentViews(workspace) {
+  if(!workspace)return ['inbox','setup'];
+  return ['inbox',
+    ...(workspace.user?.admin || workspace.organizations?.length?['organizations']:[]),
+    ...(workspace.professional || workspace.has_interviewer_bookings || workspace.bookings?.some(row=>row.access==='interviewer')?['professional']:[]),
+    ...(workspace.user?.admin?['admin']:[]),'setup'];
+}
 
 export function recruitmentView(requested,workspace) {
-  if(views.includes(requested))return requested;
+  if(recruitmentViews(workspace).includes(requested))return requested;
   if(!workspace)return 'inbox';
   if(workspace.invitations?.length || workspace.has_active_candidate_bookings || workspace.bookings?.some(row=>row.access==='candidate' && !['reviewed','cancelled','no_show'].includes(row.status)))return 'inbox';
   if(workspace.user?.admin)return 'admin';

@@ -22,7 +22,7 @@ export default function DashboardHero({ name }) {
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Link
-            to="/interview-type"
+            to="/interview/start"
             className="inline-flex items-center gap-2.5 bg-primary hover:bg-[#5b22e0] text-white font-semibold px-7 py-3.5 rounded-full shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5"
           >
             <span>Start Practice Round</span>

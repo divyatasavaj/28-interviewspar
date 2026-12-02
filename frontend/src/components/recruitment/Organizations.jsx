@@ -270,7 +270,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
   const [openingPage,setOpeningPage]=useState({offset:0,q:'',status:'all'});
   const jobs=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/openings?'+new URLSearchParams({...openingPage,limit:'25'}):null,revision);
   const {resource:bookings,filters,setFilters}=useBookingList(organization.kind==='company'?'/organizations/'+organization._id+'/bookings':null,revision);
-  const directory=useResource('/directory',revision);
+  const directory=useResource(organization.kind==='company' && organization.access!=='viewer'?'/directory':null,revision);
   const [templateOffset,setTemplateOffset]=useState(0);
   const templates=useResource(organization.kind==='company'?'/organizations/'+organization._id+'/templates?offset='+templateOffset:null,revision);
   const [jobId,setJobId]=useState('');
@@ -279,11 +279,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
   const items=bookings.data?.items || [];
   return <>
     <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{organization.kind} · Access: {organization.access} · Verification: {organization.verification}</p></header>
-    <OrganizationProfile organization={organization} onRefresh={onRefresh}/>
-    <Team organization={organization} onRefresh={onRefresh}/>
-    <PendingInvitations organization={organization} onRefresh={onRefresh}/>
     {organization.kind==='college' ? <College organization={organization} revision={revision} onRefresh={onRefresh} onOpen={onOpen}/> : <>
-      <TemplateLibrary organization={organization} resource={templates} offset={templateOffset} setOffset={setTemplateOffset} onRefresh={onRefresh}/>
       {writable && <><ResourceStatus resource={directory}/><OpeningForm orgId={organization._id} colleges={directory.data?.colleges || []} templates={templates.data?.items || []} onRefresh={onRefresh}/></>}
       <section className="recruit-panel"><h3>Hiring openings</h3>
         <form className="recruit-inline-actions" aria-label="Search openings" onSubmit={event=>{
@@ -302,18 +298,26 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
         <Field label="Hiring opening"><select value={job?._id || ''} onChange={event=>setJobId(event.target.value)}>{jobs.data.items.map(item=><option key={item._id} value={item._id}>{item.title} · {item.status}</option>)}</select></Field>
         <p>{job.description}</p><small>{job.domain} · {job.experience} · {job.skills.join(', ')}</small>
         <details className="recruit-disclosure"><summary>Agreed evaluation criteria</summary><ul>{job.criteria.map(row=><li key={row.id}><strong>{row.label} / {row.max_score}</strong><p>{row.guidance}</p></li>)}</ul></details>
-        {writable && <SaveTemplate key={job._id+':'+job.version} organization={organization} job={job} onRefresh={onRefresh}/>}
-        {writable && job.status==='open' && <Form submit={()=>request('/openings/'+job._id+'/close',{version:job.version})} onDone={onRefresh} button="Close opening"/>}
       </section>}
       {job && writable && <CandidateInvites key={job._id} job={job} onRefresh={onRefresh}/>}
-      {job && writable && job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} colleges={directory.data?.colleges || []} job={job} onRefresh={onRefresh}/>}
       <section className="recruit-panel"><h3>Candidate interviews</h3><ResourceStatus resource={bookings}/>
         <BookingFilters filters={filters} setFilters={setFilters} loading={bookings.loading}/>
         {bookings.data && <BookingTable items={items} onOpen={onOpen}/>}
         <BookingPagination resource={bookings} filters={filters} setFilters={setFilters}/>
       </section>
       <Comparison job={job} items={items}/>
+      {job && writable && <details className="recruit-panel recruit-disclosure"><summary>Opening settings & templates</summary>
+        {job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} colleges={directory.data?.colleges || []} job={job} onRefresh={onRefresh}/>}
+        <SaveTemplate key={job._id+':'+job.version} organization={organization} job={job} onRefresh={onRefresh}/>
+        {job.status==='open' && <Form submit={()=>request('/openings/'+job._id+'/close',{version:job.version})} onDone={onRefresh} button="Close opening"/>}
+      </details>}
+      <TemplateLibrary organization={organization} resource={templates} offset={templateOffset} setOffset={setTemplateOffset} onRefresh={onRefresh}/>
     </>}
+    <PendingInvitations organization={organization} onRefresh={onRefresh}/>
+    {['owner','admin'].includes(organization.access) && <details className="recruit-panel recruit-disclosure"><summary>Organization settings & team</summary>
+      <OrganizationProfile organization={organization} onRefresh={onRefresh}/>
+      <Team organization={organization} onRefresh={onRefresh}/>
+    </details>}
     <AuditTrail orgId={organization._id} revision={revision}/>
   </>;
 }

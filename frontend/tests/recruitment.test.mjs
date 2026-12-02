@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseCandidatesCsv} from '../src/utils/recruitmentCsv.js';
 import {amountToMinor,basisPoints,readWindow} from '../src/utils/recruitment.js';
-import {acceptedInvitationDestination,recruitmentView} from '../src/utils/recruitmentNavigation.js';
+import {acceptedInvitationDestination,recruitmentView,recruitmentViews} from '../src/utils/recruitmentNavigation.js';
 
 test('recruitment opens the relevant workspace instead of an empty invitation list',()=>{
   assert.equal(recruitmentView(null,{user:{admin:true}}),'admin');
@@ -14,10 +14,21 @@ test('recruitment opens the relevant workspace instead of an empty invitation li
 
 test('explicit tabs and pending invitations retain their intended destination',()=>{
   assert.equal(recruitmentView('inbox',{user:{admin:true}}),'inbox');
-  assert.equal(recruitmentView('admin',{}),'admin'); // Authorization is enforced by the page and API.
+  assert.equal(recruitmentView('admin',{}),'inbox');
   assert.equal(recruitmentView(null,{user:{admin:true},invitations:[{}]}),'inbox');
   assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'scheduled'}]}),'inbox');
   assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'reviewed'}]}),'organizations');
+});
+
+test('recruitment removes unrelated sections while preserving setup and mixed-role access',()=>{
+  assert.deepEqual(recruitmentViews({}),['inbox','setup']);
+  assert.equal(recruitmentView('professional',{}),'inbox');
+  assert.equal(recruitmentView('organizations',{}),'inbox');
+  assert.equal(recruitmentView('setup',{}),'setup');
+  assert.equal(recruitmentView('organizations',{user:{admin:true}}),'organizations');
+  const mixed={user:{admin:true},professional:{status:'approved'},organizations:[{}],has_active_candidate_bookings:true};
+  assert.deepEqual(recruitmentViews(mixed),['inbox','organizations','professional','admin','setup']);
+  for(const view of recruitmentViews(mixed))assert.equal(recruitmentView(view,mixed),view);
 });
 
 test('accepting routes candidates to their interview and teammates to their organization',()=>{

@@ -274,7 +274,7 @@ export default function InterviewReportPage() {
         {report.qa_pairs.map((row, index) => <AnswerReview key={row.question_id} row={row} index={index} report={report} preparation={preparation}/>)}
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-5 border-t border-gray-200 pt-7 print:hidden">
-        <Link to="/interview-type" className="spar-button">Practice again<UiIcon name="arrow"/></Link>
+        <Link to="/interview/start" className="spar-button">Practice again<UiIcon name="arrow"/></Link>
         <button type="button" disabled={deleting} onClick={() => deleteDialog.current?.showModal()} className="text-xs text-red-700 underline">
           Delete this interview and its answers
         </button>

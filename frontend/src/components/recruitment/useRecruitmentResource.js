@@ -11,7 +11,7 @@ export function useResource(path, revision=0) {
     let active=true;
     const controller=new AbortController();
     setLoading(true);setFailure(null);
-    apiRequest('/recruitment'+path,{signal:controller.signal}).then(value=>{if(active)setResult({path,data:value});})
+    apiRequest('/recruitment'+path,{signal:controller.signal}).then(value=>{if(active)setResult({path,revision,data:value});})
       .catch(error=>{
         if(!active)return;
         if(error.status && error.status<500 && error.status!==429)setResult(null);
@@ -21,6 +21,7 @@ export function useResource(path, revision=0) {
     return()=>{active=false;controller.abort();};
   },[path,revision,retry]);
   return {data:path && result?.path===path?result.data:null,
+    current:Boolean(path && result?.path===path && result?.revision===revision),
     error:path && failure?.path===path?failure.message:'',status:path && failure?.path===path?failure.status:null,
     loading,retry:()=>setRetry(value=>value+1)};
 }

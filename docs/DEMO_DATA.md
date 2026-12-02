@@ -14,10 +14,20 @@ your demo changes for next time.
 The **Demo workspace** bar lets you switch roles with one click. Each demo tab
 keeps its own login, so you can compare the company, candidate and interviewer
 journeys side by side. Reloading keeps that tab signed in; closing it ends that
-tab's login. Switching or signing out affects only that tab and its unsent drafts.
-An existing
-configured local code runner is used automatically; `--without-runner` lets you
+tab's login. Switching clears only that tab's unsent drafts. Signing out also
+revokes other sessions belonging to that same account.
+An existing configured local code runner is used automatically; `--without-runner` lets you
 check the unavailable-runner guidance instead.
+
+Normal sign-in now opens the relevant workspace. Student accounts see practice,
+preparation, resume and reports; candidates see their recruitment interviews;
+company, college, interviewer and admin accounts see their own work menus.
+Users with overlapping responsibilities keep all relevant work sections.
+The Account menu keeps **Personal practice**, **Workspace setup**, preferences,
+and privacy requests available without filling the main menu with unrelated tools.
+Company/team settings and approved interviewer profile/availability are secondary
+disclosures. Old interview setup and report links still work; inactive public
+pricing/subscription URLs return to Home because there is no live subscription checkout.
 
 All accounts use **`DemoPass@123`**. These public test credentials belong only in
 the isolated local demo; do not create these accounts in a public deployment.

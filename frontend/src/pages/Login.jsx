@@ -2,10 +2,13 @@ import { useState } from "react"
 import AuthLayout from "../components/AuthLayout"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { login, setToken } from "../api/auth"
+import {useWorkspace} from '../WorkspaceContext'
+import {workspaceHome} from '../utils/workspaceNavigation'
 
 export default function Login() {
   const navigate = useNavigate()
   const { state } = useLocation()
+  const {refresh} = useWorkspace()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -27,7 +30,8 @@ export default function Login() {
     try {
       const data = await login(email, password)
       setToken(data.token)
-      navigate(state?.returnTo || "/dashboard", { replace: true })
+      const account = await refresh()
+      navigate(state?.returnTo || workspaceHome(account), { replace: true })
     } catch (err) {
       if (err.message === "No user found with this email") {
         setError("no_user")
@@ -41,8 +45,8 @@ export default function Login() {
 
   return (
     <AuthLayout>
-          <h1 className="text-3xl font-extrabold text-gray-900">Pick up your practice.</h1>
-          <p className="text-gray-500 mt-2 mb-8">Your interviews, resume and next steps are waiting.</p>
+          <h1 className="text-3xl font-extrabold text-gray-900">Welcome back.</h1>
+          <p className="text-gray-500 mt-2 mb-8">Sign in to continue in your workspace.</p>
 
           {error === "no_user" ? (
             <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-700 text-sm rounded-xl px-4 py-3 mb-6">

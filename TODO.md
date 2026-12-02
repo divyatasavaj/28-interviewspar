@@ -330,3 +330,14 @@ decisions remain explicit launch gates.
 - [x] Verify 284 backend tests, 86 frontend tests and 31 real demo flow checks; build/lint and browser checks passed.
 - [x] Fix missing quotation-approval updates discovered while preparing demo scenarios.
 - [x] Confirm launcher restart preserves accounts, practice history and login.
+
+## Simpler pages by role
+
+- [x] Derive navigation from current memberships, assignments and invitations.
+- [x] Open the relevant workspace after login and preserve invitation/report links.
+- [x] Show each role its relevant menu; retain optional personal practice for everyone.
+- [x] Remove duplicate interview selection, stale pricing screens and unused legacy portals.
+- [x] Keep approved interviewer assignments first and move company settings below hiring work.
+- [x] Focus interview details without repeating the entire interview list beneath them.
+- [x] Keep profile/security/privacy common and remove student fields from staff accounts.
+- [x] Verify six live role logins, account/setup/detail navigation, 290 backend tests, 100 frontend tests, production build and lint.

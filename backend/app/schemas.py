@@ -41,6 +41,23 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class WorkspaceOrganization(BaseModel):
+    id: str
+    name: str
+    kind: str
+    access: str
+
+
+class WorkspaceFacts(BaseModel):
+    admin: bool = False
+    organizations: list[WorkspaceOrganization] = Field(default_factory=list)
+    professional_status: str | None = None
+    has_candidate_interviews: bool = False
+    has_interviewer_assignments: bool = False
+    has_invitations: bool = False
+    is_college_student: bool = False
+
+
 class UserResponse(BaseModel):
     id: str
     name: str
@@ -50,6 +67,7 @@ class UserResponse(BaseModel):
     target_role: Optional[str] = "Software Engineer"
     experience_level: Optional[str] = "mid"
     created_at: str
+    workspace: WorkspaceFacts = Field(default_factory=WorkspaceFacts)
 
 
 class UpdateProfileRequest(BaseModel):

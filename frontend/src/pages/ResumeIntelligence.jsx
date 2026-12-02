@@ -290,7 +290,7 @@ export default function ResumeIntelligence() {
                 <span>Manage Resume</span>
               </Link>
               <Link
-                to="/interview-type"
+                to="/interview/start"
                 className="spar-button"
               >
                 <span>Practice Interview</span>
