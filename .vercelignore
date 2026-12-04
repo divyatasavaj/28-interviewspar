@@ -31,4 +31,5 @@ blockchain/
 backend/tests/
 frontend/tests/
 ml/tests/
+ml/models/*.pkl
 .pytest_cache/
