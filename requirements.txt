@@ -1,5 +1,5 @@
 # Vercel's root service requires a flat manifest. Keep in sync with backend/requirements.txt.
-fastapi
+fastapi==0.141.1
 uvicorn
 pymongo[srv]
 bcrypt

@@ -13,6 +13,8 @@ Set the Git integration's Production Branch to `b3` when enabling automatic rele
   Root `requirements.txt` mirrors the backend dependencies as a flat manifest; keep
   it aligned with `backend/requirements.txt`. `.python-version`
   selects Python 3.13. Keeping this service at the root preserves the shared `ml/` package.
+  FastAPI is pinned to the locally verified version; newer native telemetry currently
+  conflicts with the host's OpenTelemetry logger interface.
 - `/api/*` goes to FastAPI with its prefix intact. Other paths go to the frontend;
   its SPA fallback supports direct links and refreshes on account/interview pages.
 
