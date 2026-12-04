@@ -283,7 +283,7 @@ transactions. No personal practice history is included in recruitment responses.
 | `PUT /professional/availability` | Own application; retain active appointments |
 | `GET /professionals?org_id=...` | Authorized company member/admin; approved professional pool without private verification evidence |
 | `POST /professionals/{id}/verification` | Admin; `status:approved|rejected|suspended,note`; no self-approval |
-| `POST /bookings/{id}/assignment` | Company staff/admin; `version,interviewer_id,start,end,meeting_url`; future aware instants, matching verified expertise, independent interviewer and conflict-free calendars |
+| `POST /bookings/{id}/assignment` | Company staff/admin; `version,allocation_id,start,end,meeting_url`; the interviewer is resolved from an accepted work posting for this role. Checks remaining batch capacity, independence and both calendars. Arbitrary `interviewer_id` is rejected. |
 | `POST /bookings/{id}/actions` | Scoped state machine; `version,action`, appropriate `note/conflict_clear/release_to_college` |
 | `POST /bookings/{id}/evaluation` | Assigned approved interviewer; `version,ratings,strengths,improvements,recommendation,internal_notes`; both attendance confirmations required |
 | `GET/POST /organizations/{id}/students` | College member reads; owner/recruiter/admin invites a student with `name,email` |
@@ -412,16 +412,24 @@ privileges. List responses use bounded offset/limit pagination and total counts.
 | `GET /interviewer-opportunities` | Approved professionals browse eligible public work listings. |
 | `GET/POST /interviewer-opportunities/{id}/applications` | Company reviews its applicants; verified experts apply with sharing/conflict consent. |
 | `GET /interviewer-applications/mine` | Private professional application history, retained when new applications are unavailable. |
-| `POST /interviewer-applications/{id}/actions` | Company shortlist/decline or applicant withdrawal, with stale-version and self-review checks. |
+| `POST /interviewer-applications/{id}/actions` | Company owner `accept` allocates the complete posting to one applicant; company staff can decline, applicants can withdraw before acceptance. Version, independence and current terms are checked. Legacy shortlists do not authorize bookings. |
+| `GET /work-allocations` | Company staff use `org_id` and optional `opening_id`; without `org_id`, interviewers see their own awards. Paged, with remaining capacity and immutable compensation/rubric snapshots. |
 | `GET /quote-queue` | Admin finds offered assignments still awaiting a test quotation. |
 | `GET /learner-overview` | Same learner account sees private practice entry points and its own recruitment invitations/interviews. |
 
 Opening creation cannot set partner colleges unilaterally; edits preserve the
 agreed partner set. New referrals require current approval, an active bilateral
 connection, an active opening collaboration and the student's sharing consent.
-Shortlisting an interviewer never assigns a candidate: the existing assignment
-endpoint still validates independent expertise, account verification, calendars
-and offer acceptance. Company quotes expose bundled service/tax/total; interviewer
+Postings require `opening_id`, `planned_interviews` and positive integer
+`fee_per_interview_minor` (paise). The server copies the role's criteria/instructions
+and computes `total_fee_minor`. Applications require `accept_terms: true` and
+`opportunity_version`; an owner acceptance awards the whole batch exactly once.
+Bookings require its `allocation_id`, reserve capacity transactionally and use
+the awarded scorecard and rate. Rescheduling the same booking does not consume
+another place. Cancellation before attendance frees its reservation. Appointment
+confirmation still checks independence, email verification and both calendars.
+Pricing policies add configured charges/deductions without overriding awarded pay.
+Company quotes expose bundled service/tax/total; interviewer
 quotes expose agreed compensation/deductions/net; full margins remain admin-only.
 
 ### Release workflow and account controls

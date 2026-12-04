@@ -15,8 +15,8 @@ flowchart TB
     SCREEN["College screens and refers suitable students"]
     DIRECT["Company directly invites a candidate"]
     LEARN["Learner accepts company invitation and shares available times"]
-    WORK["Company posts interviewer work"]
-    APPLY["Verified interviewer applies; company shortlists"]
+    WORK["Company posts student count, pay per interview, batch total and evaluation rubric"]
+    APPLY["Verified expert agrees to terms and applies; company owner accepts and allocates batch"]
     CO --> PART
     COL --> PART
     COL --> STUD --> SCREEN
@@ -27,10 +27,10 @@ flowchart TB
   end
 
   subgraph book["3 · Confirm the interview"]
-    OFFER["Company chooses matching interviewer, shared time and meeting link"]
-    QUOTE["Admin prepares test quotation"]
+    OFFER["Company books candidate into accepted batch; awarded expert, shared time and meeting link"]
+    QUOTE["Admin test quote uses locked awarded rate and configured fees/tax"]
     APPROVE["Company owner approves quotation"]
-    ACCEPT["Interviewer accepts assignment and confirms no conflict"]
+    ACCEPT["Awarded interviewer confirms appointment and no conflict"]
     LEARN --> OFFER
     APPLY --> OFFER
     OFFER --> QUOTE --> APPROVE --> ACCEPT

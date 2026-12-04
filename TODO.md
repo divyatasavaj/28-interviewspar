@@ -1,5 +1,20 @@
 # InterviewSpar repair checklist — branch b3
 
+## Posted interviewer work and company scorecards — 4 December 2026
+
+- [x] Company publishes interview count, offered compensation and full evaluation scorecard.
+- [x] Verified interviewers review the terms and apply with explicit consent.
+- [x] Company owner accepts one application and allocates the entire batch atomically.
+- [x] Schedule only against accepted work; remove arbitrary interviewer selection.
+- [x] Preserve the agreed rubric and rate; enforce capacity and safe rescheduling.
+- [x] Keep candidate and college records free of private batch financial terms.
+- [x] Update sample data and connected client flowcharts without resetting existing work.
+
+Verified: 367 backend tests, 116 frontend tests, 16 live allocation checks,
+35 recruitment checks, 18 partner checks and 36 sample-data checks. All 14
+browser journeys passed across the main run and focused recheck of two Chrome
+interruptions. Build and lint pass with existing warnings.
+
 ## Connected client flow — 4 December 2026
 
 - [x] Remove the demo account-switch bar; retain normal sign-in and isolated sample sessions.

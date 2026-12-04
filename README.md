@@ -117,7 +117,9 @@ Sign-in opens your relevant workspace: **Hiring**, **Placements**, **Interviewer
 work**, **My interviews**, or **Administration**, according to current access.
 Students and candidates share a dashboard with practice and recruitment interviews.
 Approved companies and colleges connect through **Partners & interview requests**;
-companies publish professional work under **Recruit interviewers**. Colleges can
+companies publish student count, offered pay and evaluation criteria under **Find interviewers**.
+Verified professionals apply; the company owner accepts an application to allocate the batch.
+Candidate appointments then use that awarded interviewer and locked evaluation brief. Colleges can
 search all students and open their complete consented interview history.
 The Account menu provides
 **Workspace setup** for new organizations/interviewer applications and optional
