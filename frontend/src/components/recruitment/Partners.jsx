@@ -1,7 +1,9 @@
 import {useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
 import {dateLabel,request,text} from '../../utils/recruitment';
 import {Field,Form,ResourceStatus} from './shared';
 import {useResource} from './useRecruitmentResource';
+import '../../styles/role-flow.css';
 
 const states={not_connected:'Not connected',pending:'Waiting for a reply',active:'Connected',declined:'Declined',ended:'Ended'};
 
@@ -55,7 +57,7 @@ function OpeningRequest({organization,partner,revision,onRefresh}) {
     })} onDone={onRefresh} button="Send interview request">
       <Field label="Hiring role"><select name="opening_id" required defaultValue=""><option value="">Choose an open role</option>{roles.data.items.map(role=><option key={role._id} value={role._id}>{role.title} · {role.domain}</option>)}</select></Field>
       <Field label="What should the other team arrange?"><textarea name="message" required minLength={10} maxLength={2000} rows={3} placeholder="Explain the candidates, interview rounds and preferred timing."/></Field>
-    </Form>:<p>No open role is available on this page. The company can create a hiring opening first.</p>)}
+    </Form>:<p>No open role is available on this page. {company?<Link className="text-action" to={'/recruitment?'+new URLSearchParams({view:'organizations',org:organization._id,section:'work',stage:'roles'})}>Create a hiring role first</Link>:'Ask this company to create an open hiring role first.'}</p>)}
     <Pages resource={roles} offset={search.offset} onOffset={offset=>setSearch(current=>({...current,offset}))} label="Available role pages"/>
   </section>;
 }
@@ -95,29 +97,33 @@ function PartnerDirectory({organization,revision,onRefresh,writable}) {
 }
 
 export default function OrganizationPartners({organization,revision,onRefresh}) {
+  const [params,setParams]=useSearchParams();
+  const tab=params.get('partnerTab')==='directory'?'directory':'requests';
+  const changeTab=next=>setParams(current=>{const query=new URLSearchParams(current);query.set('partnerTab',next);return query;});
   const [partnerOffset,setPartnerOffset]=useState(0),[requestOffset,setRequestOffset]=useState(0);
   const partners=useResource(`/organizations/${organization._id}/partnerships?offset=${partnerOffset}`,revision);
   const interviews=useResource(`/organizations/${organization._id}/collaborations?offset=${requestOffset}`,revision);
   const writable=['owner','recruiter'].includes(organization.access);
   return <>
-    <section className="recruit-panel"><h2>Partners & interview requests</h2>
-      <ol className="recruit-list"><li>Get your organization approved by the platform.</li><li>Connect with a company or college after both teams agree.</li><li>Agree on a hiring role, then invite or refer students for interviews.</li></ol>
-      {organization.verification!=='approved' && <p role="status">Your organization is {organization.verification}. Use organization settings to request platform approval before sending or accepting collaboration requests.</p>}
-    </section>
+    <div className="role-flow-next"><div><strong>Connect teams → Agree a hiring role → Refer students</strong><p>A partnership connects your teams. An accepted interview request opens a specific role for referrals.</p></div><button type="button" className="text-action" onClick={()=>changeTab(tab==='directory'?'requests':'directory')}>{tab==='directory'?'View connections & requests':'Find a new partner'}</button></div>
+    {organization.verification!=='approved' && <p role="status">Your organization is {organization.verification}. <Link className="text-action" to={'/recruitment?'+new URLSearchParams({view:'organizations',org:organization._id,section:'settings'})}>Request platform approval in Settings</Link> before sending or accepting requests.</p>}
+    <nav className="page-tabs" aria-label="Partner workspace"><button type="button" aria-current={tab==='requests'?'page':undefined} onClick={()=>changeTab('requests')}>Connections & requests</button><button type="button" aria-current={tab==='directory'?'page':undefined} onClick={()=>changeTab('directory')}>Find partners</button></nav>
+    {tab==='requests' && <>
     <section className="recruit-panel"><h2>Connections & partnership requests</h2><ResourceStatus resource={partners}/>
-      {partners.data && <ul className="recruit-list">{!partners.data.items.length && <li>No partnerships yet. Find an approved organization below.</li>}{partners.data.items.map(row=><ActivePartner key={row._id+':'+row.version} organization={organization} row={row} revision={revision} onRefresh={onRefresh} writable={writable}/>)}</ul>}
+      {partners.data && <ul className="recruit-list">{!partners.data.items.length && <li>No partnerships yet. <button type="button" className="text-action" onClick={()=>changeTab('directory')}>Find an approved partner</button></li>}{partners.data.items.map(row=><ActivePartner key={row._id+':'+row.version} organization={organization} row={row} revision={revision} onRefresh={onRefresh} writable={writable}/>)}</ul>}
       <Pages resource={partners} offset={partnerOffset} onOffset={setPartnerOffset} label="Partnership pages"/>
     </section>
     <section className="recruit-panel"><h2>Requests to conduct interviews</h2><ResourceStatus resource={interviews}/>
       {interviews.data && <ul className="recruit-list">{!interviews.data.items.length && <li>No interview requests yet. Use “Request interviews for a hiring role” under a connected partner.</li>}{interviews.data.items.map(row=><li key={row._id}>
         <div><strong>{row.opening_title}</strong><small>{row.company_name} · {row.college_name} · {states[row.status]} · {row.direction==='incoming'?'Incoming':'Outgoing'}</small></div>
         <p>{row.message}</p>{row.response && <p>Reply: {row.response}</p>}
-        {row.status==='active' && <p>Accepted. While the opening and partnership remain active, the college can refer students who accepted placement participation, passed screening and agreed to employer sharing.</p>}
+        {row.status==='active' && <div className="role-flow-next"><div><strong>Ready for student referrals</strong><p>The college can refer students who joined placements, passed screening and allowed employer sharing.</p></div><Link className="text-action" to={'/recruitment?'+new URLSearchParams({view:'organizations',org:organization._id,section:'work',...(organization.kind==='company'?{stage:'interviews',opening:row.opening_id}:{})})}>{organization.kind==='company'?'View candidate interviews':'Choose students to refer'}</Link></div>}
         {writable && <Reply path={`/collaborations/${row._id}/actions`} row={{...row,can_respond:row.can_respond && organization.verification==='approved'}} organization={organization} onRefresh={onRefresh}/>}
       </li>)}</ul>}
       <Pages resource={interviews} offset={requestOffset} onOffset={setRequestOffset} label="Interview request pages"/>
     </section>
-    <PartnerDirectory organization={organization} revision={revision} onRefresh={onRefresh} writable={writable}/>
+    </>}
+    {tab==='directory' && <PartnerDirectory organization={organization} revision={revision} onRefresh={onRefresh} writable={writable}/>}
   </>;
 }
 

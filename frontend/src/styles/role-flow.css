@@ -1,0 +1,15 @@
+.role-flow-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:1rem 0 1.4rem}
+.role-flow-stages>button{display:flex;align-items:center;gap:.8rem;text-align:left;border:1px solid var(--border-color,#d8e2dd);border-radius:1rem;padding:1rem;background:var(--surface,#fffdf8);color:var(--text-primary,#223e3a);transition:background .18s,border-color .18s,transform .18s;cursor:pointer}
+.role-flow-stages>button:hover{transform:translateY(-2px);border-color:#57958a}
+.role-flow-stages>button[aria-current="step"]{background:#e5f1ec;border-color:#569387;box-shadow:0 3px 12px #386b5810}
+.role-flow-number{display:grid;place-items:center;flex-shrink:0;width:2.2rem;height:2.2rem;border-radius:50%;background:#f0ebe1;color:#38534e;font-weight:800}
+.role-flow-stages>button[aria-current="step"] .role-flow-number{background:#296c60;color:white}
+.role-flow-stages strong,.role-flow-stages small{display:block}.role-flow-stages small{margin-top:.25rem;font-size:.78rem;line-height:1.45;color:#58716b}
+.role-flow-next{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;margin:1rem 0;padding:1.15rem 1.3rem;border-radius:1rem;border:1px solid #dbe6df;background:linear-gradient(120deg,#f5f8ef,#eef4fa)}
+.role-flow-next strong{color:#294e48}.role-flow-next p{margin:.35rem 0 0;max-width:62rem;line-height:1.6;font-size:.9rem;color:#526661}.role-flow-next>.text-action,.role-flow-next>.spar-button{flex-shrink:0}
+.role-flow-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}.role-flow-panel-heading h3{margin-bottom:.35rem}.role-flow-panel-heading p{margin:0}
+.role-flow-shortcuts{display:flex;flex-wrap:wrap;gap:.6rem;margin:.9rem 0}.role-flow-shortcuts button{padding:.45rem .8rem;border-radius:2rem;border:1px solid #dbe5de}.role-flow-shortcuts button[aria-pressed="true"]{background:#e5f1ec;border-color:#70a89b;color:#215d50}
+.role-flow-role-picker>.recruit-disclosure{margin-bottom:0}.recruit-table td>small.block{margin-top:.3rem;line-height:1.45;max-width:13rem}
+.role-flow-caution{margin-top:1.5rem;border-top:1px solid #dce4de;padding-top:.8rem}
+@media(max-width:720px){.role-flow-stages{grid-template-columns:1fr;gap:.5rem}.role-flow-stages>button{padding:.8rem 1rem}.role-flow-stages small{font-size:.75rem}.role-flow-next,.role-flow-panel-heading{align-items:flex-start;flex-direction:column}.role-flow-next{padding:1rem}.role-flow-next>.spar-button{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){.role-flow-stages>button{transition:none}.role-flow-stages>button:hover{transform:none}}

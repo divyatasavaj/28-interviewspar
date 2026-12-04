@@ -91,6 +91,22 @@ def run(client, db):
                "candidate_user_id": outsider["id"], "candidate_email": "listing-outsider@example.com", "interviewer_id": outsider["id"]}
     db.recruitment_bookings.insert_one(foreign)
 
+    admin_ids=[]
+    for offset in range(0,138,25):
+        result=call("GET", "/admin/bookings?sort=newest&offset="+str(offset),operator)
+        assert result["total"]==138
+        admin_ids.extend(item["_id"] for item in result["items"])
+    check("Administrator can reach all interviews across organizations beyond the first hundred",len(set(admin_ids))==138)
+    call("GET", "/admin/bookings",owner,status=403)
+    call("GET", "/admin/bookings",viewer,status=403)
+    check("Company owners and viewers cannot use the administrator interview listing",True)
+
+    summary=call("GET", "/action-summary",owner)
+    release=next(item for item in summary["actions"] if item["label"]=="Reviewed feedback to release")
+    from urllib.parse import parse_qs
+    destination=parse_qs(release["path"].split("?",1)[1])
+    check("Pending feedback links directly to matching company interviews",destination["stage"]==["interviews"] and destination["status"]==["reviewed"] and destination["org"]==[org_id])
+
     for actor, path, label in [(candidate, "/my-bookings?role=candidate", "candidate"),
                                (expert, "/my-bookings?role=interviewer", "interviewer"),
                                (owner, f"/organizations/{org_id}/bookings?sort=newest", "company")]:

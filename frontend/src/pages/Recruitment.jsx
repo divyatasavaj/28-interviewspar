@@ -66,9 +66,11 @@ export default function Recruitment() {
     const query=new URLSearchParams(next);
     navigate({pathname:'/recruitment',search:'?'+query,hash:''},{replace});
   }
-  const currentSection=params.get('section');
-  const currentOpening=params.get('opening');
-  const parentQuery={view,...(selectedId?{org:selectedId}:{}),...(currentSection?{section:currentSection}:{}),...(currentOpening?{opening:currentOpening}:{})};
+  const parentQuery=Object.fromEntries(params);
+  delete parentQuery.interview;
+  delete parentQuery.invite;
+  parentQuery.view=view;
+  if(view==='organizations' && selectedId)parentQuery.org=selectedId;
   const openInterview=id=>change({...parentQuery,interview:id});
   const closeInterview=()=>change(parentQuery);
   const afterAcceptance=(result,invitation,accepted)=>{
@@ -79,9 +81,9 @@ export default function Recruitment() {
   const selectedOrganization=workspace.data?.organizations.find(org=>org._id===selectedId);
   const headings={
     inbox:['My interviews','Accept invitations, share availability, join interviews and view released feedback.'],
-    organizations:selectedOrganization?.kind==='college'?['College placements','Screen students, refer them to partner companies and follow consented placement progress.']:['Company hiring','Create an opening, invite candidates, book interviews and review evaluations.'],
-    professional:['Interviewer workspace','Manage your assignments, availability, evaluations and earnings.'],
-    admin:['Platform administration','Review verification, oversee interviews and manage test finance and support cases.'],
+    organizations:selectedOrganization?.kind==='college'?['College placements','Invite students → Screen → Refer to a company → Track progress.']:['Company hiring','Create role → Invite candidates → Book interview → Review → Decide.'],
+    professional:['Interviewer workspace','Accept assignment → Join interview → Submit evaluation.'],
+    admin:['Platform administration','Verify organizations and interviewers → Prepare quotes → Resolve issues.'],
     setup:['Set up a workspace','Choose this only if you want to hire, coordinate placements or conduct interviews.'],
   };
   const [title,description]=headings[view];
@@ -91,7 +93,6 @@ export default function Recruitment() {
     <main className="workspace-page recruit-page page-enter">
       <header className="page-heading"><div><p className="section-kicker">Recruitment workspace</p><h1>{title}</h1><p>{description}</p></div>
         <button className="text-action" type="button" disabled={workspace.loading} onClick={refreshWorkspace}>Refresh</button></header>
-      {(view==='admin' || view==='professional' || (view==='organizations' && selectedOrganization?.kind==='company')) && <p className="recruit-test-banner" role="status"><strong>Financial test mode</strong> · No real charges, transfers or payouts. Interviews use company-provided meeting links.</p>}
       <ResourceStatus resource={workspace}/>
       {notice && <div className="recruit-save-notice" role="status"><span>{notice}</span><button type="button" className="text-action" aria-label="Dismiss confirmation" onClick={()=>setNotice('')}>Dismiss</button></div>}
       {workspace.data && <>
@@ -115,7 +116,7 @@ export default function Recruitment() {
           {!['company','college'].includes(params.get('kind')) && <details className="recruit-panel recruit-disclosure" open={params.get('kind')==='interviewer'}><summary>Conduct interviews as a professional</summary><ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/></details>}
         </>}
         {showList && view==='admin' && user.admin && <Administration revision={revision} onRefresh={refresh} onOpen={openInterview} userId={user.id}/>}
-        {!!cases.data?.items.length && view!=='admin' && <details className="recruit-panel recruit-disclosure"><summary>My support cases</summary>
+        {showList && !!cases.data?.items.length && view!=='admin' && <details className="recruit-panel recruit-disclosure"><summary>My support cases</summary>
           {cases.data.items.map(item=><article key={item._id}><h3>{item.kind.replaceAll('_',' ')} · {item.status}</h3><p>{item.message}</p><small>{dateLabel(item.created_at)}</small>{item.resolution && <p>{item.resolution}</p>}</article>)}
         </details>}
       </>}

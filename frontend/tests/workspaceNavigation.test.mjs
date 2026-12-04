@@ -33,7 +33,7 @@ test('work navigation removes unrelated student and onboarding pages for all sta
     assert.equal(links.some(([,to])=>['/dashboard','/preparation','/resume-intelligence','/recruitment?view=setup'].includes(to)),false);
     const menu=workspaceAccountLinks(roles[role],at('/recruitment'));
     assert.equal(menu.some(([name])=>name==='Personal practice'),true);
-    assert.equal(menu.some(([name])=>name==='Workspace setup'),true);
+    assert.equal(menu.some(([,to])=>to==='/recruitment?view=setup'),false);
     assert.equal(menu.some(([name])=>/Resume|Voice/.test(name)),false);
   }
 });

@@ -4,6 +4,7 @@ import {dateLabel,iso,localInput,readWindow,request,statusLabel,text} from '../.
 import {useResource} from './useRecruitmentResource';
 import {CaseForm,FinancialControls,QuoteBreakdown,Statement} from './Finance';
 import QualityReview from './QualityReview';
+import '../../styles/role-flow.css';
 
 export function Assignment({booking,professionals,onRefresh}) {
   const [professionalId,setProfessionalId]=useState(booking.interviewer_id || '');
@@ -159,7 +160,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       <p>{booking.candidate_name} · {booking.round_label} · {statusLabel(booking.status)}</p></div>
       <button type="button" className="text-action" onClick={onClose}>Close details</button></header>
     <ResourceStatus resource={record}/>
-    <p className="recruit-step">{nextStep(booking)}</p>
+    <div className="role-flow-next"><div><strong>Your next step</strong><p>{nextStep(booking)}</p></div></div>
     <p>{dateLabel(booking.start)}{booking.end && ' – '+dateLabel(booking.end)} · {booking.interviewer_name || 'Interviewer not assigned'}</p>
     {(booking.calendar_available ?? (booking.start && booking.end && ['owner','recruiter','viewer','admin','candidate','interviewer'].includes(booking.access) && ['scheduled','in_progress','evaluated','reviewed','correction_requested','no_show'].includes(booking.status))) && <CalendarDownload booking={booking}/>}
     <details className="recruit-disclosure"><summary>Interview requirements and rubric</summary>
@@ -177,8 +178,11 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     {staff && ['awaiting_assignment','declined','offered','scheduled'].includes(booking.status) && <>
       <ResourceStatus resource={pool}/>{pool.data && <Assignment key={JSON.stringify([booking._id,booking.interviewer_id,booking.start,booking.end,booking.meeting_url])} booking={booking} professionals={pool.data.items} onRefresh={onRefresh}/>}
     </>}
-    <QuoteBreakdown quote={booking.quote}/>
-    {booking.finance && <p>{'collection_status' in booking.finance && <>Test collection: {statusLabel(booking.finance.collection_status)} </>}{'payout_status' in booking.finance && <>Test payout: {statusLabel(booking.finance.payout_status)}</>}</p>}
+    {booking.quote && <details className="recruit-disclosure" open={booking.status==='offered'}><summary>{booking.access==='interviewer'?'Agreed compensation':'Quotation & test payment status'}</summary>
+      <p className="recruit-help">Test records only. Real payments and payouts are disabled.</p>
+      <QuoteBreakdown quote={booking.quote}/>
+      {booking.finance && <p>{'collection_status' in booking.finance && <>Test collection: {statusLabel(booking.finance.collection_status)} </>}{'payout_status' in booking.finance && <>Test payout: {statusLabel(booking.finance.payout_status)}</>}</p>}
+    </details>}
     {['owner','admin'].includes(booking.access) && booking.quote && !booking.quote.approved_at &&
       <SimpleAction path={'/bookings/'+booking._id+'/quote/approve'} body={{version:booking.version}} label="Approve test quotation" onDone={onRefresh}/>}
     {booking.access==='interviewer' && booking.status==='offered' && <>
@@ -193,7 +197,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     {booking.access==='interviewer' && ['in_progress','correction_requested'].includes(booking.status) && (
       booking.candidate_joined_at && booking.interviewer_joined_at ? <EvaluationForm key={booking._id+':'+(booking.evaluation?.revision || 0)} booking={booking} onRefresh={onRefresh}/>
         : <p>Both participants must confirm attendance before the evaluation is submitted.</p>)}
-    <EvaluationView booking={booking}/>
+    {(booking.evaluation || ['evaluated','reviewed','correction_requested'].includes(booking.status)) && <EvaluationView booking={booking}/>}
     <QualityReview booking={booking} onRefresh={onRefresh}/>
     {staff && booking.status==='evaluated' && <SimpleAction path={path} body={{version:booking.version,action:'review'}} label="Approve evaluation review" onDone={onRefresh}/>}
     {staff && ['evaluated','reviewed'].includes(booking.status) && <ActionReason path={path} version={booking.version} action="request_correction" label="Request evaluation correction" minLength={10} onDone={onRefresh}/>}
@@ -213,8 +217,8 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       <ActionReason path={path} version={booking.version} action="no_show" label="Record no-show" onDone={onRefresh}/>}
     {['owner','recruiter','interviewer','admin'].includes(booking.access) && booking.quote_id &&
       <Statement bookingId={booking._id} revision={revision}/>}
-    {['owner','recruiter','candidate','interviewer','admin'].includes(booking.access) && <CaseForm bookingId={booking._id} onRefresh={onRefresh}/>}
-    {oversight && <><ResourceStatus resource={policies}/>{policies.data && <FinancialControls booking={booking} policies={policies.data.items} onRefresh={onRefresh}/>}</>}
+    {['owner','recruiter','candidate','interviewer','admin'].includes(booking.access) && <div className="role-flow-caution"><CaseForm bookingId={booking._id} onRefresh={onRefresh}/></div>}
+    {oversight && <details className="recruit-disclosure" open={booking.status==='offered' && !booking.quote}><summary>Manage test quotation & settlement</summary><ResourceStatus resource={policies}/>{policies.data && <FinancialControls booking={booking} policies={policies.data.items} onRefresh={onRefresh}/>}</details>}
   </section>;
 }
 

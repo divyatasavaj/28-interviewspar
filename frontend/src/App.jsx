@@ -3,8 +3,6 @@ import { lazy } from "react"
 import ProtectedRoute from "./components/ProtectedRoute"
 import RouteScreen from "./components/RouteScreen"
 import { WorkspaceProvider } from "./WorkspaceContext"
-const DemoWorkspace = import.meta.env.VITE_DEMO_MODE === 'true'
-  ? lazy(() => import("./components/DemoWorkspace")) : null
 const GuidedDemo = lazy(() => import("./pages/GuidedDemo"))
 const Home = lazy(() => import("./pages/Home"))
 const FeaturesPage = lazy(() => import("./pages/FeaturesPage"))
@@ -32,7 +30,6 @@ export default function App() {
     <BrowserRouter>
       <WorkspaceProvider>
       <RouteScreen>
-      {DemoWorkspace && <DemoWorkspace />}
       <Routes>
         <Route path="/preparation" element={<ProtectedRoute><Preparation /></ProtectedRoute>} />
         <Route path="/recruitment" element={<ProtectedRoute><Recruitment /></ProtectedRoute>} />

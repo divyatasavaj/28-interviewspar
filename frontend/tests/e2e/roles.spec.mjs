@@ -30,6 +30,8 @@ for(const [role,path,heading] of roles){
       await expect(page.getByRole('region',{name:'Your next steps'})).toBeVisible();
     }
     await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+    await expect(page.getByRole('complementary',{name:'Demo workspace'})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:/switch.*account/i})).toHaveCount(0);
     expect(errors).toEqual([]);
     await page.reload();
     await expect(page).not.toHaveURL(/\/login$/);
@@ -38,6 +40,7 @@ for(const [role,path,heading] of roles){
 
 test('college previews errors then confirms a valid import',async({page})=>{
   await login(page,'college');
+  await page.getByText('Add students to your roster',{exact:true}).click();
   await page.getByText('Import students from CSV',{exact:true}).click();
   await page.getByLabel('Student CSV content').fill('name,email\nOne,bad-email\nTwo,same@example.com\nThree,same@example.com');
   await page.getByRole('button',{name:'Preview students',exact:true}).click();
@@ -64,12 +67,37 @@ test('learner can change future employer sharing from My interviews',async({page
 
 test('admin can check readiness and reminder settings without changing providers',async({page})=>{
   await login(page,'admin');
+  await page.getByRole('button',{name:'Settings & records',exact:true}).click();
   await page.getByText('Service readiness & monitoring',{exact:true}).click();
   await page.getByRole('button',{name:'Check services',exact:true}).click();
   await expect(page.getByText('Database reachable; transactional recruitment is available.',{exact:true})).toBeVisible();
   await page.getByText('Request timing & reminders',{exact:true}).click();
   await expect(page.getByLabel('Response target (days)')).toHaveValue('7');
   await expect(page.getByText('Test mode · Real payments disabled',{exact:true})).toBeVisible();
+});
+
+test('company next-step links filter interviews and keep context after opening one',async({page})=>{
+  await login(page,'company');
+  await page.getByRole('link',{name:/Candidates to book \(/}).click();
+  await expect(page).toHaveURL(/stage=interviews/);
+  await expect(page.getByLabel('Filter progress')).toHaveValue('awaiting_assignment');
+  await page.getByRole('button',{name:'Assign interviewer',exact:true}).first().click();
+  await expect(page.getByText('Your next step',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Close details',exact:true}).click();
+  await expect(page.getByLabel('Filter progress')).toHaveValue('awaiting_assignment');
+  await page.reload();
+  await expect(page.getByLabel('Filter progress')).toHaveValue('awaiting_assignment');
+});
+
+test('interviewer can find availability without losing their assignment workspace',async({page})=>{
+  await login(page,'interviewer');
+  await page.getByRole('button',{name:'Profile & availability',exact:true}).click();
+  await page.getByText('Manage availability',{exact:true}).click();
+  await expect(page.getByRole('button',{name:'Replace availability windows',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Interviewer profile & availability',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'My interviews',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Assigned interviews',exact:true})).toBeVisible();
 });
 
 test('account security and privacy review remain in existing pages',async({page})=>{

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
-import {bookingListPath} from '../src/utils/recruitmentListings.js';
+import {bookingFiltersFromSearch,bookingListPath} from '../src/utils/recruitmentListings.js';
 import {recruitmentView} from '../src/utils/recruitmentNavigation.js';
 
 let server,BookingPagination,BookingFilters,RouteErrorBoundary;
@@ -25,9 +25,20 @@ test('booking searches encode text and preserve participant role and page',()=>{
   assert.equal(bookingListPath(null,{}),null);
 });
 
-test('older active bookings still open the relevant workspace outside the preview',()=>{
-  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[],has_active_candidate_bookings:true}),'inbox');
+test('mixed-role accounts retain work home while participant links remain available',()=>{
+  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[],has_active_candidate_bookings:true}),'organizations');
+  assert.equal(recruitmentView('inbox',{organizations:[{}],bookings:[],has_active_candidate_bookings:true}),'inbox');
   assert.equal(recruitmentView(null,{bookings:[],has_interviewer_bookings:true}),'professional');
+});
+
+test('next-step links and back navigation restore the relevant interview filter',()=>{
+  const filters=bookingFiltersFromSearch('?view=organizations&stage=interviews&status=evaluated&q=Aanya&sort=newest&offset=25');
+  const path=bookingListPath('/organizations/company/bookings',filters);
+  const query=new URL('http://local'+path).searchParams;
+  assert.equal(query.get('status'),'evaluated');
+  assert.equal(query.get('q'),'Aanya');
+  assert.equal(query.get('offset'),'25');
+  assert.deepEqual(bookingFiltersFromSearch('?status=unknown&offset=-10&sort=bad'),{q:'',status:'all',sort:'upcoming',offset:0});
 });
 
 test('pagination exposes older results and disables unavailable pages',()=>{

@@ -75,9 +75,9 @@ def save_policy(
     return transact(db, save)
 
 
-def org_path(org_id, section="partners"):
+def org_path(org_id, section="partners", **filters):
     return "/recruitment?" + urlencode(
-        {"view": "organizations", "org": org_id, "section": section}
+        {"view": "organizations", "org": org_id, "section": section, **filters}
     )
 
 
@@ -377,11 +377,17 @@ def action_summary(db=Depends(recruitment_db), user=Depends(require_user)):
             "recruitment_bookings",
             {
                 "org_id": org_id,
-                "status": {"$in": ["awaiting_assignment", "declined"]},
+                "status": "awaiting_assignment",
                 "candidate_user_id": {"$ne": uid},
                 "interviewer_id": {"$ne": uid},
             },
-            org_path(org_id, "work"),
+            org_path(org_id, "work", stage="interviews", status="awaiting_assignment"),
+        )
+        add(
+            "Declined offers to reassign",
+            "recruitment_bookings",
+            {"org_id": org_id, "status": "declined", "candidate_user_id": {"$ne": uid}, "interviewer_id": {"$ne": uid}},
+            org_path(org_id, "work", stage="interviews", status="declined"),
         )
         add(
             "Evaluations to review",
@@ -392,7 +398,19 @@ def action_summary(db=Depends(recruitment_db), user=Depends(require_user)):
                 "candidate_user_id": {"$ne": uid},
                 "interviewer_id": {"$ne": uid},
             },
-            org_path(org_id, "work"),
+            org_path(org_id, "work", stage="interviews", status="evaluated"),
+        )
+        add(
+            "Offers and quotation approvals",
+            "recruitment_bookings",
+            {"org_id": org_id, "status": "offered", "candidate_user_id": {"$ne": uid}, "interviewer_id": {"$ne": uid}},
+            org_path(org_id, "work", stage="interviews", status="offered"),
+        )
+        add(
+            "Reviewed feedback to release",
+            "recruitment_bookings",
+            {"org_id": org_id, "status": "reviewed", "released_evaluation": None, "candidate_user_id": {"$ne": uid}, "interviewer_id": {"$ne": uid}},
+            org_path(org_id, "work", stage="interviews", status="reviewed"),
         )
         add(
             "Ownership handover",
@@ -415,16 +433,16 @@ def action_summary(db=Depends(recruitment_db), user=Depends(require_user)):
         "Interview offers",
         "recruitment_bookings",
         {"interviewer_id": uid, "status": "offered"},
-        "/recruitment?view=professional",
+        "/recruitment?view=professional&section=assignments&status=offered",
     )
     add(
-        "Evaluations to submit",
+        "Evaluations to submit or correct",
         "recruitment_bookings",
         {
             "interviewer_id": uid,
             "status": {"$in": ["in_progress", "correction_requested"]},
         },
-        "/recruitment?view=professional",
+        "/recruitment?view=professional&section=assignments",
     )
     if admin(user):
         actual_orgs = [
@@ -437,19 +455,19 @@ def action_summary(db=Depends(recruitment_db), user=Depends(require_user)):
             "Organization approval",
             "recruitment_organizations",
             {"verification": "pending", "_id": {"$nin": actual_orgs}},
-            "/recruitment?view=admin",
+            "/recruitment?view=admin&section=organizations",
         )
         add(
             "Professional verification",
             "recruitment_professionals",
             {"status": "pending", "_id": {"$ne": uid}},
-            "/recruitment?view=admin",
+            "/recruitment?view=admin&section=interviewers",
         )
         add(
             "Quotations to prepare",
             "recruitment_bookings",
             {"status": "offered", "quote_id": None},
-            "/recruitment?view=admin",
+            "/recruitment?view=admin&section=interviews",
         )
         add(
             "Privacy requests",

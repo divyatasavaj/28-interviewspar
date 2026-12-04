@@ -57,6 +57,6 @@ export function workspaceAccountLinks(user, location) {
     ...(practice ? [['Resume & projects','/account?tab=resume']] : [['Personal practice','/dashboard']]),
     [practice ? 'Voice & preferences' : 'Preferences',practice ? '/account?tab=preferences&practice=1' : '/account?tab=preferences'],
     ['Data & privacy','/privacy/requests'],
-    ['Workspace setup','/recruitment?view=setup'],
+    ...(isPracticeAccount(user) ? [['Set up a work account','/recruitment?view=setup']] : []),
   ];
 }

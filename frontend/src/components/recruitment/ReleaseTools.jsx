@@ -9,9 +9,9 @@ export function ActionSummary({revision}) {
   if(resource.error)return <p role="alert">Pending actions could not be loaded. <button type="button" className="text-action" onClick={resource.retry}>Retry</button></p>;
   if(!resource.data)return null;
   const {total,actions,unread}=resource.data;
-  return <section className="recruit-panel recruit-action-summary" aria-label="Your next steps"><h2>{total?total+' pending '+(total===1?'action':'actions'):'You’re up to date'}</h2>
+  return <section className="recruit-panel recruit-action-summary" aria-label="Your next steps"><h2>{total?'Needs your attention':'No pending requests'}</h2>
     {actions.length>0 && <ul className="recruit-list">{actions.map((item,index)=><li key={item.path+item.label+index}><Link className="text-action" to={item.path}>{item.label} ({item.count})</Link></li>)}</ul>}
-    {unread>0 && <p className="recruit-help">{unread} unread updates below.</p>}
+    {unread>0 && <p className="recruit-help">{unread} unread {unread===1?'update':'updates'}. Open Updates to read them.</p>}
   </section>;
 }
 

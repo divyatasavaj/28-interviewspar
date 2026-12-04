@@ -7,7 +7,13 @@ export function bookingActionLabel(item) {
   const staff=['owner','recruiter','admin'].includes(item.access);
   if(staff && ['awaiting_assignment','declined'].includes(item.status))return 'Assign interviewer';
   if(staff && item.status==='evaluated')return 'Review evaluation';
+  if(staff && item.status==='reviewed')return item.feedback_up_to_date?'View decision':'Decide & release feedback';
+  if(staff && item.status==='invited')return 'View invitation';
+  if(staff && item.status==='offered')return !item.quote && item.access==='admin'?'Prepare quotation':item.quote && !item.quote.approved_at && item.access==='owner'?'Approve quotation':'View assignment status';
   if(item.access==='interviewer' && item.status==='offered')return 'Review interview offer';
+  if(item.access==='interviewer' && item.status==='correction_requested')return 'Update evaluation';
+  if(item.access==='interviewer' && item.status==='in_progress')return 'Submit evaluation';
+  if(['candidate','interviewer'].includes(item.access) && item.status==='scheduled')return 'Join interview';
   if(['candidate','college'].includes(item.access) && item.feedback_released)return 'View released feedback';
   return 'Open interview';
 }

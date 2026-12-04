@@ -532,6 +532,16 @@ def placement_progress(org_id: str, student_id: str | None = None,
     return booking_page(db, booking_query(scope, status, q), user, offset, limit, sort)
 
 
+@router.get("/admin/bookings")
+def admin_bookings(offset: int = Query(0, ge=0, le=1000000),
+        limit: int = Query(25, ge=1, le=100), q: str = Query("", max_length=120),
+        status: Literal["all", "invited", "awaiting_assignment", "offered", "declined", "scheduled", "in_progress", "correction_requested", "evaluated", "reviewed", "cancelled", "no_show"] = "all",
+        sort: Literal["upcoming", "newest"] = "upcoming",
+        db=Depends(recruitment_db), user=Depends(require_user)):
+    require_admin(user)
+    return booking_page(db, booking_query({}, status, q), user, offset, limit, sort)
+
+
 @router.get("/admin")
 def administration(db=Depends(recruitment_db), user=Depends(require_user)):
     require_admin(user)

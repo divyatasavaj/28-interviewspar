@@ -31,19 +31,19 @@ function UpdateList({revision,onOpen,onChange}) {
         <button className="text-action" type="button" disabled={!resource.data.has_more || resource.loading} onClick={()=>setOffset(value=>value+20)}>Next updates</button></nav>
     </>}
     <ResourceStatus resource={settings}/>
-    {settings.data && <Form key={String(settings.data.email_enabled)} title="Interview email updates" button="Save email preference"
+    {settings.data && <details className="recruit-disclosure"><summary>Email preferences</summary><Form key={String(settings.data.email_enabled)} title="Interview email updates" button="Save email preference"
       submit={form=>request('/notification-settings',{email_enabled:form.get('email_enabled')==='on'},'PUT')} onDone={()=>setLocal(value=>value+1)}>
       <Field label="Also email me booking changes and feedback updates"><input type="checkbox" name="email_enabled" defaultChecked={settings.data.email_enabled} disabled={!settings.data.email_verified}/></Field>
       {!settings.data.email_verified && <p>Verify your email before enabling delivery.</p>}
       {!settings.data.email_available && <p className="recruit-help">Email delivery is not configured on this installation. Updates remain available here.</p>}
       <p className="recruit-help">Email updates start with new activity after you enable them. You can turn them off here.</p>
-    </Form>}
+    </Form></details>}
   </>;
 }
 
 export default function Notifications({revision,onOpen,onChange}) {
   const [open,setOpen]=useState(false);
-  return <section className="recruit-panel"><button type="button" className="text-action" aria-expanded={open} aria-controls="recruitment-updates" onClick={()=>setOpen(value=>!value)}>{open?'Hide updates':'Updates & email preferences'}</button>
+  return <section className="recruit-panel"><button type="button" className="text-action" aria-expanded={open} aria-controls="recruitment-updates" onClick={()=>setOpen(value=>!value)}>{open?'Hide updates':'Updates'}</button><p className="recruit-help">Invitations, booking changes and feedback in one place.</p>
     {open && <div id="recruitment-updates"><h2>Interview updates</h2><p>Follow proposed times, confirmations, cancellations, and released feedback.</p><UpdateList revision={revision} onOpen={onOpen} onChange={onChange}/></div>}
   </section>;
 }

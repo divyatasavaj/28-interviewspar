@@ -12,11 +12,12 @@ test('recruitment opens the relevant workspace instead of an empty invitation li
   assert.equal(recruitmentView(null,{}),'inbox');
 });
 
-test('explicit tabs and pending invitations retain their intended destination',()=>{
+test('explicit interview links work while the default stays with the primary work role',()=>{
   assert.equal(recruitmentView('inbox',{user:{admin:true}}),'inbox');
   assert.equal(recruitmentView('admin',{}),'inbox');
-  assert.equal(recruitmentView(null,{user:{admin:true},invitations:[{}]}),'inbox');
-  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'scheduled'}]}),'inbox');
+  assert.equal(recruitmentView(null,{user:{admin:true},invitations:[{}]}),'admin');
+  assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'scheduled'}]}),'organizations');
+  assert.equal(recruitmentView('inbox',{organizations:[{}],bookings:[{access:'candidate',status:'scheduled'}]}),'inbox');
   assert.equal(recruitmentView(null,{organizations:[{}],bookings:[{access:'candidate',status:'reviewed'}]}),'organizations');
 });
 
