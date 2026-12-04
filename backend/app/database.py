@@ -127,6 +127,15 @@ def init_db():
         db.privacy_requests.create_index([("user_id", 1), ("created_at", -1)])
         db.privacy_requests.create_index([("status", 1), ("created_at", -1)])
 
+        db.privacy_requests.create_index("user_id", unique=True, name="one_active_account_deletion", partialFilterExpression={"account_deletion_active": True})
+        db.auth_challenges.create_index("expires_at", expireAfterSeconds=0)
+        db.auth_challenges.create_index([("user_id", 1), ("used", 1)])
+        db.recruitment_ownership_transfers.create_index([("to_user_id", 1), ("status", 1), ("expires_at", 1)])
+        db.recruitment_imports.create_index([("org_id", 1), ("created_at", -1)])
+        db.recruitment_partnerships.create_index([("status", 1), ("created_at", 1)])
+        db.recruitment_collaborations.create_index([("status", 1), ("created_at", 1)])
+        db.account_erasures.create_index([("completed_at", 1), ("last_reconciled_at", 1)])
+        db.operations_runs.create_index([("kind", 1), ("completed_at", -1)])
         print("MongoDB indexes created")
     except Exception:
         raise RuntimeError(

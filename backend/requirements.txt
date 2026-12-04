@@ -2,6 +2,7 @@ fastapi
 uvicorn
 pymongo[srv]
 bcrypt
+cryptography>=46,<53
 python-jose[cryptography]
 python-multipart
 pydantic[email]

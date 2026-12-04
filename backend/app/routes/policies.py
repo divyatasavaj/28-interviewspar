@@ -75,13 +75,18 @@ def resolve_request(request_id: str, body: RequestResolution, db=Depends(policy_
         raise HTTPException(404, "Request not found.")
     if row["status"] in {"resolved", "declined"}:
         raise HTTPException(409, "This request is closed. A new request can be submitted for further review.")
+    if row.get("deletion_confirmed_at") and body.status == "resolved":
+        raise HTTPException(409, "Use the reviewed deletion action to complete a confirmed account deletion.")
     if row["version"] != body.version:
         raise HTTPException(409, "Request changed. Refresh before responding.")
     event = {"status": body.status, "response": body.response, "at": now(), "reviewer_id": user_id(user)}
     updated = db.privacy_requests.update_one({"_id": request_id, "version": body.version}, {
-        "$set": {"status": body.status, "response": body.response, "updated_at": event["at"]},
+        "$set": {"status": body.status, "response": body.response, "updated_at": event["at"], **({"account_deletion_active": False} if body.status == "declined" else {})},
         "$inc": {"version": 1}, "$push": {"history": event},
     })
     if updated.modified_count != 1:
         raise HTTPException(409, "Request changed. Refresh before responding.")
+    if row.get("deletion_confirmed_at") and body.status == "declined":
+        from bson import ObjectId
+        db.users.update_one({"_id": ObjectId(row["user_id"])}, {"$unset": {"deletion_pending": ""}})
     return {"message": "Response saved. Only mark resolved after the requested work has actually been completed."}

@@ -61,6 +61,8 @@ def account_for(db, recipient, session=None):
 
 def notify_event(db, actor, event, booking_id, session=None, details=None):
     if event not in EVENTS:
+        from app.recruitment.workflow_updates import workflow_event
+        workflow_event(db, actor, event, booking_id, session)
         return
     # Some audit entities (for example a quotation) belong to a booking. Keep
     # the original audit entity while targeting its explicitly linked booking.
@@ -97,6 +99,9 @@ def notify_event(db, actor, event, booking_id, session=None, details=None):
 
 
 def accessible(db, notification, user):
+    if notification.get("entity_type"):
+        from app.recruitment.workflow_updates import workflow_accessible
+        return workflow_accessible(db, notification, user)
     booking = db.recruitment_bookings.find_one({"_id": notification["booking_id"]})
     if not booking:
         return False
@@ -121,7 +126,8 @@ def notifications(offset: int = Query(0, ge=0, le=100000), limit: int = Query(20
     rows = list(db.recruitment_notifications.find(query).sort([("created_at", -1), ("_id", -1)]).skip(offset).limit(limit + 1))
     # Recheck access after company membership, assignment or college sharing changes.
     items = [{**{field: row.get(field) for field in ("_id", "title", "message", "created_at", "read_at", "email_state")},
-              "booking_id": None if row["audience"] == "former_interviewer" else row["booking_id"]}
+              "booking_id": None if row.get("audience") == "former_interviewer" else row.get("booking_id"),
+              "path": row.get("path")}
              for row in rows[:limit] if accessible(db, row, user)]
     return {"items": items, "offset": offset, "limit": limit, "has_more": len(rows) > limit}
 
@@ -173,7 +179,9 @@ def deliver_notifications(db, stamp=None, batch_size=20):
             db.recruitment_notifications.update_one(claim, {"$set": {"email_state": "suppressed"}, "$unset": {"lease_until": ""}})
             continue
         try:
-            path = '/recruitment?view=professional' if row["audience"] == "former_interviewer" else '/recruitment?interview=' + row["booking_id"]
+            path = row.get('path') or ('/recruitment?view=professional' if row.get("audience") == "former_interviewer" else '/recruitment?interview=' + row["booking_id"])
+            if not path.startswith('/') or path.startswith('//'):
+                raise ValueError('Invalid notification destination')
             send_email(user["email"], row["title"] + " · InterviewSpar",
                        row["message"] + "\n" + app_url(path)
                        + "\n\nManage email updates in Recruitment → Updates.")
@@ -190,6 +198,10 @@ def deliver_notifications(db, stamp=None, batch_size=20):
 async def notification_loop(db):
     while True:
         try:
+            from app.erasure import reconcile_recent_erasures
+            await asyncio.to_thread(reconcile_recent_erasures, db)
+            from app.recruitment.workflow_updates import generate_reminders
+            await asyncio.to_thread(generate_reminders, db)
             await asyncio.to_thread(deliver_notifications, db)
         except Exception:
             logger.warning("Interview update delivery check failed")

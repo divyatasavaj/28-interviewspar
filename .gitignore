@@ -20,3 +20,10 @@ blockchain/cache/
 *.pyc
 .DS_Store
 backend/.demo/
+
+# Encrypted backups and private operator keys stay outside source control.
+*.isbackup
+*.isjournal
+*.fernet.key
+frontend/test-results/
+frontend/playwright-report/

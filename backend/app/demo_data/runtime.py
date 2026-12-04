@@ -69,6 +69,19 @@ def persistent_secret():
     return path.read_text(encoding="utf8").strip()
 
 
+def persistent_mfa_key():
+    from cryptography.fernet import Fernet
+    STATE.mkdir(parents=True, exist_ok=True)
+    path = STATE / "mfa.fernet.key"
+    try:
+        descriptor = os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "wb") as output:
+            output.write(Fernet.generate_key())
+    except FileExistsError:
+        pass
+    return path.read_text().strip()
+
+
 def environment(uri, database, origin="http://127.0.0.1:5174", runner=True):
     # Validate the database without opening or selecting the normal app database.
     class Target:
@@ -77,6 +90,7 @@ def environment(uri, database, origin="http://127.0.0.1:5174", runner=True):
     values = dotenv_values(ROOT / "backend" / ".env")
     result = {**os.environ, "MONGODB_URL": uri, "MONGODB_DATABASE": database,
               "JWT_SECRET": persistent_secret(), "CLIENT_ORIGIN": origin,
+              "MFA_ENCRYPTION_KEY": persistent_mfa_key(), "ADMIN_MFA_REQUIRED": "false", "APP_ENV": "development",
               "APP_DEMO_MODE": "true", "VITE_DEMO_MODE": "true",
               "PUBLIC_APP_URL": origin, "SMTP_HOST": "", "SMTP_FROM": "",
               "SMTP_USERNAME": "", "SMTP_PASSWORD": "", "GROQ_API_KEY": "",

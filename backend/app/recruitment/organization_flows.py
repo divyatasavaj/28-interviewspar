@@ -94,7 +94,7 @@ def college_interview_status(booking):
 
 @router.get("/organizations/{org_id}/student-status")
 def student_status(org_id: str, q: str = Query("", max_length=120),
-        participation: Literal["all", "invited", "accepted", "declined"] = "all",
+        participation: Literal["all", "invited", "accepted", "declined", "withdrawn"] = "all",
         screening: Literal["all", "pending", "passed", "not_selected"] = "all",
         offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
         db=Depends(flow_db), user=Depends(require_user)):

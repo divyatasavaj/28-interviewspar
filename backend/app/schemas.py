@@ -37,7 +37,10 @@ class LoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    access_token: str
+    access_token: str | None = None
+    mfa_required: bool = False
+    enrollment_required: bool = False
+    challenge_token: str | None = None
     token_type: str = "bearer"
 
 

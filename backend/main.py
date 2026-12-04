@@ -2,6 +2,8 @@
 
 import asyncio
 import os
+import logging
+from uuid import uuid4
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from time import monotonic
@@ -10,6 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from app.database import init_db, client, db
+from app.auth import decode_token
+from bson import ObjectId
 from app.reminders import reminder_loop
 from app.body_limit import BodyLimitMiddleware
 from app.routes.account_email import router as account_email
@@ -48,6 +52,11 @@ async def lifespan(app):
         client.close()
 
 
+from app.recruitment import release_flows, workflow_updates
+from app.routes.account_security import router as account_security
+from app.routes.account_erasure import router as account_erasure
+from app.operations import router as operations, record_response
+
 app = FastAPI(title="InterviewSpar API", version="2.0", lifespan=lifespan)
 app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(
@@ -61,7 +70,7 @@ app.add_middleware(
 )
 for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance,
                recruitment_scheduling, recruitment_templates, recruitment_notifications, recruitment_quality,
-               recruitment_partnerships, recruitment_opportunities, recruitment_organization_flows, policies]:
+               recruitment_partnerships, recruitment_opportunities, recruitment_organization_flows, release_flows.router, workflow_updates.router, account_security, account_erasure, operations, policies]:
     app.include_router(router, prefix="/api")
 
 # Bounded process-local protection; production ingress should also enforce limits.
@@ -93,11 +102,21 @@ async def protect_requests(request: Request, call_next):
             if request.method == "POST"
             and request.url.path
             in {"/api/auth/signup", "/api/auth/login", "/api/auth/change-password",
+                "/api/auth/security/enroll", "/api/auth/security/confirm", "/api/auth/security/verify", "/api/auth/security/disable", "/api/auth/security/recovery-codes",
                 "/api/auth/forgot-password", "/api/auth/reset-password",
                 "/api/auth/verify-email", "/api/auth/verification-email"}
             else "api"
         ),
     )
+    # People sharing college/company Wi-Fi retain independent API budgets.
+    # Credentials stay IP-limited; only signed access-token subjects get a user bucket.
+    aggregate_identity = None
+    authorization = request.headers.get("authorization", "")
+    if identity[1] == "api" and authorization.startswith("Bearer "):
+        claims = decode_token(authorization[7:])
+        if claims and claims.get("purpose", "access") == "access" and ObjectId.is_valid(claims.get("sub", "")):
+            aggregate_identity = (identity[0], "authenticated_ingress")
+            identity = ("user:"+claims["sub"], "api")
     current = monotonic()
     if len(requests) > 10000:
         for key in list(requests):
@@ -107,6 +126,13 @@ async def protect_requests(request: Request, call_next):
             return JSONResponse(
                 {"detail": "Server busy. Please retry."}, status_code=429
             )
+    if aggregate_identity:
+        aggregate = requests[aggregate_identity]
+        while aggregate and aggregate[0] < current - 60:
+            aggregate.popleft()
+        if len(aggregate) >= 600:
+            return JSONResponse({"detail": "This network is busy. Please retry shortly."}, status_code=429, headers={"Retry-After": "60"})
+        aggregate.append(current)
     queue = requests[identity]
     while queue and queue[0] < current - 60:
         queue.popleft()
@@ -118,7 +144,19 @@ async def protect_requests(request: Request, call_next):
             headers={"Retry-After": "60"},
         )
     queue.append(current)
-    response = await call_next(request)
+    request_id = uuid4().hex
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        logging.getLogger("app.operations").error("request_failed id=%s method=%s route=%s type=%s", request_id, request.method,
+            getattr(request.scope.get("route"), "path", "unmatched"), type(error).__name__)
+        response = JSONResponse({"detail": "Something went wrong. Please retry or contact support with the request reference.", "request_id": request_id}, status_code=500)
+    elapsed = monotonic()-current
+    record_response(response.status_code, elapsed)
+    if elapsed > 2 or response.status_code >= 500:
+        logging.getLogger("app.operations").warning("request_completed id=%s method=%s route=%s status=%s elapsed_ms=%s", request_id, request.method,
+            getattr(request.scope.get("route"), "path", "unmatched"), response.status_code, int(elapsed*1000))
+    response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store"
     return response

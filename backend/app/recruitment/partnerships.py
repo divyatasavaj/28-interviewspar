@@ -5,6 +5,7 @@ opening are separate decisions. None of these decisions shares private student
 practice or bypasses the existing per-candidate consent and invitation checks.
 """
 import re
+from datetime import timedelta
 from typing import Literal
 
 from bson.codec_options import CodecOptions
@@ -18,6 +19,7 @@ from app.recruitment.core import (
 )
 from app.recruitment.schemas import Input
 from app.routes.auth import require_user
+from app.recruitment.workflow_updates import DEFAULTS, timing, workflow_policy
 
 router = APIRouter(prefix="/recruitment", tags=["recruitment partnerships"])
 
@@ -115,9 +117,9 @@ def _page(collection, query, offset, limit):
             "limit": limit, "has_more": offset + len(items) < total}
 
 
-def _view(row, org_id, user, writable=True):
+def _view(row, org_id, user, writable=True, policy=None):
     incoming = row["requested_by_org_id"] != org_id
-    return {**row, "direction": "incoming" if incoming else "outgoing",
+    return {**row, **timing(row, policy or DEFAULTS), "direction": "incoming" if incoming else "outgoing",
             "can_respond": writable and row["status"] == "pending" and incoming and row["requested_by"] != user_id(user),
             "can_end": (writable or admin(user)) and row["status"] in {"pending", "active"}}
 
@@ -152,7 +154,7 @@ def partnerships(org_id: str, offset: int = Query(0, ge=0, le=1000000), limit: i
     org_access(db, org_id, user)
     result = _page(db.recruitment_partnerships, {"organization_ids": org_id}, offset, limit)
     writable = _writable(db, org_id, user)
-    return {**result, "items": [_view(row, org_id, user, writable) for row in result["items"]]}
+    return {**result, "items": [_view(row, org_id, user, writable, workflow_policy(db)) for row in result["items"]]}
 
 
 @router.get("/partnerships/admin")
@@ -179,9 +181,10 @@ def request_partnership(org_id: str, body: PartnershipRequest, db=Depends(partne
                "requested_by": user_id(user), "message": body.message, "status": "pending",
                "version": current["version"] + 1 if current else 0, "created_at": now(),
                "history": (current.get("history", []) if current else []) + [{"action": "requested", "at": now(), "by": user_id(user), "org_id": org_id, "message": body.message}]}
+        row["response_due_at"] = now() + timedelta(days=workflow_policy(db, session)["response_days"])
         db.recruitment_partnerships.replace_one({"_id": identifier}, row, upsert=True, session=session)
         audit(db, user, "partnership_requested", identifier, org_id, session=session)
-        return _view(row, org_id, user)
+        return _view(row, org_id, user, policy=workflow_policy(db, session))
     return transact(db, create)
 
 
@@ -232,7 +235,7 @@ def decide_partnership(identifier: str, body: PartnershipAction, db=Depends(part
             db.recruitment_openings.update_many({"org_id": row["company_id"], "partner_college_ids": row["college_id"]},
                 {"$pull": {"partner_college_ids": row["college_id"]}, "$inc": {"version": 1}}, session=session)
         audit(db, user, "partnership_" + body.action, identifier, body.org_id, session=session)
-        return _view(row, body.org_id, user)
+        return _view(row, body.org_id, user, policy=workflow_policy(db, session))
     return transact(db, decide)
 
 
@@ -260,7 +263,7 @@ def collaborations(org_id: str, offset: int = Query(0, ge=0, le=1000000), limit:
     org_access(db, org_id, user)
     result = _page(db.recruitment_collaborations, {"organization_ids": org_id}, offset, limit)
     writable = _writable(db, org_id, user)
-    return {**result, "items": [_view(row, org_id, user, writable) for row in result["items"]]}
+    return {**result, "items": [_view(row, org_id, user, writable, workflow_policy(db)) for row in result["items"]]}
 
 
 @router.post("/organizations/{org_id}/collaborations", status_code=201)
@@ -281,9 +284,10 @@ def request_collaboration(org_id: str, body: CollaborationRequest, db=Depends(pa
                "organization_ids": [company["_id"], college["_id"]], "requested_by_org_id": org_id, "requested_by": user_id(user),
                "message": body.message, "status": "pending", "version": current["version"] + 1 if current else 0, "created_at": now(),
                "history": (current.get("history", []) if current else []) + [{"action": "requested", "at": now(), "by": user_id(user), "org_id": org_id, "message": body.message}]}
+        row["response_due_at"] = now() + timedelta(days=workflow_policy(db, session)["response_days"])
         db.recruitment_collaborations.replace_one({"_id": identifier}, row, upsert=True, session=session)
         audit(db, user, "collaboration_requested", identifier, org_id, session=session)
-        return _view(row, org_id, user)
+        return _view(row, org_id, user, policy=workflow_policy(db, session))
     return transact(db, create)
 
 
@@ -303,5 +307,5 @@ def decide_collaboration(identifier: str, body: PartnershipAction, db=Depends(pa
             operation: {"partner_college_ids": row["college_id"]}, "$inc": {"version": 1},
         }, session=session)
         audit(db, user, "collaboration_" + body.action, identifier, body.org_id, session=session)
-        return _view(row, body.org_id, user)
+        return _view(row, body.org_id, user, policy=workflow_policy(db, session))
     return transact(db, decide)

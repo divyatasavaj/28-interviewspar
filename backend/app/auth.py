@@ -25,9 +25,9 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str, version: int = 0) -> str:
+def create_access_token(user_id: str, version: int = 0, *, mfa: bool = False) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": user_id, "exp": expire, "version": version}
+    payload = {"sub": user_id, "exp": expire, "version": version, "purpose": "access", "mfa": mfa}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -40,4 +40,4 @@ def decode_token(token: str) -> Optional[dict]:
 
 def decode_access_token(token: str) -> Optional[str]:
     payload = decode_token(token)
-    return payload.get("sub") if payload else None
+    return payload.get("sub") if payload and payload.get("purpose", "access") == "access" else None

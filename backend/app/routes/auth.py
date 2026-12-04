@@ -1,7 +1,7 @@
 """Mongo-backed user authentication with token-version revocation."""
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 from app.auth import create_access_token, decode_token, hash_password, verify_password
 from app.database import get_db
@@ -19,15 +19,20 @@ from app.schemas import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def require_user(authorization: str | None = Header(default=None), db=Depends(get_db)):
+def require_user(authorization: str | None = Header(default=None), db=Depends(get_db), request: Request = None):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(401, "Authentication required")
     payload = decode_token(authorization[7:])
-    if not payload or not ObjectId.is_valid(payload.get("sub", "")):
+    if not payload or payload.get("purpose", "access") != "access" or not ObjectId.is_valid(payload.get("sub", "")):
         raise HTTPException(401, "Invalid or expired token")
     user = db.users.find_one({"_id": ObjectId(payload["sub"])})
     if not user or payload.get("version", 0) != user.get("token_version", 0):
         raise HTTPException(401, "Invalid or expired token")
+    from app.routes.account_security import required
+    if (user.get("mfa", {}).get("enabled") or required(user)) and not payload.get("mfa"):
+        raise HTTPException(401, "Complete two-step sign-in to continue.")
+    if user.get("deletion_pending") and request and request.method not in {"GET", "HEAD"} and not (request.url.path.startswith("/api/policies/") or request.url.path == "/api/auth/logout"):
+        raise HTTPException(403, "Account deletion is pending. New activity is paused; open your privacy request for updates.")
     return user
 
 
@@ -80,9 +85,10 @@ def login(body: LoginRequest, db=Depends(get_db)):
     user = db.users.find_one({"email": str(body.email).strip().lower()})
     if not user or not verify_password(body.password, user["hashed_password"]):
         raise HTTPException(401, "Invalid email or password")
-    return TokenResponse(
-        access_token=create_access_token(str(user["_id"]), user.get("token_version", 0))
-    )
+    from app.routes.account_security import issue_challenge, required
+    if user.get("mfa", {}).get("enabled") or required(user):
+        return TokenResponse(**issue_challenge(db, user))
+    return TokenResponse(access_token=create_access_token(str(user["_id"]), user.get("token_version", 0)))
 
 
 @router.get("/me", response_model=UserResponse)
@@ -129,7 +135,7 @@ def change_password(
     return {
         "message": "Password updated.",
         "access_token": create_access_token(
-            str(user["_id"]), user.get("token_version", 0) + 1
+            str(user["_id"]), user.get("token_version", 0) + 1, mfa=user.get("mfa", {}).get("enabled", False)
         ),
     }
 
