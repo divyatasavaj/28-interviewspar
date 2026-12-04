@@ -1,5 +1,34 @@
 # InterviewSpar repair checklist — branch b3
 
+## Expressive light UI — 4 December 2026
+
+- [x] Give coding, technical and HR practice distinct coral, blue and lilac accents on light neutral surfaces.
+- [x] Add editorial Manrope/DM Serif Display headings, Inter body text, dimensional controls and responsive bento cards.
+- [x] Verify desktop/mobile layouts, keyboard focus, text contrast and reduced motion.
+- [x] Recheck all six roles and prepare the verified changes for b3.
+
+## Completed release requirements
+
+- [x] Workflow alerts, pending-action counts and safe notification links.
+- [x] College CSV preview, duplicate/error reporting and confirmed bulk invitations.
+- [x] Learner employer-sharing controls and placement withdrawal.
+- [x] Fresh-PC preflight and authenticated service readiness.
+- [x] Replica-set journeys and six-role browser smoke checks in CI.
+- [x] Waiting/overdue guidance with configurable reminder and request policies.
+- [x] Verified, recipient-accepted organization ownership handover.
+- [x] Admin two-step authentication with enrollment and recovery controls.
+- [x] Encrypted backups and a tested, isolated restore workflow.
+- [x] Operational monitoring and useful liveness/readiness checks.
+- [x] Confirmed account deletion with explicit retention/hold handling.
+
+353 backend tests, 112 frontend tests, 3 ML tests, 19 release acceptance groups,
+and 10 browser journeys pass. The other recruitment runners passed 35, 13, 18
+and 34 groups respectively. Build and lint pass with retained legacy warnings.
+See [verification](docs/RECRUITMENT_VERIFICATION.md) and
+[setup and operator guide](docs/RELEASE_OPERATIONS.md). External production keys,
+SMTP, backup storage and operator policies still require deployment configuration;
+real payments remain disabled.
+
 ## Targeted interview and resume practice
 
 - [x] T47: Streamline dashboard, coding workspace, and feedback reports.
@@ -141,7 +170,7 @@ outputs are excluded from commits.
 - [ ] Gather consented independent candidate data, review annotations, and validate/calibrate ML signals. Current bootstrap data cannot support hiring decisions.
 - [ ] Acquire permitted market evidence and manually review role rubric weights before claiming validated role scores. Current seed aggregate scores remain unavailable.
 - [ ] Expand the curated question bank and validate correctness rubrics against independently scored answers.
-- [ ] Implement account erasure, password reset/email verification/MFA as product requirements; define retention of old interview facts and backups.
+- [x] Implement account erasure, password reset/email verification and MFA. Erasure exposes retention holds and requires documented review; production retention periods remain operator-defined.
 - [ ] Decide whether to remove or rebuild the retained legacy UI/API modules. Live rooms, production billing, marketplace booking, automated anti-cheat, and certificate issuance remain outside the supported app.
 - [ ] Add OCR only with an explicit implementation/validation plan; scanned resumes are currently rejected with guidance.
 

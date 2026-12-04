@@ -11,7 +11,7 @@ Missing/invalid/revoked authentication returns 401; another user's object return
 | --- | --- | --- |
 | `GET /api/health` | Public | API version/status; startup separately checks MongoDB |
 | `POST /api/auth/signup` | `{name,email,password,accepted_terms:true,terms_version,privacy_version}` from current public policies | 201 `{access_token,token_type}`; missing agreement 422; stale policy or duplicate email 409 |
-| `POST /api/auth/login` | `{email,password}` | Token; invalid credentials 401 |
+| `POST /api/auth/login` | `{email,password}` | Access token or restricted MFA challenge; invalid credentials 401 |
 | `GET /api/auth/me` | Bearer | `{id,name,email,resume_status,target_role,experience_level,created_at}` |
 | `PUT /api/auth/profile` | Optional `name,target_role,experience_level` | Updated user |
 | `POST /api/auth/change-password` | `{old_password,new_password}` | Message and fresh `access_token`; wrong current password 400 |
@@ -20,7 +20,7 @@ Missing/invalid/revoked authentication returns 401; another user's object return
 Names must contain non-whitespace text. Passwords require 8+ characters and at most
 72 UTF-8 bytes. JWTs expire after 24 hours and contain the stored token version.
 Email verification and password recovery use the existing account-email routes.
-There are no account-erasure, MFA, or HTTP administrator-promotion endpoints.
+Two-step and reviewed account-erasure endpoints are listed below. There is no HTTP administrator-promotion endpoint.
 
 ## Policies and private data requests
 
@@ -34,7 +34,7 @@ There are no account-erasure, MFA, or HTTP administrator-promotion endpoints.
 
 Signup stores a server-timed `policy_acceptance` object; it does not grant device,
 AI or candidate-sharing permissions. Existing account acceptance is not inferred.
-Privacy requests record manual work, not automatic account deletion or exports.
+Privacy requests record manual review. A separately confirmed deletion plan can execute account erasure; exports remain manually reviewed.
 Operator configuration and launch limits: [policies guide](POLICIES_AND_DATA_REQUESTS.md).
 
 ## Resume evidence and matching
@@ -243,9 +243,9 @@ Common statuses: 400 invalid consent/settings, 401 authentication, 404 absent/fo
 resource, 409 state conflict, 413 request/file size, 415 unsupported document,
 422 validation, 429 rate limit (`Retry-After`), 503 service unavailable.
 
-Application rate limits are process-local per IP: 30 credential attempts (POST
-signup, login, and change-password) and 120 other requests, including profile reads,
-per minute. Production ingress must provide shared limits and trusted proxy
+Application rate limits are process-local: 30 credential/security attempts per IP
+per minute, 120 other requests per signed access-token subject (or per IP when
+unauthenticated), and an aggregate 600 authenticated requests per IP per minute. Production ingress must provide shared limits and trusted proxy
 configuration. Responses are marked `no-store`. `/api/interview/v2`, `/api/video`,
 old `/api/sessions`, `/api/answers`, marketplace/admin, and socket endpoints are
 not mounted by FastAPI.
@@ -423,3 +423,42 @@ Shortlisting an interviewer never assigns a candidate: the existing assignment
 endpoint still validates independent expertise, account verification, calendars
 and offer acceptance. Company quotes expose bundled service/tax/total; interviewer
 quotes expose agreed compensation/deductions/net; full margins remain admin-only.
+
+### Release workflow and account controls
+
+- `GET /api/ready` is public, bounded transaction readiness: 200 or 503. Production
+  readiness also requires valid admin MFA configuration. `/api/health` is liveness.
+- `GET /api/operations/status` is admin-only and reports provider configuration,
+  database readiness, notification failures, recorded backups and process counters.
+- `GET /api/auth/security` reports the account's factor state without secrets.
+  `POST /api/auth/security/enroll` accepts a current password or restricted enrollment
+  challenge and returns the setup key. `/confirm` verifies a TOTP and returns once-only
+  recovery codes and a new access token. `/verify` consumes a restricted login challenge
+  and an authenticator/recovery code. `/disable` and `/recovery-codes` require password
+  reauthentication and a valid factor; admin enforcement is rechecked transactionally.
+  Password reset retains MFA. Challenge JWTs cannot authorize normal API routes.
+- `POST /api/recruitment/organizations/{id}/students/import-preview` accepts `{csv}`
+  with name,email headers. The response contains every row/error and a checksum.
+  `/students/import` additionally requires `checksum` and a client `request_id`;
+  the confirmed batch is atomic and retry-safe, and sends no email automatically.
+- `PUT /api/recruitment/students/{id}/consent` is learner-owned and versioned:
+  action `update_sharing` saves `share_with_employers`; `withdraw` requires
+  `confirmed:true`, stops referrals and revokes college interview access.
+- `GET/POST /api/recruitment/organizations/{id}/ownership-transfer` reads or requests
+  a verified-teammate handover. POST requires the actual owner's current password.
+  `/ownership-transfer/respond` takes version/action and the recipient password for
+  acceptance. Only the named people can respond; acceptance is transactional.
+- `GET /api/recruitment/action-summary` returns scoped pending actions and safe links.
+  Workflow notifications recheck membership and sharing before reading or delivery.
+  Admin-only `GET/PUT /api/recruitment/workflow-policy` controls response targets
+  and reminders. Overdue targets never imply consent or make decisions automatically.
+- A deletion request supports `GET /api/policies/requests/{id}/deletion-plan`,
+  user-owned `POST /confirm-deletion` (password + `DELETE MY ACCOUNT`), and
+  `POST /cancel-deletion`. Admin-only `PUT /retention-hold` records a reason;
+  `POST /execute-deletion` requires the current plan hash, user confirmation and
+  narrative/retention review. Execution erases private preparation/credentials,
+  redacts direct contact fields and records required retained facts and erasure
+  tombstones. Normal status updates cannot complete confirmed account deletion.
+
+See [operator and restore instructions](RELEASE_OPERATIONS.md) for keys, configuration,
+backup size limits, current erasure journals and the isolated restore safeguards.

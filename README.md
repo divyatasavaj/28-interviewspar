@@ -150,6 +150,11 @@ Camera frames and raw microphone audio are never stored or uploaded by Interview
 The face model loads locally only when the camera is enabled. See
 [the delivery feature guide](docs/VOICE_VIDEO_INTERVIEW.md) for definitions and limits.
 
+For request alerts, CSV previews, sharing controls, ownership handover, two-step
+sign-in, readiness, encrypted backups and reviewed deletion, see the
+[release and operator guide](docs/RELEASE_OPERATIONS.md). The UI now uses light
+neutral surfaces, distinct practice colors and locally hosted editorial typography.
+
 ## Guided first interview
 
 Open `/demo` or choose **Try the guided demo** from Home or the practice chooser.

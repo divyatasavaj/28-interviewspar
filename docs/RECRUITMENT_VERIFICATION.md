@@ -1,5 +1,39 @@
 # Recruitment verification record
 
+## Release controls and expressive light UI — 4 December 2026
+
+- 353 backend unit/HTTP tests, 112 frontend tests and 3 ML tests passed.
+  Build, selected Python correctness checks and frontend lint passed; legacy
+  component warnings and the lazy face-model bundle warning remain.
+- 19 disposable replica-set acceptance groups passed, covering CSV error preview,
+  atomic/retried imports, learner withdrawal, ownership handover/replay checks,
+  request alerts/reminders, admin configuration, service diagnostics, encrypted
+  MFA enrollment, challenge/recovery reuse, mandatory admin setup, account-wide
+  attempt limits, confirmed erasure/holds, late-write cleanup and encrypted restore.
+- Additional security regressions reject MFA mutations after password/session
+  changes, recheck admin enforcement, prevent restored JWT-generation collisions,
+  and stop oversized backup cursors before reading the entire collection.
+- The six-role browser suite passed all 10 journeys, including CSV confirmation,
+  sharing persistence, admin diagnostics and account/privacy review screens.
+  Local Chrome's graphics crash was resolved with the custom-browser GPU flag;
+  tests run with reduced motion through the actual API and real request limits.
+- Managed visual checks covered the homepage, interactive preview tabs, auth,
+  student dashboard, preparation, company, college, interviewer and admin pages.
+  Phone layouts were inspected at 320/390 widths, with 3px keyboard focus and
+  locally loaded fonts. The final palette uses neutral ivory with distinct coral,
+  blue, lilac and mint accents; headings mix Manrope and selective DM Serif Display
+  italics while body/data text stays in Inter. Decorative artwork carries no scores.
+- Existing recruitment runners also passed 35 transaction groups, 13 listing/template
+  groups, 18 connected workflow groups and 34 demo-account groups. No production
+  database was selected for writes or cleanup; no real payment, email, meeting or
+  AI service was contacted by acceptance runners. The persistent local demo is retained.
+
+Production SMTP, MFA secrets, backup storage/schedules and reviewed operator/retention
+policies remain deployment configuration. Payments stay disabled. CI configuration now
+runs the database and browser checks; local results do not claim a completed remote
+GitHub Actions run. Older sections below describe their historical verification.
+
+
 ## Connected workflow follow-up — 2 December 2026
 
 The current release adds independent platform approval, bilateral company–college
