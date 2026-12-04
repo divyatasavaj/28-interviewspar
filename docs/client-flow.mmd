@@ -1,0 +1,73 @@
+flowchart TB
+  subgraph ready["1 · Get ready"]
+    ADM["Admin approves company, college and interviewer"]
+    CO["Company creates a hiring role"]
+    COL["College joins the platform"]
+    EXP["Interviewer shares skills and available times"]
+    ADM --> CO
+    ADM --> COL
+    ADM --> EXP
+  end
+
+  subgraph people["2 · Find candidates and an interviewer"]
+    PART["Company ↔ College: both accept partnership and role interview request"]
+    STUD["Learner joins college placements and allows employer referrals"]
+    SCREEN["College screens and refers suitable students"]
+    DIRECT["Company directly invites a candidate"]
+    LEARN["Learner accepts company invitation and shares available times"]
+    WORK["Company posts interviewer work"]
+    APPLY["Verified interviewer applies; company shortlists"]
+    CO --> PART
+    COL --> PART
+    COL --> STUD --> SCREEN
+    PART --> SCREEN --> LEARN
+    CO --> DIRECT --> LEARN
+    CO --> WORK --> APPLY
+    EXP --> APPLY
+  end
+
+  subgraph book["3 · Confirm the interview"]
+    OFFER["Company chooses matching interviewer, shared time and meeting link"]
+    QUOTE["Admin prepares test quotation"]
+    APPROVE["Company owner approves quotation"]
+    ACCEPT["Interviewer accepts assignment and confirms no conflict"]
+    LEARN --> OFFER
+    APPLY --> OFFER
+    OFFER --> QUOTE --> APPROVE --> ACCEPT
+  end
+
+  subgraph result["4 · Interview and outcome"]
+    JOIN["Learner and interviewer join company meeting and each confirm attendance"]
+    EVAL["Interviewer submits evidence and evaluation"]
+    REVIEW["Company reviews, requests corrections if needed, and makes hiring decision"]
+    RELEASE["Company explicitly releases feedback and decision"]
+    FEED["Learner sees released feedback"]
+    TRACK["College sees consented progress and feedback shared with college"]
+    ACCEPT --> JOIN --> EVAL --> REVIEW --> RELEASE
+    RELEASE --> FEED
+    RELEASE --> TRACK
+    SCREEN -. "consented placement progress" .-> TRACK
+  end
+
+  PRACTICE["Learner private practice: HR, technical, coding, resume and job preparation"]
+  SUPPORT["Changes or problems: reschedule, cancel, attendance concern or support case"]
+  TEST["Finance is test-only · No money moves"]
+  LEARN -. "separate learning journey" .-> PRACTICE
+  OFFER -.-> SUPPORT
+  JOIN -.-> SUPPORT
+  SUPPORT -. "admin reviews disputes" .-> ADM
+  QUOTE -.-> TEST
+  REVIEW -. "reviewed earnings; disputes resolved" .-> TEST
+
+  classDef admin fill:#eee8fb,stroke:#8166a1,color:#2c2235;
+  classDef company fill:#e5efff,stroke:#6686b0,color:#20324b;
+  classDef college fill:#e3f1eb,stroke:#6e9585,color:#233a30;
+  classDef learner fill:#fff1d9,stroke:#b88f4e,color:#48361b;
+  classDef expert fill:#fce8e2,stroke:#b67c6c,color:#493029;
+  classDef shared fill:#f5f3ed,stroke:#9c998e,color:#38362f;
+  class ADM,QUOTE admin;
+  class CO,DIRECT,WORK,OFFER,APPROVE,REVIEW,RELEASE company;
+  class COL,SCREEN,TRACK college;
+  class STUD,LEARN,FEED,PRACTICE learner;
+  class EXP,APPLY,ACCEPT,EVAL expert;
+  class PART,JOIN,SUPPORT,TEST shared;

@@ -1,5 +1,22 @@
 # InterviewSpar repair checklist — branch b3
 
+## Connected client flow — 4 December 2026
+
+- [x] Remove the demo account-switch bar; retain normal sign-in and isolated sample sessions.
+- [x] Simplify company, college, interviewer and admin navigation around their main tasks.
+- [x] Explain the next responsible person at invitation, booking, quotation, attendance and feedback steps.
+- [x] Preserve search, status, page and workflow location when opening and closing interviews.
+- [x] Add a protected, searchable and paginated admin interview list.
+- [x] Replace confusing sample labels with named fictional people, organizations and uploadable resumes.
+- [x] Provide a compact client workspace without deleting existing demo history.
+- [x] Document the connected roles and exceptions in the [client flowcharts](docs/CLIENT_FLOW.md).
+- [x] Verify six logins, connected role navigation, privacy restrictions and complete recruitment handoffs.
+
+Current checks: 357 backend tests, 115 frontend tests, 12 Chrome journeys,
+35 recruitment, 16 listing and 34 sample-data integration checks passed.
+Production build and lint pass with existing warnings. Transactions remain test-only.
+Use the [simple logins and walkthrough](docs/DEMO_DATA.md) for client review.
+
 ## Expressive light UI — 4 December 2026
 
 - [x] Give coding, technical and HR practice distinct coral, blue and lilac accents on light neutral surfaces.

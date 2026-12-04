@@ -449,6 +449,7 @@ quotes expose agreed compensation/deductions/net; full margins remain admin-only
   `/ownership-transfer/respond` takes version/action and the recipient password for
   acceptance. Only the named people can respond; acceptance is transactional.
 - `GET /api/recruitment/action-summary` returns scoped pending actions and safe links.
+- `GET /api/recruitment/admin/bookings` gives administrators a searchable, status-filtered, paginated interview list; supports `q`, `status`, `sort`, `offset` and `limit`. Non-admin accounts are denied.
   Workflow notifications recheck membership and sharing before reading or delivery.
   Admin-only `GET/PUT /api/recruitment/workflow-policy` controls response targets
   and reminders. Overdue targets never imply consent or make decisions automatically.

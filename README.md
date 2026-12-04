@@ -101,17 +101,17 @@ To try every supported module with fictional people, reports, a resume, preparat
 plan, recruitment assignments and test finances, start the separate persistent demo:
 
 ```sh
-python backend/scripts/run_demo.py
+python backend/scripts/run_demo.py --client-preview
 ```
 
 Use the existing backend Python environment. The launcher creates its own local
-demo database and shows a **Switch demo role** bar. All nine demo accounts use
+client sample database with one connected hiring story. Sign out to change roles. All sample accounts use
 `Practice123`; use `student@example.com`, `company@example.com`,
 `interviewer@example.com`, `candidate@example.com`, `college@example.com`, or
 `admin@example.com`. Each tester must run this demo command on their own PC to
 create its local accounts. These accounts are never created by normal application startup.
 Stop with Ctrl+C and resume later with the same command. Add `--reset-data` to
-restore only the marked demo workspace. See the [short module checklist](docs/DEMO_DATA.md).
+restore only the selected marked sample workspace. The existing demo database is preserved. See the [short module checklist](docs/DEMO_DATA.md).
 
 Sign-in opens your relevant workspace: **Hiring**, **Placements**, **Interviewer
 work**, **My interviews**, or **Administration**, according to current access.

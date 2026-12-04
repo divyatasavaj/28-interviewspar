@@ -3,6 +3,7 @@
 Current implementation references:
 
 - [Setup](../README.md)
+- [Client walkthrough and connected role flowcharts](CLIENT_FLOW.md)
 - [Demo data, logins and module checklist](DEMO_DATA.md)
 - [Architecture and file map](../architecture.md)
 - [Supported API](API.md)
