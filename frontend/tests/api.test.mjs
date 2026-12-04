@@ -74,3 +74,17 @@ test('an old unauthorized response cannot clear a newly issued token', async () 
   await assert.rejects(apiRequest('/auth/me'), {status:401});
   assert.equal(getToken(), 'fresh-token');
 });
+
+
+test('MFA login returns a restricted challenge without installing a session token',async()=>{
+  const {login}=await import('../src/api/auth.js');
+  globalThis.fetch=async()=>Response.json({mfa_required:true,enrollment_required:false,challenge_token:'synthetic-restricted-challenge',access_token:null});
+  const result=await login('admin@example.com','SyntheticPassword123');
+  assert.equal(result.challenge_token,'synthetic-restricted-challenge');
+  assert.equal(getToken(),null);
+});
+
+test('server failure references remain visible for support without exposing a stack',async()=>{
+  globalThis.fetch=async()=>Response.json({detail:'Please retry.',request_id:'synthetic-reference'},{status:500});
+  await assert.rejects(apiRequest('/test'),{status:500,message:'Please retry. Reference: synthetic-reference'});
+});

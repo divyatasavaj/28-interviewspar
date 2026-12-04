@@ -355,6 +355,17 @@ class InterviewApiTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    def test_shared_network_users_have_independent_bounded_api_budgets(self):
+        from app.auth import create_access_token
+        requests.clear()
+        for _ in range(120):
+            self.assertEqual(self.client.get("/api/auth/me", headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me", headers=self.headers).status_code, 429)
+        other = {"Authorization": "Bearer "+create_access_token(str(ObjectId()))}
+        self.assertEqual(self.client.get("/api/health", headers=other).status_code, 200)
+        # An invalid signature cannot choose a trusted user budget.
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": "Bearer forged"}).status_code, 401)
+
     def test_credential_attempt_limit_is_retained(self):
         requests.clear()
         for _ in range(30):

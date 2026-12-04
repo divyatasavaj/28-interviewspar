@@ -10,11 +10,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
-      MONGODB_URL: mongodb://127.0.0.1:27017/interviewspar_test
+      MONGODB_URL: mongodb://127.0.0.1:27037/?replicaSet=interviewspar_demo
       JWT_SECRET: ci-only-synthetic-key-do-not-use-in-deployments
+      ADMIN_MFA_REQUIRED: "false"
       GROQ_API_KEY: ""
       JUDGE0_API_URL: ""
+      JUDGE0_API_KEY: ""
+      SMTP_HOST: ""
+      SMTP_FROM: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,3 +40,37 @@ jobs:
         working-directory: frontend
       - run: npm test && npm run build && npm run lint
         working-directory: frontend
+      - name: Start disposable MongoDB replica set
+        run: |
+          docker run -d --name interviewspar-check -p 127.0.0.1:27037:27037 mongo:8.0 --replSet interviewspar_demo --port 27037 --bind_ip_all
+          for attempt in $(seq 1 40); do
+            if docker exec interviewspar-check mongosh --port 27037 --quiet --eval 'db.adminCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec interviewspar-check mongosh --port 27037 --quiet --eval 'rs.initiate({_id:"interviewspar_demo",members:[{_id:0,host:"127.0.0.1:27037"}]})'
+          for attempt in $(seq 1 40); do
+            if docker exec interviewspar-check mongosh --port 27037 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify transactional recruitment, privacy and disaster recovery
+        run: |
+          python backend/tests/live_recruitment_check.py
+          python backend/tests/live_recruitment_listing_check.py
+          python backend/tests/live_partner_workflow_check.py
+          python backend/tests/live_demo_seed_check.py
+          python backend/tests/live_release_check.py
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Check all six role journeys in an isolated browser workspace
+        run: python backend/tests/live_browser_check.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-browser-failures
+          path: frontend/test-results/
+          retention-days: 3
+      - name: Stop disposable database
+        if: always()
+        run: docker rm -f interviewspar-check
