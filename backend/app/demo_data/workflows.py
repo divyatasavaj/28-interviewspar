@@ -58,13 +58,13 @@ def upgrade_demo_workflows(db, manifest, stamp):
             company, college = organizations["company"], organizations["college"]
             pair_id = partnership_id(company_id, college_id)
             stamp_created = stamp - timedelta(days=2)
-            notice = "DEMO synthetic agreement between fictional organizations; not a real partnership or verification."
+            notice = "We would like to interview your shortlisted computer science students for our Junior Backend Developer role."
             pair = {"_id": pair_id, "company_id": company_id, "company_name": company["name"],
                     "college_id": college_id, "college_name": college["name"],
                     "organization_ids": [company_id, college_id], "requested_by_org_id": company_id,
                     "requested_by": str(people["company"]["_id"]), "message": notice, "status": "active", "version": 1,
                     "created_at": stamp_created, "updated_at": stamp_created + timedelta(hours=1),
-                    "responded_by": str(people["college"]["_id"]), "response": "DEMO college acceptance for checking the partner workflow.",
+                    "responded_by": str(people["college"]["_id"]), "response": "Our placement team accepts the partnership and will refer students who give consent.",
                     "history": [{"action": "requested", "by": str(people["company"]["_id"]), "at": stamp_created, "message": notice},
                                 {"action": "accept", "by": str(people["college"]["_id"]), "at": stamp_created + timedelta(hours=1), "message": notice}]}
             planned = [("recruitment_partnerships", pair)]
@@ -87,8 +87,8 @@ def upgrade_demo_workflows(db, manifest, stamp):
                         continue
                     row = {**deepcopy(pair), "_id": collaboration_id(job["_id"], college_id),
                            "partnership_id": pair_id, "opening_id": job["_id"], "opening_title": job["title"],
-                           "message": "DEMO accepted interview request for this fictional hiring role.",
-                           "response": "DEMO college acceptance. Individual candidate consent is still required."}
+                           "message": "Please arrange technical interviews for our screened students.",
+                           "response": "Our placement team accepts. Each student will choose whether to share their profile."}
                     planned.append(("recruitment_collaborations", row))
                     collaborations.append(row["_id"])
             if not approved:
@@ -99,9 +99,9 @@ def upgrade_demo_workflows(db, manifest, stamp):
                 # A synthetic open vacancy gives the verified interviewer a
                 # real application flow to try; no application is fabricated.
                 job = jobs[0]
-                inputs = {"title": "DEMO Technical interviewer engagement", "domain": job["domain"],
+                inputs = {"title": "Backend technical interviewer", "domain": job["domain"],
                           "expertise": [job["domain"]], "min_experience_years": 2, "planned_interviews": 5,
-                          "description": "DEMO: conduct independent technical interviews, record evidence against the agreed rubric, and submit a useful evaluation.",
+                          "description": "Conduct 30-minute Python and SQL interviews for early-career candidates. Use the agreed rubric and provide clear evidence and practical feedback.",
                           "opening_id": job["_id"]}
                 opportunity = {"_id": key(DEMO_SEED, "interviewer-opportunity"), **inputs,
                                "title_key": inputs["title"].casefold(), "org_id": company_id,

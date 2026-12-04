@@ -41,10 +41,27 @@ class DemoRecruitmentTests(unittest.TestCase):
                             "email": "demo." + role + "@example.com", "email_verified": role != "unverified"}
                       for role in ("student", "candidate", "interviewer", "company", "college", "admin", "teammate", "expert_pending", "unverified")}
         self.db = Database()
-        self.summary = seed_recruitment(self.db, self.users, self.now)
+        self.summary = seed_recruitment(self.db, self.users, self.now, include_edge_cases=True)
 
     def booking(self, scenario):
         return self.db.recruitment_bookings.find_one({"_id": self.summary["booking_ids"][scenario]})
+
+    def test_default_client_story_is_small_connected_and_has_no_edge_case_noise(self):
+        db = Database()
+        summary = seed_recruitment(db, self.users, self.now)
+        self.assertEqual(len(db.recruitment_openings.docs), 1)
+        self.assertEqual(len(db.recruitment_bookings.docs), 5)
+        self.assertEqual(db.recruitment_cases.docs, [])
+        self.assertEqual(set(summary["booking_ids"]), {"invitation", "awaiting_assignment", "scheduled", "released", "college_feedback"})
+        for row in db.recruitment_bookings.docs:
+            self.assertEqual(row["org_id"], summary["company_id"])
+            self.assertIn(row["job_id"], summary["opening_ids"])
+            self.assertNotIn("DEMO", row["round_label"])
+            if row["status"] == "scheduled":
+                self.assertGreater(row["start"], self.now)
+        shared = db.recruitment_bookings.find_one({"_id": summary["booking_ids"]["college_feedback"]})
+        self.assertTrue(shared["release_to_college"])
+        self.assertEqual(shared["released_decision"], "shortlist")
 
     def test_all_rows_are_marked_and_public_inputs_validate(self):
         for collection in self.db.values():
@@ -64,7 +81,7 @@ class DemoRecruitmentTests(unittest.TestCase):
         private = booking_view(self.db, self.booking("private"), candidate)
         self.assertIsNone(private["evaluation"])
         self.assertEqual(private["decision"], "pending")
-        self.assertTrue(self.booking("private")["evaluation"]["internal_notes"].startswith("DEMO PRIVATE"))
+        self.assertTrue(self.booking("private")["evaluation"]["internal_notes"].startswith("Company-only note"))
 
     def test_college_gets_consented_feedback_without_meeting_or_internal_notes(self):
         view = booking_view(self.db, self.booking("disputed"), self.users["college"])

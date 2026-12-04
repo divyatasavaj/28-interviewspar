@@ -5,7 +5,6 @@ os.environ.setdefault("JWT_SECRET", "synthetic-demo-credential-test-secret")
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
-import re
 from types import SimpleNamespace
 import unittest
 
@@ -175,12 +174,14 @@ class DemoCredentialTests(unittest.TestCase):
 
 
 class AdvertisedDemoLoginTests(unittest.TestCase):
-    def test_demo_switcher_advertises_exactly_the_seeded_accounts_and_password(self):
-        helper = (Path(__file__).resolve().parents[2] / "frontend/src/components/DemoWorkspace.jsx").read_text()
-        advertised = set(re.findall(r"\['[^']+','([^']+)','([^']+)'\]", helper))
-        self.assertEqual(advertised, {(account["email"], account["path"]) for account in ACCOUNTS.values()})
-        self.assertEqual(re.search(r"login\(email,'([^']+)'\)", helper).group(1), DEMO_PASSWORD)
-        self.assertEqual(re.search(r"All passwords: <code>([^<]+)</code>", helper).group(1), DEMO_PASSWORD)
+    def test_setup_document_advertises_every_seeded_login_and_password(self):
+        instructions = (Path(__file__).resolve().parents[2] / "docs/DEMO_DATA.md").read_text()
+        for account in ACCOUNTS.values():
+            self.assertIn(account["email"], instructions)
+            self.assertIn(account["name"], instructions)
+        self.assertIn(DEMO_PASSWORD, instructions)
+        self.assertIn("--client-preview", instructions)
+        self.assertNotIn("Switch demo role", instructions)
 
 
 if __name__ == "__main__":

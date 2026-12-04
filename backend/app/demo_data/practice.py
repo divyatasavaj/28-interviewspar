@@ -25,30 +25,31 @@ from app.resume_intelligence.parser import (
 )
 
 DEMO_SEED = "interviewspar_demo_v1"
-DEMO_NOTE = "DEMO synthetic fixture. Not a real candidate, measured interview, AI review, or hiring prediction."
-RESUME_FILENAME = "Demo_Student_Resume.docx"
+DEMO_NOTE = "Fictional local sample. Coaching scores are illustrative; they are not measured interview results, AI reviews, or hiring predictions."
+RESUME_FILENAME = "Arjun_Mehta_Resume.docx"
 RESUME_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 RESUME_PARAGRAPHS = [
-    ("title", "DEMO Student Resume — synthetic example"),
-    ("paragraph", "Demo Student | student@example.com | https://example.com/demo-portfolio"),
+    ("title", "Arjun Mehta"),
+    ("paragraph", "student@example.com | Ahmedabad, Gujarat | https://example.com/arjun-mehta"),
     ("heading", "Profile"),
-    ("paragraph", "Computer science student preparing for a junior backend developer role. This resume and every metric below are fictional examples for product testing."),
+    ("paragraph", "Final-year computer science student with hands-on Python, SQL and React projects. Seeking a junior backend developer role focused on reliable APIs and clear documentation."),
     ("heading", "Skills"),
     ("paragraph", "Python, JavaScript, SQL, PostgreSQL, React, FastAPI, REST APIs, Git, unit testing"),
     ("heading", "Projects"),
-    ("paragraph", "DEMO Campus Library API"),
-    ("paragraph", "Built a Python and FastAPI REST API with PostgreSQL for book loans, input validation, and authorization. Wrote unit tests for normal requests, expired loans, and duplicate submissions. Fictional test dataset: 500 book records."),
-    ("paragraph", "DEMO Study Planner"),
+    ("paragraph", "Campus Library API"),
+    ("paragraph", "Built a Python and FastAPI REST API with PostgreSQL for book loans, input validation, and authorization. Wrote unit tests for normal requests, expired loans, and duplicate submissions. Tested with a dataset of 500 book records."),
+    ("paragraph", "Study Planner"),
     ("paragraph", "Developed a React and JavaScript interface with accessible forms, reusable components, and SQL-backed progress reports. Added Git-based review and a documented setup guide."),
     ("heading", "Experience"),
-    ("paragraph", "Demo Backend Intern | Example Learning Labs | June 2025 – August 2025"),
-    ("paragraph", "Implemented Python API validation, investigated failing SQL queries, and added regression tests in a fictional student internship scenario. No real employment is represented."),
+    ("paragraph", "Backend Intern | Cedar Learning Labs | June 2026 – August 2026"),
+    ("paragraph", "Implemented request validation for Python API endpoints, investigated slow SQL queries and added regression tests for duplicate submissions and missing input."),
     ("heading", "Education"),
-    ("paragraph", "Bachelor of Technology in Computer Science | Demo Institute of Technology | 2023 – 2027"),
+    ("paragraph", "Bachelor of Technology in Computer Science | Riverdale Institute of Technology | 2023 – 2027"),
     ("paragraph", "Coursework: data structures, algorithms, database management, operating systems, and software engineering."),
+    ("paragraph", "Fictional sample resume for local product review. Names, education and work history are illustrative."),
 ]
-JOB_DESCRIPTION = """DEMO JOB DESCRIPTION — fictional preparation exercise.
-Junior Backend Developer at Demo Product Studio.
+JOB_DESCRIPTION = """JOB DESCRIPTION — fictional local sample.
+Junior Backend Developer at Nexa Technologies.
 Required skills: Python, SQL, PostgreSQL, REST APIs, Git, and unit testing.
 Build API endpoints, validate requests, model relational data, and explain
 transactions and idempotency. Work with the team to review pull requests.
@@ -57,12 +58,13 @@ using concrete examples. This is a synthetic role and not a real vacancy.
 """
 
 
-def _resume_bytes():
+def _resume_bytes(name="Arjun Mehta", email="student@example.com"):
     document = Document()
-    document.core_properties.title = "DEMO synthetic student resume"
-    document.core_properties.author = "InterviewSpar demo fixtures"
+    document.core_properties.title = "Arjun Mehta — sample resume"
+    document.core_properties.author = "IntroSpace local sample"
     document.core_properties.subject = DEMO_NOTE
     for kind, text in RESUME_PARAGRAPHS:
+        text = text.replace("Arjun Mehta", name).replace("student@example.com", email).replace("/arjun-mehta", "/" + name.casefold().replace(" ", "-"))
         if kind == "title":
             document.add_heading(text, level=0)
         elif kind == "heading":
@@ -74,12 +76,12 @@ def _resume_bytes():
     return output.getvalue()
 
 
-def write_resume_fixture(directory):
+def write_resume_fixture(directory, *, name="Arjun Mehta", email="student@example.com", filename=RESUME_FILENAME):
     """Write a real uploadable DOCX with fictional content only."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    target = directory / RESUME_FILENAME
-    target.write_bytes(_resume_bytes())
+    target = directory / filename
+    target.write_bytes(_resume_bytes(name, email))
     return target
 
 
@@ -99,7 +101,7 @@ def _evaluation(answer, score):
         "communication_score": score,
         "correctness_score": None,
         "source": "demo-structure-cues",
-        "feedback": "DEMO coaching example: " + (
+        "feedback": "Sample coaching feedback: " + (
             "The example explains your action, reasoning, and result. Keep the response concise."
             if score >= 75 else "Add your own action, one reason for the decision, and a concrete outcome."
         ),
@@ -115,7 +117,7 @@ def practice_session(user, when, key, questions, *, persona, domain, answers=Non
     rows = []
     for index, question in enumerate(questions if not active else []):
         response = (answers or [])[index % len(answers)] if answers else (
-            "DEMO example: I built a small API for our class project. I validated inputs and checked the database query because duplicate records caused confusing results."
+            "I built a small API for our class project. I validated inputs and checked the database query because duplicate records caused confusing results."
         )
         coding = question.get("hands_on", False)
         evaluation = _evaluation(response, score)
@@ -124,11 +126,11 @@ def practice_session(user, when, key, questions, *, persona, domain, answers=Non
             code = CODING_SOLUTIONS.get(question["problem_id"], question["starter_code"]["javascript"])
             exercise = EXERCISES[question["problem_id"]]
             evaluation.update(communication_score=None, source="demo-saved-example",
-                feedback="DEMO saved solution for reviewing the editor/report layout. No code was executed while seeding; retry this question to run real tests.",
+                feedback="Saved solution example. No code was executed while seeding; retry this question to run real tests.",
                 code_result={"status": "demo-saved-example", "passed": None,
                     "total": len(exercise["samples"]) + len(exercise["hidden"]),
                     "sample_total": len(exercise["samples"]), "hidden_total": len(exercise["hidden"]),
-                    "message": "DEMO fixture: no execution or correctness score was generated."},
+                    "message": "Saved example: no execution or correctness score was generated."},
                 coding_observation=None, ai_status="not_requested")
         rows.append({"question_id": question["id"], "question": question["prompt"],
             "round": question["round"], "hands_on": coding, "skill_topic": question.get("skill_topic"),
@@ -139,9 +141,9 @@ def practice_session(user, when, key, questions, *, persona, domain, answers=Non
     coding = any(question.get("hands_on") for question in questions)
     return {"_id": _object_id(when, str(user["_id"]) + key),
         "user_id": str(user["_id"]), "engine_version": 2, "name": user["name"],
-        "target_role": "DEMO " + ("Coding practice" if coding else "Behavioral practice" if persona == "hr" else "Backend practice"),
+        "target_role": ("Coding practice" if coding else "Behavioral practice" if persona == "hr" else "Backend practice"),
         "role_id": None, "domain": domain, "duration_minutes": 15,
-        "experience": "Synthetic student preparation history", "experience_level": "junior",
+        "experience": "Student preparing for a junior developer role", "experience_level": "junior",
         "question_variant": 0, "persona": persona, "mode": "practice", "response_mode": "voice",
         "coding_practice": coding, "coding_only": coding, "focus_topic": "sql" if domain == "Backend" else None,
         "questions": questions, "answers": rows, "index": 0 if active else len(questions),
@@ -170,7 +172,7 @@ def seed_practice(db, users, now):
     resume = _put_example(db.resumes, {
         "_id": _object_id(now - timedelta(days=20), uid + ":resume"), "user_id": uid,
         "raw_text": extracted.text, "parsed_data": to_legacy_parsed_data(analysis),
-        "summary": "DEMO synthetic resume. " + build_resume_summary(analysis),
+        "summary": "Sample resume. " + build_resume_summary(analysis),
         "analysis": analysis.model_dump(mode="json"), "analysis_schema_version": analysis.schema_version,
         "parser_version": analysis.parser_version, "catalog_version": analysis.catalog_version,
         "demo_seed": DEMO_SEED, "demo_key": "student-resume", "demo_notice": DEMO_NOTE,
@@ -180,12 +182,33 @@ def seed_practice(db, users, now):
         "analysis_schema_version": resume["analysis_schema_version"],
         "analysis_catalog_version": resume["catalog_version"]}}})
 
+    candidate = users.get("candidate")
+    if candidate and candidate["_id"] != student["_id"]:
+        candidate_uid = str(candidate["_id"])
+        candidate_document = extract_document("Aditi_Shah_Resume.docx", RESUME_MEDIA_TYPE,
+            _resume_bytes(candidate["name"], candidate["email"]))
+        candidate_analysis = analyze_extracted_document(candidate_document)
+        candidate_analysis.warnings.insert(0, DEMO_NOTE)
+        candidate_resume = _put_example(db.resumes, {
+            "_id": _object_id(now - timedelta(days=18), candidate_uid + ":resume"), "user_id": candidate_uid,
+            "raw_text": candidate_document.text,
+            "parsed_data": to_legacy_parsed_data(candidate_analysis),
+            "summary": "Sample resume. " + build_resume_summary(candidate_analysis),
+            "analysis": candidate_analysis.model_dump(mode="json"), "analysis_schema_version": candidate_analysis.schema_version,
+            "parser_version": candidate_analysis.parser_version, "catalog_version": candidate_analysis.catalog_version,
+            "demo_seed": DEMO_SEED, "demo_key": "candidate-resume", "demo_notice": DEMO_NOTE,
+        }, {"user_id": candidate_uid, "demo_seed": DEMO_SEED, "demo_key": "candidate-resume"})
+        db.users.update_one({"_id": candidate["_id"]}, {"$set": {"resume": {
+            "summary": candidate_resume["summary"], "latest_resume_id": str(candidate_resume["_id"]),
+            "analysis_schema_version": candidate_resume["analysis_schema_version"],
+            "analysis_catalog_version": candidate_resume["catalog_version"]}}})
+
     hr = [question for question in make_questions("HR", "hr", resume, "junior")
           if question["round"] in {"hr", "behavioral"}][:2]
     sql = make_questions("Backend", "technical", resume, "junior", focus_topic="sql")[:2]
     coding = make_questions("QA", "technical", resume, "junior", coding_practice=True, coding_only=True)
-    strong = "DEMO example: In a class project, I owned the request validation and database query. I chose a transaction because retries could create duplicate records. I added tests for repeated requests and empty input. The fictional demo then returned one consistent result, and I documented the trade-off for my teammates."
-    weaker = "DEMO example: Our team worked on the API and I helped with the database. We reviewed the requests and wrote a short report about the project."
+    strong = "In the Campus Library API project, I owned the request validation and database query. I chose a transaction because retries could create duplicate records. I added tests for repeated requests and empty input. The API then returned one consistent result, and I documented the trade-off for my teammates."
+    weaker = "Our team worked on the API and I helped with the database. We reviewed the requests and wrote a short report about the project."
     records = [
         practice_session(student, now-timedelta(days=12), "hr-first", hr, persona="hr", domain="HR", answers=[weaker], score=54),
         practice_session(student, now-timedelta(days=8), "sql-first", sql, persona="technical", domain="Backend", answers=[weaker], score=58),
@@ -205,12 +228,10 @@ def seed_practice(db, users, now):
     from app.routes.preparation import PlanRequest, build_plan, storage_key
     from app.job_preparation import suggest_topics
     topics, uncovered = suggest_topics(JOB_DESCRIPTION)
-    plan = build_plan(PlanRequest(target_role="DEMO Junior Backend Developer", domain="Backend",
+    plan = build_plan(PlanRequest(target_role="Junior Backend Developer", domain="Backend",
         start_date=now.date(), interview_date=(now+timedelta(days=14)).date(), sessions_per_week=4,
         topic_ids=[topic["id"] for topic in topics]))
     plan["id"] = "demo-backend-preparation"
-    for task in plan["tasks"]:
-        task["title"] = "DEMO · " + task["title"]
     task = plan["tasks"][0]
     check_key = f"plan:{plan['id']}:{task['id']}"
     bookmark_session = next(item for item in stored if item["demo_key"] == "sql-improved")
@@ -225,7 +246,7 @@ def seed_practice(db, users, now):
                    create_job_description_assessment(db, uid, JOB_DESCRIPTION)]
     for index, assessment in enumerate(assessments):
         explanation = assessment.score_explanation
-        prefix = "DEMO synthetic comparison; not a hiring probability. "
+        prefix = "Sample comparison; not a hiring probability. "
         db.resume_assessments.update_one({"assessment_id": assessment.assessment_id, "user_id": uid}, {"$set": {
             "demo_seed": DEMO_SEED, "demo_notice": DEMO_NOTE,
             "created_at": (now-timedelta(days=2-index)).isoformat(),
@@ -237,11 +258,11 @@ def seed_practice(db, users, now):
     db.question_flags.update_one({"session_id": str(coding_record["_id"]),
         "question_id": coding_record["answers"][0]["question_id"], "reason": "unclear-question"}, {"$setOnInsert": {
             "domain": "QA", "question": coding_record["questions"][0]["prompt"],
-            "note": "DEMO issue-report example only. No real defect is asserted.", "status": "new",
+            "note": "The sample input description could make duplicate values clearer.", "status": "new",
             "updated_at": now.isoformat(), "demo_seed": DEMO_SEED}} , upsert=True)
-    role_name = "DEMO Embedded Systems Engineer"
+    role_name = "Embedded Systems Engineer"
     db.role_requests.update_one({"_id": sha256((uid+":"+role_name.casefold()).encode()).hexdigest()}, {"$setOnInsert": {
-        "user_id": uid, "role": role_name, "note": "DEMO request to test custom role collection.",
+        "user_id": uid, "role": role_name, "note": "Please add embedded systems practice focused on C, microcontrollers and debugging.",
         "status": "new", "created_at": now.isoformat(), "updated_at": now.isoformat(), "demo_seed": DEMO_SEED}}, upsert=True)
     return {"resume_id": str(resume["_id"]), "resume_filename": RESUME_FILENAME,
             "assessment_ids": [item.assessment_id for item in assessments],

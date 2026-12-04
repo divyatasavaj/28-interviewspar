@@ -15,15 +15,15 @@ DEMO_MONGODB_URL = "mongodb://127.0.0.1:27037/?replicaSet=interviewspar_demo"
 DEMO_PASSWORD = "Practice123"
 DEMO_CREDENTIALS_VERSION = 2
 ACCOUNTS = {
-    "student": {"name": "Demo Student", "email": "student@example.com", "path": "/dashboard"},
-    "candidate": {"name": "Demo Candidate", "email": "candidate@example.com", "path": "/dashboard"},
-    "interviewer": {"name": "Demo Interviewer", "email": "interviewer@example.com", "path": "/recruitment?view=professional"},
-    "company": {"name": "Demo Company Owner", "email": "company@example.com", "path": "/recruitment?view=organizations"},
-    "college": {"name": "Demo College Coordinator", "email": "college@example.com", "path": "/recruitment?view=organizations"},
-    "admin": {"name": "Demo Platform Admin", "email": "admin@example.com", "path": "/recruitment?view=admin"},
-    "teammate": {"name": "Demo Company Viewer", "email": "viewer@example.com", "path": "/recruitment?view=organizations"},
-    "unverified": {"name": "Demo Unverified Account", "email": "unverified@example.com", "path": "/account?tab=profile"},
-    "expert_pending": {"name": "Demo Pending Interviewer", "email": "pending@example.com", "path": "/recruitment?view=professional"},
+    "student": {"name": "Arjun Mehta", "email": "student@example.com", "path": "/dashboard"},
+    "candidate": {"name": "Aditi Shah", "email": "candidate@example.com", "path": "/dashboard"},
+    "interviewer": {"name": "Rohan Desai", "email": "interviewer@example.com", "path": "/recruitment?view=professional"},
+    "company": {"name": "Priya Kapoor", "email": "company@example.com", "path": "/recruitment?view=organizations"},
+    "college": {"name": "Neha Patel", "email": "college@example.com", "path": "/recruitment?view=organizations"},
+    "admin": {"name": "Karan Shah", "email": "admin@example.com", "path": "/recruitment?view=admin"},
+    "teammate": {"name": "Vikram Rao", "email": "viewer@example.com", "path": "/recruitment?view=organizations"},
+    "unverified": {"name": "Rahul Verma", "email": "unverified@example.com", "path": "/account?tab=profile"},
+    "expert_pending": {"name": "Sneha Iyer", "email": "pending@example.com", "path": "/recruitment?view=professional"},
 }
 
 
@@ -33,7 +33,7 @@ def ensure_demo_database(db):
         raise ValueError("Demo data requires a dedicated interviewspar_demo database (or a suffixed test copy).")
 
 
-def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False):
+def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False, include_edge_cases=False):
     ensure_demo_database(db)
     stamp = now or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
@@ -58,6 +58,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
         existing = refresh_demo_logins(db, existing, stamp, repair=refresh_logins)
         from app.demo_data.workflows import upgrade_demo_workflows
         existing = upgrade_demo_workflows(db, existing, stamp)
+        from app.demo_data.presentation import upgrade_demo_presentation
+        existing = upgrade_demo_presentation(db, existing, stamp)
         if fixtures_dir is not None:
             write_demo_files(existing, fixtures_dir)
         return existing
@@ -91,16 +93,16 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
         db.users.insert_one(user)
         users[role] = user
     practice = seed_practice(db, users, stamp)
-    recruitment = seed_recruitment(db, users, stamp)
+    recruitment = seed_recruitment(db, users, stamp, include_edge_cases=include_edge_cases)
     requests = [
         {"_id": "demo-private-access", "user_id": str(users["student"]["_id"]), "kind": "access",
-         "message": "DEMO: Please explain which saved interview records this fictional account contains.",
+         "message": "Please share a copy of my saved interview records.",
          "status": "pending", "version": 0, "created_at": stamp - timedelta(hours=2), "history": []},
         {"_id": "demo-private-correction", "user_id": str(users["candidate"]["_id"]), "kind": "correction",
-         "message": "DEMO: Please review this fictional profile correction request.", "status": "resolved", "version": 1,
+         "message": "Please correct the graduation year in my profile to 2027.", "status": "resolved", "version": 1,
          "created_at": stamp - timedelta(days=2), "updated_at": stamp - timedelta(days=1),
-         "response": "DEMO: The requested fictional profile correction has been reviewed.",
-         "history": [{"status": "resolved", "response": "DEMO: Sample operator response only.",
+         "response": "Your graduation year has been reviewed and corrected.",
+         "history": [{"status": "resolved", "response": "The profile correction is complete.",
                       "at": stamp - timedelta(days=1), "reviewer_id": str(users["admin"]["_id"])}]},
     ]
     db.privacy_requests.insert_many([{**row, "demo_seed": DEMO_SEED} for row in requests])
@@ -110,7 +112,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
                 "database": db.name, "password": DEMO_PASSWORD, "credentials_version": DEMO_CREDENTIALS_VERSION,
                 "accounts": {role: {**account, "id": str(users[role]["_id"])} for role, account in ACCOUNTS.items()},
                 "practice": practice, "recruitment": recruitment, "account_links": links,
-                "notice": "DEMO: Fictional people, coaching examples and financial test records. No real emails, calls, AI reviews or payments."}
+                "presentation_version": 1, "sample_pack": "edge-cases" if include_edge_cases else "client-story",
+                "notice": "Fictional people, companies and colleges for local product review. Coaching and financial records are examples; no real emails, calls, AI reviews or payments."}
     db.demo_seed_manifests.replace_one({"_id": DEMO_SEED}, manifest)
     from app.demo_data.workflows import upgrade_demo_workflows
     manifest = upgrade_demo_workflows(db, manifest, stamp)
@@ -124,9 +127,10 @@ def write_demo_files(manifest, directory):
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     write_resume_fixture(folder)
-    (folder / "Demo_Job_Description.txt").write_text(JOB_DESCRIPTION, encoding="utf8")
-    (folder / "Demo_Candidates.csv").write_text(
-        'name,email,round\nDemo Import One,demo.import-one@example.com,Technical round\nDemo Import Two,demo.import-two@example.com,Technical round\n', encoding="utf8")
+    write_resume_fixture(folder, name="Aditi Shah", email="candidate@example.com", filename="Aditi_Shah_Resume.docx")
+    (folder / "Backend_Developer_Job_Description.txt").write_text(JOB_DESCRIPTION, encoding="utf8")
+    (folder / "Candidate_Invitations.csv").write_text(
+        'name,email,round\nMeera Joshi,meera.joshi@example.com,Technical interview\nDev Patel,dev.patel@example.com,Technical interview\n', encoding="utf8")
     path = folder / "accounts.json"
     path.write_text(json.dumps(manifest, default=str, indent=2), encoding="utf8")
     path.chmod(0o600)

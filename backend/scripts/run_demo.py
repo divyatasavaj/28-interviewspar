@@ -19,8 +19,15 @@ def main():
     parser.add_argument("--reset-data", action="store_true", help="Restore original examples in this demo workspace only.")
     parser.add_argument("--refresh-logins", action="store_true", help="Restore the simple demo emails/passwords without deleting practice or recruitment data; existing demo sessions are revoked.")
     parser.add_argument("--without-runner", action="store_true", help="Disable even an already-configured local code runner.")
+    parser.add_argument("--client-preview", action="store_true", help="Use a separate small client sample in interviewspar_demo_client, preserving the existing demo workspace.")
+    parser.add_argument("--include-edge-cases", action="store_true", help="Include exhaustive dispute/refund/correction fixtures for disposable QA workspaces.")
     args = parser.parse_args()
+    if args.client_preview and args.include_edge_cases:
+        parser.error("The client preview uses the simple hiring story; omit --include-edge-cases.")
     uri, database = demo_settings()
+    if args.client_preview:
+        database = "interviewspar_demo_client"
+    fixtures = STATE / ("client_files" if args.client_preview else "files")
     web_port, api_port = local_port(5174), local_port(8001)
     origin = f"http://127.0.0.1:{web_port}"
     env = environment(uri, database, origin, runner=not args.without_runner)
@@ -32,7 +39,7 @@ def main():
             processes.append(mongo)
         from app.database import get_db, init_db, client
         init_db()
-        manifest = seed_demo(get_db(), reset=args.reset_data, fixtures_dir=STATE / "files", refresh_logins=args.refresh_logins)
+        manifest = seed_demo(get_db(), reset=args.reset_data, fixtures_dir=fixtures, refresh_logins=args.refresh_logins, include_edge_cases=args.include_edge_cases)
         npm = shutil.which("npm")
         if not npm or not (ROOT / "frontend" / "node_modules" / "vite").exists():
             raise RuntimeError("Install frontend dependencies first: run npm ci inside frontend, then start this demo again.")
@@ -57,12 +64,14 @@ def main():
                 time.sleep(.25)
             else:
                 raise RuntimeError("Demo startup timed out. See backend/.demo logs.")
-        print("\nDEMO READY: " + origin + "/login", flush=True)
-        print("Use the Demo workspace bar to switch roles with one click.", flush=True)
+        print("\nLOCAL SAMPLE READY: " + origin + "/login", flush=True)
+        print("Sign in with the role you want to review. Sign out before changing accounts.", flush=True)
+        print("Fictional people, organizations and test transactions; no real money moves.", flush=True)
         print("Password for all demo accounts: " + DEMO_PASSWORD, flush=True)
         for role, account in manifest["accounts"].items():
-            print("  " + role + ": " + account["email"], flush=True)
-        print("Sample resume, job description and CSV: " + str(STATE / "files"), flush=True)
+            if role in {"student", "candidate", "interviewer", "company", "college", "admin"}:
+                print("  " + role + " — " + account["name"] + ": " + account["email"], flush=True)
+        print("Sample resume, job description and CSV: " + str(fixtures), flush=True)
         print("Verify demo email: " + origin + manifest["account_links"]["verify"]["path"], flush=True)
         print("Reset demo password: " + origin + manifest["account_links"]["reset"]["path"], flush=True)
         print("Ctrl+C stops services and KEEPS demo data. --reset-data restores the original examples.", flush=True)

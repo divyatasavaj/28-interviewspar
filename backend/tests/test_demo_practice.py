@@ -94,7 +94,7 @@ class DemoPracticeTests(unittest.TestCase):
         for session in student_rows:
             report = compile_report(session)
             self.assertEqual(session["demo_seed"], DEMO_SEED)
-            self.assertIn("DEMO", session["target_role"])
+            self.assertNotIn("DEMO", session["target_role"])
             self.assertTrue(report["qa_pairs"] or session["status"] == "active")
         progress = summarize_skills(student_rows)
         self.assertTrue(any(row["topic"] == "sql" and row["previous"] is not None for row in progress))
@@ -115,10 +115,12 @@ class DemoPracticeTests(unittest.TestCase):
         summary = self.seed()
         ResumeAnalysis.model_validate(self.db.resumes.rows[0]["analysis"])
         self.assertEqual(len(summary["assessment_ids"]), 2)
+        self.assertEqual(len(self.db.resumes.rows), 2)
+        self.assertEqual({row["user_id"] for row in self.db.resumes.rows}, {str(person["_id"]) for person in self.users.values()})
         assessments = [ResumeAssessment.model_validate(row) for row in self.db.resume_assessments.rows]
         self.assertEqual({str(row.assessment_mode.value) for row in assessments}, {"role", "job_description"})
-        self.assertTrue(all(row.score_explanation.startswith("DEMO") for row in assessments))
-        self.assertTrue(all("DEMO" in row.limitations[0] for row in assessments))
+        self.assertTrue(all(row.score_explanation.startswith("Sample comparison") for row in assessments))
+        self.assertTrue(all("Fictional local sample" in row.limitations[0] for row in assessments))
 
     def test_plan_bookmarks_reminders_and_repeated_seed_have_consistent_references(self):
         self.seed()
@@ -137,8 +139,8 @@ class DemoPracticeTests(unittest.TestCase):
             path = write_resume_fixture(directory)
             document = extract_document(path.name,
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Path(path).read_bytes())
-        self.assertIn("DEMO Student Resume", document.text)
-        self.assertIn("fictional", document.text)
+        self.assertIn("Arjun Mehta", document.text)
+        self.assertIn("Fictional sample resume", document.text)
         self.assertIn("Python", document.text)
 
 

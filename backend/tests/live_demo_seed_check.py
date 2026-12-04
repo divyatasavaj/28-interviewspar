@@ -41,9 +41,9 @@ def run(client, db, fixtures):
         checks.append(label)
         print("PASS " + label, flush=True)
 
-    manifest = seed_demo(db, fixtures_dir=fixtures)
+    manifest = seed_demo(db, fixtures_dir=fixtures, include_edge_cases=True)
     counts = {name: db[name].count_documents({}) for name in db.list_collection_names()}
-    seed_demo(db, fixtures_dir=fixtures)
+    seed_demo(db, fixtures_dir=fixtures, include_edge_cases=True)
     check("Seeding twice preserves records and avoids duplicate accounts/history",
           counts == {name: db[name].count_documents({}) for name in db.list_collection_names()})
 
@@ -180,7 +180,7 @@ def run(client, db, fixtures):
 
     student_id = users["student"]["_id"]
     db.users.update_one({"_id": student_id}, {"$set": {"name": "Demo student edited during verification"}})
-    seed_demo(db, fixtures_dir=fixtures)
+    seed_demo(db, fixtures_dir=fixtures, include_edge_cases=True)
     check("Rerunning the seed preserves edits made while testing",
           db.users.find_one({"_id": student_id})["name"] == "Demo student edited during verification")
     before_repair = {name: db[name].count_documents({}) for name in db.list_collection_names()}
@@ -196,7 +196,7 @@ def run(client, db, fixtures):
         restored = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
         assert restored.status_code == 200, (role, restored.status_code, restored.text[:500])
     check("All nine simple credentials work after repairing changed test passwords")
-    seed_demo(db, reset=True, fixtures_dir=fixtures)
+    seed_demo(db, reset=True, fixtures_dir=fixtures, include_edge_cases=True)
     check("Explicit demo reset restores fresh account data",
           db.users.find_one({"email": ACCOUNTS["student"]})["name"] != "Demo student edited during verification"
           and db.privacy_requests.find_one({"_id": created_request}) is None)

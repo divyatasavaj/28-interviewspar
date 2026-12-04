@@ -11,13 +11,25 @@ from app.recruitment.core import key
 from app.recruitment.schemas import Evaluation, Opening, Organization, Pricing, Professional
 
 DEMO_SEED = "interviewspar_demo_v1"
+ROUND_LABELS = {
+    "invitation-to-accept": "Technical interview invitation",
+    "share-and-book": "Coding interview · choose a time",
+    "offer-to-accept": "Technical interview assignment",
+    "upcoming-confirmed": "Technical interview",
+    "attendance-and-evaluation": "Technical interview in progress",
+    "correction-requested": "Evaluation update requested",
+    "released-and-paid": "Initial screening",
+    "private-company-review": "Company review",
+    "college-feedback-and-dispute": "College placement screening",
+    "cancelled-and-refunded": "Cancelled interview",
+}
 
 
 def demo_id(name):
     return key(DEMO_SEED, "recruitment", name)
 
 
-def seed_recruitment(db, users, now):
+def seed_recruitment(db, users, now, *, include_edge_cases=False):
     """Insert once after the launcher verifies the reserved demo database."""
     if now.tzinfo is None:
         raise ValueError("Demo dates must be timezone-aware")
@@ -34,15 +46,15 @@ def seed_recruitment(db, users, now):
         return row
 
     company = add("recruitment_organizations", "company", {
-        **Organization(name="DEMO Aster Hiring", kind="company", website="https://example.com/demo-company",
-            legal_name="DEMO Aster Company — fictional", address="DEMO address, Ahmedabad, India", state_code="24").model_dump(),
-        "verification": "approved", "verification_note": "DEMO fixture approval; no real business was verified.",
+        **Organization(name="Nexa Technologies", kind="company", website="https://example.com/nexa-technologies",
+            legal_name="Nexa Technologies (fictional)", address="Prahlad Nagar, Ahmedabad, Gujarat, India", state_code="24").model_dump(),
+        "verification": "approved", "verification_note": "Sample organization approved for local review; no real business was verified.",
         "version": 0, "created_at": now - timedelta(days=30),
     })
     college = add("recruitment_organizations", "college", {
-        **Organization(name="DEMO Horizon College", kind="college", website="https://example.com/demo-college",
-            legal_name="DEMO Horizon College — fictional", address="DEMO campus address, Gujarat, India", state_code="24").model_dump(),
-        "verification": "approved", "verification_note": "DEMO fixture approval; no real college was verified.",
+        **Organization(name="Riverdale Institute of Technology", kind="college", website="https://example.com/riverdale-institute",
+            legal_name="Riverdale Institute of Technology (fictional)", address="University Road, Ahmedabad, Gujarat, India", state_code="24").model_dump(),
+        "verification": "approved", "verification_note": "Sample college approved for local review; no real college was verified.",
         "version": 0, "created_at": now - timedelta(days=30),
     })
     for organization, role, access in [(company, "company", "owner"), (company, "teammate", "viewer"), (college, "college", "owner")]:
@@ -57,13 +69,13 @@ def seed_recruitment(db, users, now):
                  "guidance": "Explain the approach in a structured way and clarify assumptions."}]
     openings = []
     for slug, title, domain, skills in [
-        ("backend", "DEMO Backend Engineer", "Backend", ["APIs", "SQL", "Testing"]),
-        ("frontend", "DEMO Frontend Developer", "Frontend", ["React", "Accessibility", "JavaScript"]),
-        ("qa", "DEMO QA Engineer", "QA", ["Test design", "Automation", "Debugging"]),
-    ]:
+        ("backend", "Junior Backend Developer", "Backend", ["APIs", "SQL", "Testing"]),
+        ("frontend", "Frontend Developer", "Frontend", ["React", "Accessibility", "JavaScript"]),
+        ("qa", "QA Engineer", "QA", ["Test design", "Automation", "Debugging"]),
+    ][:3 if include_edge_cases else 1]:
         opening = Opening(title=title, domain=domain, experience="Student / early career",
-            skills=skills, description="DEMO role: explain practical decisions, test an example, and discuss reliable delivery.",
-            instructions="DEMO interview. Meeting URLs are placeholders; no real video call is scheduled.",
+            skills=skills, description="Build and test Python APIs, write SQL queries, and explain practical engineering decisions.",
+            instructions="Explain your approach, clarify assumptions and discuss edge cases. The sample meeting link must be replaced before a real interview.",
             criteria=criteria, partner_college_ids=[college["_id"]]).model_dump()
         openings.append(add("recruitment_openings", "opening-" + slug, {
             **opening, "org_id": company["_id"], "status": "open", "version": 0,
@@ -74,36 +86,36 @@ def seed_recruitment(db, users, now):
         "title", "domain", "experience", "skills", "description", "instructions", "criteria")}
     template_opening["partner_college_ids"] = []
     add("recruitment_templates", "template-backend", {"org_id": company["_id"],
-        "name": "DEMO Early-career backend rubric", "name_key": "demo early-career backend rubric",
+        "name": "Junior backend evaluation", "name_key": "junior backend evaluation",
         "opening": template_opening, "created_by": uid("company"), "created_at": now - timedelta(days=10)})
 
     base = (now + timedelta(days=2)).replace(hour=9, minute=0, second=0, microsecond=0)
     windows = [{"start": now - timedelta(hours=1), "end": now + timedelta(hours=2)},
                *[{"start": base + timedelta(days=day), "end": base + timedelta(days=day, hours=8)} for day in range(7)]]
-    for role, status, headline in [("interviewer", "approved", "DEMO Verified technical interviewer"),
-                                    ("expert_pending", "pending", "DEMO Interviewer awaiting verification")]:
+    for role, status, headline in [("interviewer", "approved", "Senior Backend Engineer · Python and APIs"),
+                                    ("expert_pending", "pending", "Software Engineer · verification in progress")]:
         profile = Professional(headline=headline, experience_years=6 if status == "approved" else 3,
-            expertise=["Backend", "Frontend", "QA"], professional_url="https://example.com/demo-professional",
-            evidence="DEMO synthetic professional history and interviewing examples. No real employment or identity was checked.",
+            expertise=["Backend", "Frontend", "QA"], professional_url="https://example.com/" + ("rohan-desai" if role == "interviewer" else "sneha-iyer"),
+            evidence=("Six years building Python APIs and mentoring early-career engineers. " if role == "interviewer" else "Three years building and testing web applications. ") + "Fictional professional profile for local review; no real employment or identity was checked.",
             availability=windows).model_dump()
         add("recruitment_professionals", "professional-" + role, {
             **profile, "name": users[role]["name"], "email": users[role]["email"], "status": status,
             "created_at": now - timedelta(days=14),
             **({"verified_at": now - timedelta(days=12), "verified_by": uid("admin"),
-                "verification_note": "DEMO approval for a synthetic account only."} if status == "approved" else {}),
+                "verification_note": "Sample profile approved for local review only."} if status == "approved" else {}),
         }, uid(role))
 
     student = add("recruitment_students", "college-student", {"org_id": college["_id"],
         "user_id": uid("student"), "name": users["student"]["name"], "email": users["student"]["email"],
-        "status": "accepted", "screening": "passed", "screening_note": "DEMO initial screening passed using synthetic answers.",
+        "status": "accepted", "screening": "passed", "screening_note": "Passed the college API and SQL screening; ready for employer interviews.",
         "share_with_employers": True, "consent_at": now - timedelta(days=14),
         "accepted_at": now - timedelta(days=14), "version": 1, "created_at": now - timedelta(days=15)})
 
     policy = add("recruitment_pricing", "pricing", {
-        **Pricing(name="DEMO INR illustration — not platform pricing", base_fee_minor=100000,
+        **Pricing(name="Local sample pricing · INR", base_fee_minor=100000,
             company_fee_type="fixed", company_fee_value=10000, commission_type="bps", commission_value=1000,
-            company_tax_basis="company_fee", tax_notes="DEMO illustrative amounts only. Tax applicability has not been determined.",
-            service_code="DEMO-ONLY", supplier_legal_name="DEMO fictional platform", supplier_address="DEMO address, India",
+            company_tax_basis="company_fee", tax_notes="Illustrative test amounts only. Tax applicability has not been determined.",
+            service_code="TEST-ONLY", supplier_legal_name="IntroSpace (fictional local sample)", supplier_address="Ahmedabad, Gujarat, India (sample)",
             mode="test").model_dump(), "active": True, "created_by": uid("admin"), "created_at": now - timedelta(days=15),
     })
     amounts = calculate(policy)
@@ -122,7 +134,8 @@ def seed_recruitment(db, users, now):
         row = add("recruitment_bookings", "booking-" + name, {"org_id": company["_id"], "org_name": company["name"],
             "job_id": job["_id"], "job_snapshot": snapshot, "candidate_email": users[person]["email"],
             "candidate_name": users[person]["name"], "candidate_user_id": None if status == "invited" else uid(person),
-            "round_label": "DEMO " + name.replace("-", " "), "round_key": "demo " + name.replace("-", " "),
+            "round_label": ROUND_LABELS.get(name, name.replace("-", " ").capitalize()),
+            "round_key": ROUND_LABELS.get(name, name.replace("-", " ")).casefold(),
             "status": status, "version": 1, "availability": [] if status == "invited" else windows,
             "decision": "pending", "created_at": created, "updated_at": now,
             "college_id": college["_id"] if referred else None, "college_consent": referred,
@@ -132,7 +145,7 @@ def seed_recruitment(db, users, now):
             row.update(consent_at=now - timedelta(days=15), consent_version="recruitment-v1")
         if start is not None:
             row.update(start=start, end=start + timedelta(minutes=30), interviewer_id=uid("interviewer"),
-                       interviewer_name=users["interviewer"]["name"], meeting_url="https://example.com/demo-interview-room")
+                       interviewer_name=users["interviewer"]["name"], meeting_url="https://example.com/sample-interview-room")
         if status not in {"invited", "awaiting_assignment", "offered"}:
             accepted = min(now - timedelta(hours=1), (start or now) - timedelta(days=1))
             row.update(accepted_at=accepted, conflict_attested_at=accepted)
@@ -159,15 +172,15 @@ def seed_recruitment(db, users, now):
     def evaluate(row, release=False, decision="hold", share_college=False):
         submitted = row["end"] + timedelta(hours=1)
         evaluation = Evaluation(version=row["version"], ratings=[
-            {"criterion_id": "reasoning", "score": 4, "evidence": "DEMO answer explained idempotency with an example and an edge case."},
-            {"criterion_id": "communication", "score": 4, "evidence": "DEMO answer stated assumptions and compared two practical alternatives."}],
-            strengths="DEMO feedback: clear structure and practical examples supported the answer.",
-            improvements="DEMO feedback: explain failure recovery and test the boundary conditions.",
-            recommendation="advance", internal_notes="DEMO PRIVATE company note — must never appear in candidate or college feedback.").model_dump(exclude={"version"})
+            {"criterion_id": "reasoning", "score": 4, "evidence": "Explained how an idempotency key prevents duplicate API submissions, including a retry example."},
+            {"criterion_id": "communication", "score": 4, "evidence": "Clarified assumptions and compared database constraints with application validation."}],
+            strengths="Clear explanation of API validation, with a useful example of duplicate-request handling.",
+            improvements="Practise transaction rollback and explain tests for empty input, retries and database errors.",
+            recommendation="advance", internal_notes="Company-only note: consider a follow-up discussion on transaction isolation.").model_dump(exclude={"version"})
         evaluation.update(revision=1, submitted_at=submitted, interviewer_id=uid("interviewer"))
         row.update(evaluation=evaluation, evaluation_history=[], reviewed_at=submitted + timedelta(hours=1),
                    decision=decision, decision_at=submitted + timedelta(hours=2), decision_revision=1,
-                   decision_note="DEMO company decision based on synthetic evidence.")
+                   decision_note="Advance to the next round; review transaction handling in the follow-up.")
         row["finance"]["payout_status"] = "pending_review"
         if release:
             public = deepcopy(evaluation)
@@ -177,7 +190,7 @@ def seed_recruitment(db, users, now):
 
     def ledger(row, quotation, action, amount):
         request_key = "demo-" + row["_id"][:16] + "-" + action
-        note = "DEMO simulated " + action + "; no money moved."
+        note = "Test " + action + "; no money moved."
         signature = {"booking_id": row["_id"], "idempotency_key": request_key, "action": action,
                      "amount_minor": amount if action == "refund" else None, "note": note, "mode": "test"}
         return add("recruitment_ledger", "ledger-" + request_key, {"booking_id": row["_id"], "org_id": company["_id"],
@@ -200,7 +213,7 @@ def seed_recruitment(db, users, now):
     quote(correction)
     evaluate(correction)
     correction.update(decision="pending", decision_at=None, decision_revision=None, reviewed_at=None,
-                      correction_note="DEMO correction: add specific edge-case evidence before the company reviews again.")
+                      correction_note="Add specific edge-case evidence before the company reviews again.")
     released = booking("released-and-paid", "reviewed", start=now - timedelta(days=8))
     released_quote = quote(released)
     evaluate(released, release=True, decision="shortlist")
@@ -212,7 +225,7 @@ def seed_recruitment(db, users, now):
     evaluate(disputed, release=True, decision="hold", share_college=True)
     cancelled = booking("cancelled-and-refunded", "cancelled", start=now - timedelta(days=2))
     cancelled_quote = quote(cancelled)
-    cancelled["cancellation_note"] = "DEMO cancellation so refund records and calendar cancellation can be inspected."
+    cancelled["cancellation_note"] = "Cancelled by the company; the test charge has been refunded."
     for row, quotation in [(released, released_quote), (private, private_quote), (disputed, disputed_quote), (cancelled, cancelled_quote)]:
         row["finance"].update(collection_status="test_paid", collected_minor=quotation["company_total_minor"])
         ledger(row, quotation, "collect", quotation["company_total_minor"])
@@ -221,35 +234,44 @@ def seed_recruitment(db, users, now):
     cancelled["finance"].update(collection_status="test_refunded", refunded_minor=cancelled_quote["company_total_minor"])
     ledger(cancelled, cancelled_quote, "refund", cancelled_quote["company_total_minor"])
     add("recruitment_cases", "open-dispute", {"booking_id": disputed["_id"], "org_id": company["_id"],
-        "kind": "dispute", "message": "DEMO dispute: review the interviewer evidence before attempting a simulated payout.",
+        "kind": "dispute", "message": "Review the interviewer evidence before approving this test payout.",
         "created_by": uid("student"), "status": "open", "version": 0, "created_at": now - timedelta(hours=2)})
     add("recruitment_cases", "resolved-complaint", {"booking_id": released["_id"], "org_id": company["_id"],
-        "kind": "complaint", "message": "DEMO request to clarify the shared feedback wording.",
+        "kind": "complaint", "message": "Please clarify the shared feedback wording.",
         "created_by": uid("candidate"), "status": "resolved", "version": 1, "created_at": now - timedelta(days=2),
-        "resolution": "DEMO resolution: the fictional company clarified the example.", "resolved_at": now - timedelta(days=1)})
+        "resolution": "The company clarified the feedback with a specific example.", "resolved_at": now - timedelta(days=1)})
     add("recruitment_quality_reviews", "quality-review", {"booking_id": released["_id"], "org_id": company["_id"],
         "interviewer_id": uid("interviewer"), "interviewer_name": users["interviewer"]["name"],
         "reviewer_id": uid("company"), "evaluation_revision": 1, "evidence_quality": 4, "job_relevance": 5,
-        "professionalism": 4, "note": "DEMO quality review: the fictional interviewer supplied clear job-related evidence.",
+        "professionalism": 4, "note": "The interviewer supplied clear, job-related evidence and useful next steps.",
         "created_at": now - timedelta(days=7)}, key(released["_id"], "1"))
 
     for person, row, audience, title in [
-        ("candidate", scheduled, "candidate", "DEMO interview confirmed"),
-        ("candidate", released, "candidate", "DEMO released feedback available"),
-        ("interviewer", offered, "interviewer", "DEMO assignment waiting for acceptance"),
-        ("interviewer", correction, "interviewer", "DEMO evaluation correction requested"),
-        ("student", disputed, "candidate", "DEMO company feedback shared"),
-        ("college", disputed, "college", "DEMO consented placement feedback shared"),
-        ("company", private, "staff", "DEMO evaluation ready for company review"),
+        ("candidate", scheduled, "candidate", "Interview confirmed"),
+        ("candidate", released, "candidate", "Your feedback is ready"),
+        ("interviewer", offered, "interviewer", "Interview assignment awaiting your reply"),
+        ("interviewer", correction, "interviewer", "Please update the interview evaluation"),
+        ("student", disputed, "candidate", "Your interview feedback is ready"),
+        ("college", disputed, "college", "Student interview feedback shared"),
+        ("company", private, "staff", "Interview evaluation ready to review"),
     ]:
         add("recruitment_notifications", "notification-" + person + row["_id"], {"user_id": uid(person),
             "booking_id": row["_id"], "audience": audience, "event": "demo_seed", "title": title,
-            "message": "DEMO update. Open this synthetic interview to inspect its next step and access controls.",
+            "message": "Open the interview to see the update and your next step.",
             "created_at": now - timedelta(minutes=30), "read_at": None, "email_state": "suppressed", "attempts": 0})
     for index, row in enumerate(rows["recruitment_bookings"]):
         add("recruitment_audit", "audit-" + row["_id"], {"actor_id": uid("admin"), "event": "demo_scenario_seeded",
             "entity_id": row["_id"], "org_id": company["_id"], "created_at": now - timedelta(minutes=index),
-            "details": {"notice": "DEMO synthetic workflow fixture, not a real interview or transaction.", "scenario": row["round_label"]}})
+            "details": {"notice": "Fictional local sample; no real interview or transaction.", "scenario": row["round_label"]}})
+
+    if not include_edge_cases:
+        kept = {row["_id"] for row in (pending, awaiting, scheduled, released, disputed)}
+        disputed["decision"] = disputed["released_decision"] = "shortlist"
+        rows["recruitment_bookings"] = [row for row in rows["recruitment_bookings"] if row["_id"] in kept]
+        for collection in ("recruitment_quotes", "recruitment_ledger", "recruitment_notifications", "recruitment_quality_reviews"):
+            rows[collection] = [row for row in rows[collection] if row.get("booking_id") in kept]
+        rows["recruitment_audit"] = [row for row in rows["recruitment_audit"] if row["entity_id"] in kept]
+        rows["recruitment_cases"] = []
 
     for collection, documents in rows.items():
         if documents:
@@ -259,5 +281,7 @@ def seed_recruitment(db, users, now):
             "booking_ids": {name: row["_id"] for name, row in [
                 ("invitation", pending), ("awaiting_assignment", awaiting), ("offered", offered), ("scheduled", scheduled),
                 ("in_progress", live), ("correction", correction), ("released", released), ("private", private),
-                ("disputed", disputed), ("cancelled", cancelled)]},
-            "counts": {collection: len(documents) for collection, documents in rows.items()}}
+                ("disputed" if include_edge_cases else "college_feedback", disputed), ("cancelled", cancelled)]
+                if row["_id"] in {item["_id"] for item in rows["recruitment_bookings"]}},
+            "counts": {collection: len(documents) for collection, documents in rows.items()},
+            "sample_pack": "edge-cases" if include_edge_cases else "client-story"}
