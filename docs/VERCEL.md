@@ -10,7 +10,8 @@ Set the Git integration's Production Branch to `b3` when enabling automatic rele
 - `frontend`: Vite in `frontend/`; installs with `npm ci`, builds `dist` with
   `VITE_DEMO_MODE=false VITE_RESUME_MAX_MB=4 npm run build`.
 - `backend`: FastAPI from the repository root, entrypoint `vercel_app:app`.
-  Root `requirements.txt` includes the backend dependencies; `.python-version`
+  Root `requirements.txt` mirrors the backend dependencies as a flat manifest; keep
+  it aligned with `backend/requirements.txt`. `.python-version`
   selects Python 3.13. Keeping this service at the root preserves the shared `ml/` package.
 - `/api/*` goes to FastAPI with its prefix intact. Other paths go to the frontend;
   its SPA fallback supports direct links and refreshes on account/interview pages.
