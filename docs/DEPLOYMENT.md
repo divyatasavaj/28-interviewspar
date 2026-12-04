@@ -1,5 +1,9 @@
 # Deployment reference
 
+For the combined frontend and FastAPI deployment from branch `b3`, follow the
+[Vercel deployment guide](VERCEL.md). The container/ingress alternatives below
+remain useful for independently hosted services.
+
 The canonical API and SPA are separate processes. This repository includes
 deployment examples; they have not been deployed or container-tested in this repair.
 

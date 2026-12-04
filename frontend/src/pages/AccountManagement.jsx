@@ -16,6 +16,7 @@ import { isPracticeAccount } from "../utils/workspaceNavigation"
 import DashboardNavbar from "../components/DashboardNavbar"
 import { fetchTtsVoices } from "../api/tts"
 import { playHumanSpeech, stopAnySpeech } from "../utils/naturalSpeech"
+import { resumeMaxMegabytes } from "../utils/uploadLimits"
 
 const menuItems = [
   { label: "Personal Info", icon: "user", view: "profile" },
@@ -353,7 +354,7 @@ function ResumeView() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
           <label htmlFor="resume-file" className="block text-sm font-semibold text-gray-700 mb-1">Select your resume file</label>
-          <p className="text-xs text-gray-400 mb-4">Supported formats: PDF, DOCX (Up to 10MB)</p>
+          <p className="text-xs text-gray-400 mb-4">Supported formats: PDF, DOCX (Up to {resumeMaxMegabytes} MB)</p>
           <input
             id="resume-file"
             type="file"

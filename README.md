@@ -5,6 +5,8 @@ and an experimental coaching classifier. The supported application is **React +
 Vite → FastAPI `/api` → MongoDB**. Older Express and interview-v2 implementations
 are retained for reference but are not part of the default application.
 
+For hosting the complete app from branch `b3`, see the [Vercel deployment guide](docs/VERCEL.md).
+
 ## Run locally
 
 Prerequisites: Python 3.13, Node.js 22.12+ (or 24), and an accessible MongoDB database.

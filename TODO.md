@@ -1,5 +1,16 @@
 # InterviewSpar repair checklist — branch b3
 
+## Vercel hosting — 5 December 2026
+
+- [x] Configure one Vercel project for the frontend and FastAPI with shared `/api` routing.
+- [x] Keep deployment secrets, demo databases and local dependencies out of uploads.
+- [x] Align resume upload limits with Vercel and provide authenticated scheduled maintenance.
+- [x] Verify the production frontend build, 380 backend tests and 120 frontend tests.
+- [ ] Publish to the owner's Vercel account and verify the live website and API.
+
+Deployment setup is ready; account access must permit project creation before
+publishing. Follow the [Vercel guide](docs/VERCEL.md) for private settings and checks.
+
 ## Posted interviewer work and company scorecards — 4 December 2026
 
 - [x] Company publishes interview count, offered compensation and full evaluation scorecard.

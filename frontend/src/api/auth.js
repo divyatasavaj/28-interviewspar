@@ -1,6 +1,7 @@
 import {clearAllSpokenDrafts} from '../utils/spokenDraft.js';
 import {clearAllCodeDrafts} from '../utils/codeDraft.js';
 import {getAuthStorage} from '../utils/authStorage.js';
+import {resumeMaxBytes, resumeMaxMegabytes} from '../utils/uploadLimits.js';
 
 const API = "/api";
 const TOKEN_KEY = "interviewspar_token";
@@ -52,7 +53,7 @@ export async function login(email,password) {
 export const getMe = () => apiRequest("/auth/me");
 export async function uploadResume(file, consent = false) {
   if (!consent) throw new Error("Please consent to saving your resume first.");
-  if (file.size > 10*1024*1024) throw new Error("Resume must be 10 MB or smaller.");
+  if (file.size > resumeMaxBytes) throw new Error(`Resume must be ${resumeMaxMegabytes} MB or smaller.`);
   const body = new FormData(); body.append("file",file);
   return apiRequest("/resume/upload", {method:"POST", body, headers:{"X-Data-Consent":"true"}});
 }

@@ -51,12 +51,19 @@ def due_slot(settings, now):
     return None
 
 
-def deliver_due_reminders(db, now):
+def deliver_due_reminders(db, now, batch_size=None, after_user_id=None):
     if not mail_ready():
         return
-    candidates = db.users.find({"email_verified": True, "preparation.reminder.enabled": True},
+    query = {"email_verified": True, "preparation.reminder.enabled": True}
+    if after_user_id is not None:
+        query["_id"] = {"$gt": after_user_id}
+    candidates = db.users.find(query,
                               {"email": 1, "preparation.reminder": 1, "preparation.plan.interview_date": 1})
+    if batch_size is not None:
+        candidates = candidates.sort("_id", 1).limit(batch_size)
+    last_user_id = None
     for user in candidates:
+        last_user_id = user["_id"]
         prep = user["preparation"]
         settings = prep["reminder"]
         today = now.astimezone(ZoneInfo(settings["timezone"])).date().isoformat()
@@ -76,6 +83,7 @@ def deliver_due_reminders(db, now):
                        f"Your preparation plan is ready when you are.\n{app_url('/preparation')}\n\nManage or turn off reminders from Preparation.")
         except Exception:
             logger.warning("Practice reminder delivery failed")
+    return last_user_id
 
 
 async def reminder_loop(db):

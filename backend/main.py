@@ -36,19 +36,24 @@ from app.recruitment.partnerships import router as recruitment_partnerships
 from app.recruitment.opportunities import router as recruitment_opportunities
 from app.recruitment.organization_flows import router as recruitment_organization_flows
 from app.routes.policies import router as policies
+from app.routes.deployment_jobs import router as deployment_jobs
 
 
 @asynccontextmanager
 async def lifespan(app):
     init_db()
-    reminders = asyncio.create_task(reminder_loop(db))
-    updates = asyncio.create_task(notification_loop(db))
+    workers = []
+    if os.getenv("BACKGROUND_JOBS_ENABLED", "true").lower() in {"true", "1", "yes", "on"}:
+        workers = [
+            asyncio.create_task(reminder_loop(db)),
+            asyncio.create_task(notification_loop(db)),
+        ]
     try:
         yield
     finally:
-        reminders.cancel()
-        updates.cancel()
-        await asyncio.gather(reminders, updates, return_exceptions=True)
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
         client.close()
 
 
@@ -70,7 +75,7 @@ app.add_middleware(
 )
 for router in [auth, account_email, resume, assessments, interview, demo, code, tts, preparation, recruitment, recruitment_interviews, recruitment_finance,
                recruitment_scheduling, recruitment_templates, recruitment_notifications, recruitment_quality,
-               recruitment_partnerships, recruitment_opportunities, recruitment_organization_flows, release_flows.router, workflow_updates.router, account_security, account_erasure, operations, policies]:
+               recruitment_partnerships, recruitment_opportunities, recruitment_organization_flows, release_flows.router, workflow_updates.router, account_security, account_erasure, operations, policies, deployment_jobs]:
     app.include_router(router, prefix="/api")
 
 # Bounded process-local protection; production ingress should also enforce limits.

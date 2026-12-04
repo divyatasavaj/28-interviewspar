@@ -5,6 +5,7 @@ from __future__ import annotations
 import bisect
 import hashlib
 import io
+import os
 import re
 import unicodedata
 import zipfile
@@ -30,7 +31,20 @@ from .schemas import (
 
 
 PARSER_VERSION = "resume-parser-1.0.0"
-MAX_FILE_BYTES = 10 * 1024 * 1024
+
+
+def _configured_max_file_bytes() -> int:
+    """Keep host-specific upload limits within the parser's 10 MiB safety ceiling."""
+    try:
+        value = int(os.getenv("RESUME_MAX_FILE_BYTES", str(10 * 1024 * 1024)))
+    except ValueError:
+        raise ValueError("RESUME_MAX_FILE_BYTES must be an integer from 1 to 10485760.") from None
+    if not 1 <= value <= 10 * 1024 * 1024:
+        raise ValueError("RESUME_MAX_FILE_BYTES must be an integer from 1 to 10485760.")
+    return value
+
+
+MAX_FILE_BYTES = _configured_max_file_bytes()
 MAX_EXTRACTED_CHARACTERS = 1_000_000
 MAX_PDF_PAGES = 50
 MAX_DOCX_ENTRIES = 10_000
@@ -195,7 +209,7 @@ def extract_document(
         raise ResumeParseError("The uploaded file is empty.", 422, "empty_file")
     if len(content) > max_bytes:
         raise ResumeParseError(
-            f"File too large (max {max_bytes // (1024 * 1024)}MB).",
+            f"File too large (max {max_bytes / (1024 * 1024):g} MB).",
             413,
             "file_too_large",
         )
