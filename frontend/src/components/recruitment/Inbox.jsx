@@ -1,6 +1,7 @@
 import {AvailabilityFields,Form,ResourceStatus} from './shared';
 import {dateLabel,readWindow,request} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
+import {PlacementControls} from './ReleaseTools';
 import BookingList from './BookingList';
 
 export function InvitationReview({invitationId,token,revision,onDone}) {
@@ -30,7 +31,7 @@ export function InvitationReview({invitationId,token,revision,onDone}) {
   </section>;
 }
 
-export default function Inbox({workspace,onOpen,onInvitation,revision=workspace}) {
+export default function Inbox({workspace,onOpen,onInvitation,revision=workspace,onRefresh}) {
   return <>
     <section className="recruit-panel"><h2>My invitations</h2>
       {!workspace.invitations.length && <p>No pending invitations. A company or college can invite your verified email address.</p>}
@@ -40,6 +41,6 @@ export default function Inbox({workspace,onOpen,onInvitation,revision=workspace}
     <section className="recruit-panel"><h2>My recruitment interviews</h2><p>These are company recruitment interviews. Your personal practice sessions remain in the practice dashboard.</p>
       <BookingList path="/my-bookings?role=candidate" revision={revision} onOpen={onOpen}/></section>
     {!!workspace.college_memberships.length && <section className="recruit-panel"><h2>My college placement participation</h2>
-      <ul>{workspace.college_memberships.map(item=><li key={item._id}>{item.college_name || 'College placement'} · Screening: {item.screening.replaceAll('_',' ')} · Employer-sharing consent: {item.share_with_employers?'given':'not given'}</li>)}</ul></section>}
+      {workspace.college_memberships.map(item=><PlacementControls key={item._id} item={item} onRefresh={onRefresh}/>)}</section>}
   </>;
 }

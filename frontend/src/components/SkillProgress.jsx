@@ -35,6 +35,7 @@ export default function SkillProgress() {
       {[...skills].sort((a,b) => a.latest - b.latest).map(skill => <li key={skill.topic + skill.method}>
         <div><strong>{skill.label}</strong><small>{skill.method} · {skill.domain}</small></div>
         <p>{skill.previous == null ? <>{skill.latest}/100 · First comparable result</> : <>{skill.previous} → {skill.latest}/100 · {skill.comparable_attempts} comparable attempts</>}</p>
+        {Number.isFinite(skill.latest) && <meter className="skill-score-meter" min={0} max={100} value={skill.latest} aria-label={skill.label+' · latest '+skill.method}>{skill.latest}/100</meter>}
         <Link className="text-action" to={practiceLink(skill)}>Practice <span className="sr-only">{skill.label}</span></Link>
       </li>)}
     </ul>}

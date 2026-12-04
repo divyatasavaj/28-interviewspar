@@ -1,10 +1,11 @@
+import DeletionControls from '../components/DeletionControls';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import PolicyLinks from '../components/PolicyLinks';
 import { apiRequest } from '../api/auth';
 
-const kinds = { access: 'Access my information', correction: 'Correct information', deletion: 'Delete account or recruitment data', withdrawal: 'Withdraw a permission', complaint: 'Privacy or grievance complaint' };
+const kinds = { access: 'Access my information', correction: 'Correct information', deletion: 'Delete my account / request a data deletion review', withdrawal: 'Withdraw a permission', complaint: 'Privacy or grievance complaint' };
 const statusLabel = value => ({ pending: 'Received', in_review: 'In review', resolved: 'Resolved', declined: 'Declined with explanation' }[value] || value);
 
 function ReviewRequest({ request, onSaved }) {
@@ -19,7 +20,7 @@ function ReviewRequest({ request, onSaved }) {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return <form onSubmit={save} className="mt-4 space-y-3 border-t border-gray-200 pt-4">
-    <label className="block text-sm">Update status<select className="mt-1 w-full rounded-xl border border-gray-300 p-3" value={status} onChange={event => setStatus(event.target.value)}><option value="in_review">In review</option><option value="resolved">Resolved — requested work completed</option><option value="declined">Declined — explanation required</option></select></label>
+    <label className="block text-sm">Update status<select className="mt-1 w-full rounded-xl border border-gray-300 p-3" value={status} onChange={event => setStatus(event.target.value)}><option value="in_review">In review</option>{!request.deletion_confirmed_at && <option value="resolved">Resolved — requested work completed</option>}<option value="declined">Declined — explanation required</option></select></label>
     <label className="block text-sm">Response visible to the requester<textarea className="mt-1 w-full rounded-xl border border-gray-300 p-3" value={response} onChange={event => setResponse(event.target.value)} required minLength={10} maxLength={2000} rows={3}/></label>
     <p className="text-xs text-gray-500">This form records the response. It does not erase data or perform an export. Complete and verify the work before marking it resolved.</p>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -72,6 +73,7 @@ export default function PrivacyRequestsPage() {
         {scope === 'all' && <p className="mt-2 text-xs text-gray-500">Account reference: {request.user_id}</p>}
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{request.message}</p>
         {request.history?.map((entry, index) => <div className="mt-4 rounded-xl bg-gray-50 p-4 text-sm" key={index}><p className="font-medium">{statusLabel(entry.status)} · {new Date(entry.at).toLocaleString()}</p><p className="mt-2 whitespace-pre-wrap break-words leading-6 text-gray-600">{entry.response}</p></div>)}
+        <DeletionControls key={'deletion-'+request.version} request={request} mine={scope==='mine'} canManage={scope==='all' && data.can_manage} onSaved={refresh}/>
         {scope === 'all' && data.can_manage && <ReviewRequest key={request.version} request={request} onSaved={refresh}/>}
       </article>)}
       {data && <div className="mt-5 flex gap-5 text-sm"><button type="button" className="underline disabled:opacity-40" disabled={offset === 0} onClick={() => { setOffset(value => Math.max(0, value - 20)); setData(null); }}>Previous</button><button type="button" className="underline disabled:opacity-40" disabled={!data.has_more} onClick={() => { setOffset(value => value + 20); setData(null); }}>Next</button></div>}

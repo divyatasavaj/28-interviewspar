@@ -9,7 +9,7 @@ export function setToken(token) { getAuthStorage().setItem(TOKEN_KEY, token); }
 export function clearToken() { getAuthStorage().removeItem(TOKEN_KEY); clearAllCodeDrafts(); clearAllSpokenDrafts(); }
 export function errorMessage(data, fallback = "Request failed") {
   const detail = data?.detail ?? data?.error;
-  if (typeof detail === "string") return detail;
+  if (typeof detail === "string") return data?.request_id ? `${detail} Reference: ${data.request_id}` : detail;
   if (Array.isArray(detail)) return detail.map(item => item.msg).join("; ");
   return detail?.message || fallback;
 }
@@ -47,7 +47,7 @@ export async function signup(name, email, password, acceptance = {}) {
 export const getPolicies = () => apiRequest('/policies');
 export async function login(email,password) {
   const data = await apiRequest("/auth/login", {method:"POST",body:JSON.stringify({email,password})});
-  return authResult(data);
+  return data.mfa_required && typeof data.challenge_token==='string'?data:authResult(data);
 }
 export const getMe = () => apiRequest("/auth/me");
 export async function uploadResume(file, consent = false) {

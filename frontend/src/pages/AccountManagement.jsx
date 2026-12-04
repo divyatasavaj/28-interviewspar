@@ -1,3 +1,4 @@
+import AccountSecurity from "../components/AccountSecurity"
 import EmailVerification from "../components/EmailVerification"
 import ThemePreference from "../components/ThemePreference"
 import { useState, useEffect } from "react"
@@ -198,6 +199,7 @@ function ProfileView({ user, onUserUpdate, practice }) {
       <div className="flex flex-col lg:flex-row gap-8 mb-8">
         <div className={`${practice ? 'lg:w-[70%]' : 'w-full'} bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-8`}>
           <h2 className="text-xl font-bold text-gray-900 mb-6">Keep your account secure</h2>
+          <AccountSecurity/>
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">

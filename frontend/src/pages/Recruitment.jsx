@@ -6,6 +6,7 @@ import ProfessionalWork from '../components/recruitment/ProfessionalWork';
 import Administration from '../components/recruitment/Administration';
 import Inbox,{InvitationReview} from '../components/recruitment/Inbox';
 import InterviewDetail from '../components/recruitment/InterviewDetail';
+import {ActionSummary} from '../components/recruitment/ReleaseTools';
 import Notifications from '../components/recruitment/Notifications';
 import {Field,ResourceStatus} from '../components/recruitment/shared';
 import {dateLabel} from '../utils/recruitment';
@@ -85,7 +86,7 @@ export default function Recruitment() {
   };
   const [title,description]=headings[view];
   const showList=!invitationId && !bookingId;
-  return <div className="recruitment">
+  return <div className="recruitment" data-workspace={view} data-org-kind={selectedOrganization?.kind}>
     <DashboardNavbar name={user?.name}/>
     <main className="workspace-page recruit-page page-enter">
       <header className="page-heading"><div><p className="section-kicker">Recruitment workspace</p><h1>{title}</h1><p>{description}</p></div>
@@ -95,12 +96,12 @@ export default function Recruitment() {
       {notice && <div className="recruit-save-notice" role="status"><span>{notice}</span><button type="button" className="text-action" aria-label="Dismiss confirmation" onClick={()=>setNotice('')}>Dismiss</button></div>}
       {workspace.data && <>
         {!user.email_verified && <p className="recruit-test-banner">Verify your email before creating or managing an organization, accepting invitations, or receiving professional approval. <Link className="text-action" to="/account?tab=profile">Open email verification</Link></p>}
-        {showList && view!=='setup' && <Notifications revision={revision} onOpen={openInterview}/>}
+        {showList && view!=='setup' && <div className="recruit-workflow-overview"><ActionSummary revision={revision}/><Notifications revision={revision} onOpen={openInterview} onChange={refresh}/></div>}
         {(invitationId || bookingId) && <div ref={detail} className="recruit-detail-anchor" tabIndex={-1} aria-label={invitationId?'Invitation details':'Interview details'}>
           {invitationId && <><button className="text-action" type="button" onClick={()=>change({view:'inbox'})}>← Back to invitations</button><InvitationReview key={invitationId} invitationId={invitationId} token={token} revision={revision} onDone={afterAcceptance}/></>}
           {bookingId && <InterviewDetail key={bookingId} bookingId={bookingId} revision={revision} onRefresh={refresh} onClose={closeInterview} isAdmin={user.admin}/>}
         </div>}
-        {showList && view==='inbox' && <Inbox workspace={workspace.data} revision={revision} onOpen={openInterview} onInvitation={id=>change({view:'inbox',invite:id})}/>}
+        {showList && view==='inbox' && <Inbox onRefresh={refreshWorkspace} workspace={workspace.data} revision={revision} onOpen={openInterview} onInvitation={id=>change({view:'inbox',invite:id})}/>}
         {showList && view==='professional' && <ProfessionalWork workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace} onOpen={openInterview}/>}
         {showList && view==='organizations' && <>
           {workspace.data.organizations.length>1 && <Field label="Your organization"><select id="recruitment-org-select" value={selectedId || ''} onChange={event=>change({view:'organizations',org:event.target.value})}>{workspace.data.organizations.map(org=><option key={org._id} value={org._id}>{org.name} · {org.access}</option>)}</select></Field>}

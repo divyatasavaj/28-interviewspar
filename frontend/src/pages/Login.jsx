@@ -1,4 +1,6 @@
 import { useState } from "react"
+import {FactorSetup} from "../components/AccountSecurity"
+import {apiRequest} from "../api/auth"
 import AuthLayout from "../components/AuthLayout"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { login, setToken } from "../api/auth"
@@ -13,6 +15,19 @@ export default function Login() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [challenge,setChallenge]=useState(null)
+  const [code,setCode]=useState("")
+
+  async function signedIn(data){
+    setToken(data.token || data.access_token)
+    const account=await refresh()
+    navigate(state?.returnTo || workspaceHome(account),{replace:true})
+  }
+  async function verifyCode(event){
+    event.preventDefault();if(busy)return;setBusy(true);setError("");
+    try{await signedIn(await apiRequest("/auth/security/verify",{method:"POST",body:JSON.stringify({challenge_token:challenge.challenge_token,code})}));}
+    catch(failure){setError(failure.message);}finally{setBusy(false);}
+  }
 
   function isValidEmail(e) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
@@ -29,9 +44,8 @@ export default function Login() {
     setBusy(true)
     try {
       const data = await login(email, password)
-      setToken(data.token)
-      const account = await refresh()
-      navigate(state?.returnTo || workspaceHome(account), { replace: true })
+      if(data.mfa_required){setChallenge(data);setPassword("");return;}
+      await signedIn(data)
     } catch (err) {
       if (err.message === "No user found with this email") {
         setError("no_user")
@@ -62,7 +76,10 @@ export default function Login() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {challenge ? <section className="space-y-4"><h2 className="font-semibold">{challenge.enrollment_required?"Set up required two-step sign-in":"Verify it’s you"}</h2>
+            {challenge.enrollment_required?<FactorSetup challenge={challenge.challenge_token} onComplete={signedIn}/>:<form onSubmit={verifyCode} className="space-y-4"><label className="block text-sm">Authenticator or unused recovery code<input className="mt-2 w-full rounded-xl border border-gray-300 p-3" autoComplete="one-time-code" value={code} onChange={event=>setCode(event.target.value)} required maxLength={64}/></label><button disabled={busy} className="spar-button w-full">{busy?"Checking…":"Verify & sign in"}</button></form>}
+            <button type="button" className="text-action" onClick={()=>{setChallenge(null);setCode("");setError("");}}>Start sign-in again</button>
+          </section>:<form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
               <input
@@ -98,7 +115,7 @@ export default function Login() {
             >
               {busy ? "Signing in…" : "Log In"}
             </button>
-          </form>
+          </form>}
           <Link className="text-action block mt-4" to="/forgot-password">Forgot your password?</Link>
 
           <div className="flex items-center justify-between mt-8">

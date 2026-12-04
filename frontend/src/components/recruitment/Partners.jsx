@@ -16,6 +16,7 @@ function Pages({resource,offset,onOffset,label}) {
 
 function Reply({path,row,organization,onRefresh,oversight=false}) {
   return <>
+    {row.status==='pending' && <p className="recruit-help">{row.overdue?'Response overdue':'Response target'}: {dateLabel(row.response_due_at)}. {row.waiting_help}</p>}
     {!oversight && row.can_respond && <>
       <Form submit={form=>request(path,{org_id:organization._id,version:row.version,action:'accept',message:text(form,'reply')})}
         onDone={onRefresh} button="Accept request">

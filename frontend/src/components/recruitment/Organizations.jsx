@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {parseCandidatesCsv} from '../../utils/recruitmentCsv';
+import {OwnershipHandover} from './ReleaseTools';
 import AuditTrail from './AuditTrail';
 import {Field,Form,InvitationLink,ResourceStatus} from './shared';
 import OrganizationApproval from './OrganizationApproval';
@@ -247,7 +248,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
   const job=jobs.data?.items.find(item=>item._id===jobId) || jobs.data?.items[0];
   const items=bookings.data?.items || [];
   return <>
-    <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{organization.kind} · Access: {organization.access} · Verification: {organization.verification}</p></header>
+    <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{organization.kind==='college'?'College placements':'Company workspace'} · {statusLabel(organization.access)} · {organization.verification==='approved'?'Verified organization':statusLabel(organization.verification)}</p></header>
     <nav className="page-tabs" aria-label="Organization workflow">{[['work',organization.kind==='college'?'Students & progress':'Openings & candidates'],['partners','Partners & interview requests'],...(organization.kind==='company'?[['interviewers','Recruit interviewers']]:[]),['settings','Settings & team']].map(([key,label])=><button key={key} type="button" aria-current={section===key?'page':undefined} onClick={()=>changeSection(key)}>{label}</button>)}</nav>
     {work && organization.verification!=='approved' && <OrganizationApproval organization={organization} onRefresh={onRefresh}/>}
     {section==='partners' && <OrganizationPartners organization={organization} revision={revision} onRefresh={onRefresh}/>}
@@ -292,6 +293,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
       <OrganizationApproval organization={organization} onRefresh={onRefresh}/>
       <OrganizationProfile organization={organization} onRefresh={onRefresh}/>
       <Team organization={organization} onRefresh={onRefresh}/>
+      <OwnershipHandover organization={organization} revision={revision} onRefresh={onRefresh}/>
       <AuditTrail orgId={organization._id} revision={revision}/>
     </>}
   </>;

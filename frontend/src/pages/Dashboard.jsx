@@ -1,3 +1,4 @@
+import SageLandscape from "../components/SageLandscape"
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { getMe, listSessions, getLatestResumeAnalysis, getLatestMatch, getInterviewFeedback } from "../api/auth"
@@ -11,9 +12,9 @@ import { recommendedAnswer, questionPracticeLink } from "../utils/practice"
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
 
 const practiceOptions = [
-  { title: "Practice coding", detail: "Write code and check test cases in a short or full session.", icon: "code", to: "/interview/start?track=coding" },
-  { title: "Technical practice", detail: "Explain your approach or add a coding round.", icon: "mic", to: "/interview/start" },
-  { title: "HR practice", detail: "Rehearse behavioral interview questions.", icon: "chat", to: "/interview/start?persona=hr" },
+  { tone: "coral", title: "Practice coding", detail: "Write code and check test cases in a short or full session.", icon: "code", to: "/interview/start?track=coding" },
+  { tone: "blue", title: "Technical practice", detail: "Explain your approach or add a coding round.", icon: "mic", to: "/interview/start" },
+  { tone: "lilac", title: "HR practice", detail: "Rehearse behavioral interview questions.", icon: "chat", to: "/interview/start?persona=hr" },
 ]
 
 function interviewName(session) {
@@ -98,20 +99,20 @@ export default function Dashboard() {
       <DashboardNavbar name={user.name} />
       <main className="workspace-page dashboard-page page-enter">
         <header className="dashboard-heading">
-          <h1>Welcome, {user.name.split(" ")[0]}</h1>
+          <div><p className="section-kicker">Your practice space</p><h1>Welcome, <em>{user.name.split(" ")[0]}</em></h1><p className="dashboard-subtitle">Find your next challenge. Make it your own.</p></div>
         </header>
-        <LearnerInterviews revision={revision}/>
 
         {loading ? <LoadingCards label="Loading practice progress"/> : !historyError && <section className="progress-overview" aria-label="Practice progress">
-          <div><strong>{completed.length}</strong><span>Completed sessions</span></div>
-          <div><strong>{completed.reduce((sum, session) => sum + (session.answered_count || 0), 0)}</strong><span>Answers practiced</span></div>
-          <div><Link className="text-action" to="/preparation">Open preparation plan →</Link><span>Schedule practice and revisit saved questions</span></div>
+          <div className="practice-metric" data-tone="blue"><UiIcon name="check" className="metric-glyph"/><strong>{completed.length}</strong><span>Completed sessions</span></div>
+          <div className="practice-metric" data-tone="coral"><UiIcon name="chat" className="metric-glyph"/><strong>{completed.reduce((sum, session) => sum + (session.answered_count || 0), 0)}</strong><span>Answers practiced</span></div>
+          <div className="practice-plan-metric" data-tone="lilac"><UiIcon name="file" className="metric-glyph"/><h2>Keep the momentum.</h2><Link className="text-action" to="/preparation">Open preparation plan →</Link><span>Schedule practice and revisit saved questions</span></div>
           <p>Based on your latest {sessions.length} saved sessions.</p>
         </section>}
 
         <div className="dashboard-overview">
           <section id="practice" className="dashboard-welcome" aria-labelledby="next-practice-title">
-            <span className="tile-icon"><UiIcon name={active ? "mic" : "arrow"} /></span>
+            <SageLandscape/>
+            <div className="practice-card-top"><span className="tile-icon"><UiIcon name={active ? "mic" : "arrow"} /></span><span className="practice-card-label">Your next session</span></div>
             <h2 id="next-practice-title">{active ? "Pick up where you left off" : "Start a practice round"}</h2>
             <p>{active ? `${interviewName(active)} · Question ${active.progress.current} of ${active.progress.total}`
               : "Choose a track and set up your next interview."}</p>
@@ -162,7 +163,7 @@ export default function Dashboard() {
           <h2 id="practice-options-title">Practice tracks</h2>
           <div className="practice-options">
             {practiceOptions.map(option => (
-              <Link to={option.to} key={option.to}>
+              <Link to={option.to} key={option.to} data-tone={option.tone}>
                 <span className="tile-icon"><UiIcon name={option.icon} /></span>
                 <div><strong>{option.title}</strong><p>{option.detail}</p></div>
                 <UiIcon name="arrow" className="track-arrow" />
@@ -170,6 +171,8 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
+
+        <LearnerInterviews revision={revision}/>
 
         <section id="recent-interviews" className="dashboard-history" aria-labelledby="recent-interviews-title">
           <div className="flex flex-wrap items-center justify-between gap-3">

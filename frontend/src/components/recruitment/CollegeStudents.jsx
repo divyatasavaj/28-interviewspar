@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Field,Form,InvitationLink,Note,ResourceStatus} from './shared';
 import {dateLabel,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
+import {CollegeImport} from './ReleaseTools';
 import BookingList from './BookingList';
 
 export function studentStatusPath(orgId,filters) {
@@ -90,19 +91,20 @@ export default function CollegeStudents({organization,revision,onRefresh,onOpen}
   const writable=organization.access!=='viewer' && organization.verification==='approved';
   return <>
     {organization.verification!=='approved' && <p className="recruit-help">Platform verification is required before inviting, screening or referring students.</p>}
-    {writable && <details className="recruit-panel recruit-disclosure"><summary>Invite a student to placements</summary>
+    {writable && <div className="recruit-creation-tools"><details className="recruit-panel recruit-disclosure"><summary>Invite a student to placements</summary>
       <Form submit={form=>request('/organizations/'+organization._id+'/students',{name:text(form,'name'),email:text(form,'email')})}
         onDone={result=>{setInvitation(result);onRefresh(result);}} button="Create placement invitation">
         <div className="recruit-fields"><Field label="Student name" name="name" maxLength={120}/><Field label="Student email" name="email" type="email"/></div>
         <p className="recruit-help">The student chooses whether to join and whether this college may share their details with employers.</p>
       </Form><InvitationLink result={invitation}/>
-    </details>}
+    </details>
+    <CollegeImport organization={organization} onRefresh={onRefresh}/></div>}
     {students.data && <CollegeCohortSummary summary={students.data.summary} interviews={students.data.interviews}/>}
     <section className="recruit-panel"><h2>Students & placement status</h2>
       <form className="recruit-inline-actions" aria-label="Search college students" onSubmit={event=>{event.preventDefault();const q=text(new FormData(event.currentTarget),'student_search');setFilters(current=>({...current,q,offset:0}));}}>
         <Field label="Search student name or email" name="student_search" type="search" maxLength={120} required={false}/><button className="text-action" type="submit" disabled={students.loading}>Search students</button>
       </form>
-      <div className="recruit-fields"><Field label="Placement participation"><select value={filters.participation} onChange={event=>setFilters(current=>({...current,participation:event.target.value,offset:0}))}><option value="all">All students</option><option value="invited">Invited</option><option value="accepted">Joined</option><option value="declined">Declined</option></select></Field>
+      <div className="recruit-fields"><Field label="Placement participation"><select value={filters.participation} onChange={event=>setFilters(current=>({...current,participation:event.target.value,offset:0}))}><option value="all">All students</option><option value="invited">Invited</option><option value="accepted">Joined</option><option value="declined">Declined</option><option value="withdrawn">Left placements</option></select></Field>
         <Field label="Screening result"><select value={filters.screening} onChange={event=>setFilters(current=>({...current,screening:event.target.value,offset:0}))}><option value="all">All results</option><option value="pending">Pending</option><option value="passed">Passed</option><option value="not_selected">Not selected</option></select></Field></div>
       <ResourceStatus resource={students}/>
       {students.data && <>

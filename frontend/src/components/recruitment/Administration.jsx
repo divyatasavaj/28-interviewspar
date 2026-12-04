@@ -1,3 +1,5 @@
+import ServiceStatus from './ServiceStatus';
+import {WorkflowSettings} from './ReleaseTools';
 import {BookingTable} from './Organizations';
 import {PricingForm} from './Finance';
 import AuditTrail from './AuditTrail';
@@ -11,6 +13,8 @@ import {PartnershipOversight} from './Partners';
 export default function Administration({revision,onRefresh,onOpen,userId}) {
   const resource=useResource('/admin',revision);
   return <>
+    <ServiceStatus/>
+    <WorkflowSettings revision={revision} onRefresh={onRefresh}/>
     <OrganizationReviews revision={revision} onRefresh={onRefresh}/>
     <PartnershipOversight revision={revision} onRefresh={onRefresh}/>
     <QuotationQueue revision={revision} onOpen={onOpen}/>

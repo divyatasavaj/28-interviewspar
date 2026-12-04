@@ -2,26 +2,28 @@
 @import "./styles/ui.css";
 @import "./styles/theme.css";
 @import "./styles/front-door.css";
+@import "./styles/organic-sage.css";
+@import "./styles/character.css";
 
 @theme {
-  --color-primary: #3f7163;
-  --color-accent: #4d8274;
-  --color-sand-50: #fbf9f1;
-  --color-sand-100: #f0ecdf;
-  --color-sand-200: #e1dac9;
-  --color-sand-700: #665839;
-  --color-gray-950: #14241e;
-  --color-gray-900: #172c26;
-  --color-gray-800: #293d33;
-  --color-gray-700: #42564b;
-  --color-gray-600: #53665d;
-  --color-gray-500: #5a6d63;
-  --color-gray-400: #64776b;
-  --color-gray-300: #bcc9be;
-  --color-gray-200: #d7ded3;
-  --color-gray-100: #e5eae2;
-  --color-gray-50: #f2f5ef;
-  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-primary: #275d60;
+  --color-accent: #3c7b91;
+  --color-sand-50: #f8f7f4;
+  --color-sand-100: #eef0fb;
+  --color-sand-200: #dce3e2;
+  --color-sand-700: #285d61;
+  --color-gray-950: #27383b;
+  --color-gray-900: #27383b;
+  --color-gray-800: #275d60;
+  --color-gray-700: #445b61;
+  --color-gray-600: #536970;
+  --color-gray-500: #596b70;
+  --color-gray-400: #596b70;
+  --color-gray-300: #b8cbbf;
+  --color-gray-200: #dce3e2;
+  --color-gray-100: #edf1f1;
+  --color-gray-50: #f8f7f4;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @layer utilities {
@@ -89,7 +91,7 @@
   }
   .card-hover:hover {
     transform: translateY(-3px);
-    box-shadow: 0 14px 30px -10px #172c261f;
+    box-shadow: 0 14px 30px -10px #27383b1f;
     border-color: #8ba595;
   }
 

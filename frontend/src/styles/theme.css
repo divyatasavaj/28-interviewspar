@@ -1,26 +1,47 @@
+/* Central palette. Text tones are slightly deeper than decorative slate for legibility. */
 :root {
-  color-scheme: light;
-  --surface: #f6f7f5;
-  --panel: #fff;
-  --wash: #eaf0ed;
-  --line: #d8e0dc;
-  --ink: #22342f;
-  --muted: #52665f;
-  --theme-link: #356557;
-  --action: #3f7163;
-  --action-hover: #335e52;
-  --focus: #4d8274;
-  --feature-panel: #e5eeea;
-  --sand-panel: #f2efe8;
-  --sand-line: #e4ded1;
-  --danger: #963b45;
-  --danger-panel: #f9ecee;
+  color-scheme:light;
+  --surface:#f8f7f4;
+  --panel:#fffefb;
+  --input-surface:#f2f4f3;
+  --wash:#edf2ef;
+  --line:#dce3e2;
+  --ink:#27383b;
+  --muted:#596b70;
+  --theme-link:#285d61;
+  --action:#275d60;
+  --action-hover:#204e52;
+  --secondary:#c9e3db;
+  --accent:#cf7f6a;
+  --focus:#3c7b91;
+  --chart-primary:#6085ad;
+  --chart-secondary:#aa86b6;
+  --chart-tertiary:#d5947e;
+  --feature-panel:#e3efe9;
+  --sand-panel:#eef0fb;
+  --sand-line:#d9dff0;
+  --tone-coral:#f9ded5;
+  --tone-coral-ink:#894336;
+  --tone-blue:#e4ecfb;
+  --tone-blue-ink:#385c97;
+  --tone-lilac:#ece5f5;
+  --tone-lilac-ink:#655082;
+  --tone-mint:#e3efe9;
+  --tone-mint-ink:#315b50;
+  --danger:#a13e48;
+  --danger-panel:#f9ecee;
 }
+
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --tone-coral:#513c37; --tone-coral-ink:#f4c9bb;
+  --tone-blue:#333f54; --tone-blue-ink:#c5d8fa;
+  --tone-lilac:#443950; --tone-lilac-ink:#ded0f3;
+  --tone-mint:#354842; --tone-mint-ink:#c3dfd1;
   --surface: #24312e;
   --panel: #2c3a36;
+  --input-surface:#283833;
   --wash: #354842;
   --line: #586d65;
   --ink: #f0f4f1;
@@ -30,8 +51,8 @@
   --action-hover: #3c6156;
   --focus: #a3c9bb;
   --feature-panel: #354842;
-  --sand-panel: #3b3932;
-  --sand-line: #665f50;
+  --sand-panel: #354842;
+  --sand-line: #586d65;
   --danger: #f2b8bf;
   --danger-panel: #573c41;
   --color-gray-950: var(--ink);
@@ -48,7 +69,7 @@
   --color-sand-50: var(--sand-panel);
   --color-sand-100: var(--sand-panel);
   --color-sand-200: var(--sand-line);
-  --color-sand-700: #e2d4b4;
+  --color-sand-700: #c8d5cf;
 }
 
 .theme-preference { margin-bottom:18px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
