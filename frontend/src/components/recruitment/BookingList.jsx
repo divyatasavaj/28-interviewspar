@@ -5,7 +5,7 @@ import {bookingStatuses} from '../../utils/recruitmentListings';
 
 export function bookingActionLabel(item) {
   const staff=['owner','recruiter','admin'].includes(item.access);
-  if(staff && ['awaiting_assignment','declined'].includes(item.status))return 'Assign interviewer';
+  if(staff && ['awaiting_assignment','declined'].includes(item.status))return 'Book accepted interview work';
   if(staff && item.status==='evaluated')return 'Review evaluation';
   if(staff && item.status==='reviewed')return item.feedback_up_to_date?'View decision':'Decide & release feedback';
   if(staff && item.status==='invited')return 'View invitation';

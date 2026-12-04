@@ -81,8 +81,8 @@ export default function Recruitment() {
   const selectedOrganization=workspace.data?.organizations.find(org=>org._id===selectedId);
   const headings={
     inbox:['My interviews','Accept invitations, share availability, join interviews and view released feedback.'],
-    organizations:selectedOrganization?.kind==='college'?['College placements','Invite students → Screen → Refer to a company → Track progress.']:['Company hiring','Create role → Invite candidates → Book interview → Review → Decide.'],
-    professional:['Interviewer workspace','Accept assignment → Join interview → Submit evaluation.'],
+    organizations:selectedOrganization?.kind==='college'?['College placements','Invite students → Screen → Refer to a company → Track progress.']:['Company hiring','Create role → Post interview work → Accept an applicant → Book students → Review.'],
+    professional:['Interviewer workspace','Find posted work → Apply → Complete allocated interviews → Submit evaluations.'],
     admin:['Platform administration','Verify organizations and interviewers → Prepare quotes → Resolve issues.'],
     setup:['Set up a workspace','Choose this only if you want to hire, coordinate placements or conduct interviews.'],
   };

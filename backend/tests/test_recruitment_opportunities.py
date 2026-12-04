@@ -43,6 +43,8 @@ class Collection:
             if isinstance(value, dict):
                 if "$ne" in value and row.get(name) == value["$ne"]:
                     return False
+                if "$in" in value and row.get(name) not in value["$in"]:
+                    return False
             elif row.get(name) != value:
                 return False
         return True
@@ -112,9 +114,15 @@ class OpportunityTests(unittest.TestCase):
                         "headline": "Backend interviewer", "expertise": ["Backend"], "professional_url": "https://example.com/expert", "verification_note": "private"}
         self.db.recruitment_professionals.rows.append(self.profile)
         self.db.users.rows.extend([self.owner, self.expert, self.outsider])
+        self.opening = {"_id": "main-opening", "org_id": "company", "title": "Backend graduate", "domain": "Backend", "status": "open",
+                        "instructions": "Discuss trade-offs and support every score with observed evidence.",
+                        "criteria": [{"id": "api", "label": "API reasoning", "max_score": 5, "guidance": "Explain validation and failure handling using one concrete example."}]}
+        self.db.recruitment_openings.rows.append(self.opening)
         self.body = {"title": "Graduate backend interviewer", "domain": "Backend", "expertise": ["Backend"],
-                     "min_experience_years": 5, "description": "Conduct structured backend interviews and submit evidence-based evaluations.", "planned_interviews": 12}
-        self.application = {"note": "I have conducted structured backend interviewing with concrete evaluation evidence.", "conflict_clear": True, "share_consent": True}
+                     "min_experience_years": 5, "description": "Conduct structured backend interviews and submit evidence-based evaluations.", "planned_interviews": 12,
+                     "opening_id": "main-opening", "fee_per_interview_minor": 50000}
+        self.application = {"note": "I have conducted structured backend interviewing with concrete evaluation evidence.", "conflict_clear": True, "share_consent": True,
+                            "accept_terms": True, "opportunity_version": 0}
         application = FastAPI()
         application.include_router(routes.router)
         application.dependency_overrides[routes.recruitment_db] = lambda: self.db
@@ -160,6 +168,78 @@ class OpportunityTests(unittest.TestCase):
         self.assertEqual(withdrawn.status_code, 200, withdrawn.text)
         self.assertEqual(routes.preferred_interviewer_ids(self.db, "company"), set())
 
+    def test_accept_allocates_complete_work_with_immutable_compensation_and_company_rubric(self):
+        opportunity = self.create()
+        self.assertEqual(opportunity["total_fee_minor"], 600000)
+        self.assertEqual(opportunity["evaluation_criteria"], self.opening["criteria"])
+        application = self.apply(opportunity)
+        self.user = self.owner
+        result = self.action(application, "accept")
+        self.assertEqual(result.status_code, 200, result.text)
+        posting = self.db.recruitment_interviewer_opportunities.rows[0]
+        self.assertEqual(posting["status"], "allocated")
+        self.assertEqual(posting["allocated_interviewer_id"], str(self.expert["_id"]))
+        self.assertEqual(posting["booked_interviews"], 0)
+        self.assertEqual(self.db.recruitment_bookings.rows, [])
+        self.opening["criteria"][0]["guidance"] = "Changed later by the company"
+        self.assertNotEqual(posting["allocation_snapshot"]["evaluation_criteria"], self.opening["criteria"])
+        self.assertEqual(posting["allocation_snapshot"], self.db.recruitment_interviewer_applications.rows[0]["allocation_snapshot"])
+        self.user = self.expert
+        mine = self.client.get('/recruitment/interviewer-applications/mine').json()["items"][0]
+        self.assertEqual(mine["status"], "accepted")
+        self.assertEqual(mine["allocation_snapshot"]["fee_per_interview_minor"], 50000)
+        self.assertEqual(self.action(mine, "withdraw").status_code, 409)
+
+    def test_only_company_owner_can_award_and_other_applicants_cannot_take_allocated_work(self):
+        opportunity = self.create()
+        first = self.apply(opportunity)
+        self.db.recruitment_professionals.rows.append({**deepcopy(self.profile), "_id": str(self.outsider["_id"]), "name": "Second expert"})
+        self.user = self.outsider
+        second = self.client.post(f'/recruitment/interviewer-opportunities/{opportunity["_id"]}/applications', json=self.application).json()
+        self.user = self.owner
+        self.membership["role"] = "recruiter"
+        self.assertEqual(self.action(first, "accept").status_code, 403)
+        self.membership["role"] = "owner"
+        self.assertEqual(self.action(first, "accept").status_code, 200)
+        self.assertEqual(self.action(first, "accept").status_code, 409)
+        self.assertEqual(self.action(second, "accept", version=1).status_code, 409)
+        self.assertEqual(self.db.recruitment_interviewer_applications.rows[1]["status"], "not_selected")
+        posting = self.db.recruitment_interviewer_opportunities.rows[0]
+        self.assertEqual(posting["allocated_application_id"], first["_id"])
+        self.assertEqual(self.client.post(f'/recruitment/interviewer-opportunities/{opportunity["_id"]}/status', json={"version": posting["version"], "status": "open"}).status_code, 409)
+
+    def test_application_must_acknowledge_current_terms_and_old_incomplete_posts_cannot_be_awarded(self):
+        opportunity = self.create()
+        self.user = self.expert
+        path = f'/recruitment/interviewer-opportunities/{opportunity["_id"]}/applications'
+        self.assertEqual(self.client.post(path, json={**self.application, "accept_terms": False}).status_code, 422)
+        self.assertEqual(self.client.post(path, json={**self.application, "opportunity_version": 3}).status_code, 409)
+        application = self.apply(opportunity)
+        self.user = self.owner
+        posting = self.db.recruitment_interviewer_opportunities.rows[0]
+        posting.pop("fee_per_interview_minor")
+        self.assertFalse(routes.opportunity_view(posting)["terms_complete"])
+        self.assertEqual(self.action(application, "accept").status_code, 409)
+        self.assertEqual(posting["status"], "open")
+
+    def test_work_allocations_are_company_and_awarded_expert_scoped_without_candidate_data(self):
+        opportunity = self.create()
+        application = self.apply(opportunity)
+        self.user = self.owner
+        self.assertEqual(self.action(application, "accept").status_code, 200)
+        self.profile["availability"] = [{"start": "2030-01-01T09:00:00Z", "end": "2030-01-01T10:00:00Z"}]
+        self.db.recruitment_interviewer_opportunities.rows[0]["candidate_email"] = "private@example.com"
+        company = self.client.get('/recruitment/work-allocations?org_id=company&opening_id=main-opening').json()
+        self.assertEqual(company["items"][0]["interviewer_profile"]["availability"], self.profile["availability"])
+        self.assertEqual(company["items"][0]["remaining_interviews"], 12)
+        self.assertNotIn("candidate_email", company["items"][0])
+        self.assertNotIn("verification_note", company["items"][0]["interviewer_profile"])
+        self.user = self.expert
+        self.assertEqual(self.client.get('/recruitment/work-allocations').json()["total"], 1)
+        self.assertEqual(self.client.get('/recruitment/work-allocations?org_id=company').status_code, 404)
+        self.user = self.outsider
+        self.assertEqual(self.client.get('/recruitment/work-allocations').json()["total"], 0)
+
     def test_company_must_be_approved_and_actor_must_be_authorized_to_publish(self):
         for state in ["unverified", "pending", "suspended", "rejected"]:
             self.company["verification"] = state
@@ -174,7 +254,7 @@ class OpportunityTests(unittest.TestCase):
         self.assertFalse(self.db.recruitment_interviewer_opportunities.rows)
 
     def test_linked_opening_must_belong_to_the_company_and_match_domain_and_be_open(self):
-        opening = {"_id": "opening", "org_id": "foreign", "title": "Backend graduate", "domain": "Backend", "status": "open"}
+        opening = {**deepcopy(self.opening), "_id": "opening", "org_id": "foreign"}
         self.db.recruitment_openings.rows.append(opening)
         path = '/recruitment/organizations/company/interviewer-opportunities'
         self.assertEqual(self.client.post(path, json={**self.body, "opening_id": "opening"}).status_code, 404)
@@ -317,7 +397,7 @@ class OpportunityTests(unittest.TestCase):
                      {**self.body, "candidate_email": "private@example.com"}, {**self.body, "platform_fee": 1}]:
             with self.assertRaises(ValidationError):
                 routes.Opportunity(**body)
-        for field in ("share_consent", "conflict_clear"):
+        for field in ("share_consent", "conflict_clear", "accept_terms"):
             for value in (False, 1, "true", None):
                 with self.assertRaises(ValidationError):
                     routes.Application(**{**self.application, field: value})

@@ -60,6 +60,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
         existing = upgrade_demo_workflows(db, existing, stamp)
         from app.demo_data.presentation import upgrade_demo_presentation
         existing = upgrade_demo_presentation(db, existing, stamp)
+        from app.demo_data.allocations import upgrade_demo_allocations
+        existing = upgrade_demo_allocations(db, existing, stamp)
         if fixtures_dir is not None:
             write_demo_files(existing, fixtures_dir)
         return existing
@@ -117,6 +119,8 @@ def seed_demo(db, reset=False, now=None, fixtures_dir=None, refresh_logins=False
     db.demo_seed_manifests.replace_one({"_id": DEMO_SEED}, manifest)
     from app.demo_data.workflows import upgrade_demo_workflows
     manifest = upgrade_demo_workflows(db, manifest, stamp)
+    from app.demo_data.allocations import upgrade_demo_allocations
+    manifest = upgrade_demo_allocations(db, manifest, stamp, fresh=True)
     if fixtures_dir is not None:
         write_demo_files(manifest, fixtures_dir)
     return manifest

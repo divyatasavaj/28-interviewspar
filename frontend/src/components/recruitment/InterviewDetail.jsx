@@ -1,33 +1,37 @@
 import {useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
 import {ActionReason,AvailabilityFields,Field,Form,ResourceStatus,SimpleAction,WindowList} from './shared';
-import {dateLabel,iso,localInput,readWindow,request,statusLabel,text} from '../../utils/recruitment';
+import {dateLabel,iso,localInput,money,readWindow,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
 import {CaseForm,FinancialControls,QuoteBreakdown,Statement} from './Finance';
 import QualityReview from './QualityReview';
 import '../../styles/role-flow.css';
 
-export function Assignment({booking,professionals,onRefresh}) {
-  const [professionalId,setProfessionalId]=useState(booking.interviewer_id || '');
+export function Assignment({booking,allocations=[],preferredAllocationId='',onRefresh}) {
+  const [chosenAllocation,setChosenAllocation]=useState(booking.allocation_id || preferredAllocationId);
+  const available=allocations.filter(item=>item.currently_eligible!==false && (item.remaining_interviews>0 || item._id===booking.allocation_id));
+  const allocationId=available.some(item=>item._id===chosenAllocation)?chosenAllocation:available.length===1?available[0]._id:'';
+  const allocation=available.find(item=>item._id===allocationId);
   const [start,setStart]=useState(localInput(booking.start));
   const [end,setEnd]=useState(localInput(booking.end));
   const [duration,setDuration]=useState(30);
   const [requested,setRequested]=useState(false);
-  const slots=useResource(requested && professionalId?'/bookings/'+booking._id+'/slots?interviewer_id='+encodeURIComponent(professionalId)+'&duration_minutes='+duration:null,booking.version);
-  const matching=professionals.filter(item=>item.expertise.some(domain=>domain.toLowerCase()===booking.job_snapshot.domain.toLowerCase()));
-  const professional=professionals.find(item=>item._id===professionalId);
+  const slots=useResource(requested && allocationId?'/bookings/'+booking._id+'/slots?allocation_id='+encodeURIComponent(allocationId)+'&duration_minutes='+duration:null,booking.version);
+  const professional=allocation?.interviewer_profile;
   const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
   const selectedSlot=slots.data?.items.findIndex(slot=>localInput(slot.start)===start && localInput(slot.end)===end);
-  return <details className="recruit-disclosure" open={!booking.interviewer_id}><summary>{booking.interviewer_id?'Reschedule / change interviewer':'Assign a verified interviewer'}</summary>
-    <p>The appointment must fit both availability windows. The professional must accept any new offer.</p>
-    {!matching.length ? <p className="recruit-help">No approved interviewer currently matches {booking.job_snapshot.domain}. Ask an administrator to approve a professional with this expertise, or check the opening's domain before inviting more candidates.</p> : <>
+  return <details className="recruit-disclosure" open={!booking.interviewer_id}><summary>{booking.interviewer_id?'Reschedule using accepted work':'Book from accepted interview work'}</summary>
+    <p>The interviewer comes from an application your company accepted. Choose the agreed batch and a shared time; the interviewer confirms the appointment.</p>
+    {!available.length ? <p className="recruit-help">No accepted batch with available capacity for this role. <a className="text-action" href={'/recruitment?'+new URLSearchParams({view:'organizations',org:booking.org_id,section:'interviewers',opening:booking.job_id})}>Post interview work and accept an application</a> before booking students.</p> : <>
     <div className="recruit-fields"><section><h4>Candidate availability</h4><WindowList windows={booking.availability}/></section>
       {professional && <section><h4>{professional.name} · availability</h4><WindowList windows={professional.availability}/></section>}</div>
     <Form submit={form=>request('/bookings/'+booking._id+'/assignment',{
-      version:booking.version,interviewer_id:professionalId,start:iso(text(form,'start')),end:iso(text(form,'end')),meeting_url:text(form,'meeting_url'),
+      version:booking.version,allocation_id:allocationId,start:iso(text(form,'start')),end:iso(text(form,'end')),meeting_url:text(form,'meeting_url'),
     })} onDone={onRefresh} button="Offer interview assignment">
-      <Field label="Verified interviewer"><select required value={professionalId} onChange={event=>{setProfessionalId(event.target.value);setRequested(false);}}><option value="">Choose matching expertise</option>{matching.map(item=><option key={item._id} value={item._id}>{item.preferred?'Shortlisted · ':''}{item.name} · {item.headline}</option>)}</select></Field>
+      <Field label="Accepted interview batch"><select required value={allocationId} onChange={event=>{setChosenAllocation(event.target.value);setRequested(false);}}><option value="">Choose accepted work</option>{available.map(item=><option key={item._id} value={item._id}>{item.title} · {item.allocated_interviewer_name} · {item.remaining_interviews} places remaining</option>)}</select></Field>
+      {allocation && <p>Allocated to <strong>{allocation.allocated_interviewer_name}</strong> · Agreed compensation {money(allocation.allocation_snapshot.fee_per_interview_minor,'INR',2)} per interview. The batch’s company scorecard is used for this interview.</p>}
       <div className="recruit-fields"><Field label="Suggested interview length"><select value={duration} onChange={event=>{setDuration(Number(event.target.value));setRequested(false);}}>{[10,15,30,45,60,90,120].map(minutes=><option value={minutes} key={minutes}>{minutes} minutes</option>)}</select></Field>
-        <div><button type="button" className="spar-button secondary" disabled={!professionalId || slots.loading} onClick={()=>requested?slots.retry():setRequested(true)}>{slots.loading?'Finding shared times…':'Find available times'}</button></div></div>
+        <div><button type="button" className="spar-button secondary" disabled={!allocationId || slots.loading} onClick={()=>requested?slots.retry():setRequested(true)}>{slots.loading?'Finding shared times…':'Find available times'}</button></div></div>
       {requested && <>
         <ResourceStatus resource={slots}/>
         {slots.data && (slots.data.items.length ? <Field label="Choose a shared time"><select value={selectedSlot>=0?selectedSlot:''} onChange={event=>{
@@ -144,11 +148,13 @@ function EvaluationView({booking}) {
 }
 
 export default function InterviewDetail({bookingId,revision,onRefresh,onClose,isAdmin}) {
+  const [params]=useSearchParams();
+  const [allocationOffset,setAllocationOffset]=useState(0);
   const record=useResource('/bookings/'+bookingId,revision);
   const booking=record.data;
   const staff=booking && ['owner','recruiter','admin'].includes(booking.access);
   const oversight=isAdmin && booking?.access==='admin';
-  const pool=useResource(staff?'/professionals?org_id='+booking.org_id:null,revision);
+  const pool=useResource(staff?'/work-allocations?'+new URLSearchParams({org_id:booking.org_id,opening_id:booking.job_id,limit:'20',offset:String(allocationOffset)}):null,revision);
   const policies=useResource(oversight?'/pricing':null,revision);
   if(!booking)return <section className="recruit-panel"><ResourceStatus resource={record}/><button type="button" className="text-action" onClick={onClose}>Close details</button></section>;
   const path='/bookings/'+booking._id+'/actions';
@@ -163,8 +169,9 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
     <div className="role-flow-next"><div><strong>Your next step</strong><p>{nextStep(booking)}</p></div></div>
     <p>{dateLabel(booking.start)}{booking.end && ' – '+dateLabel(booking.end)} · {booking.interviewer_name || 'Interviewer not assigned'}</p>
     {(booking.calendar_available ?? (booking.start && booking.end && ['owner','recruiter','viewer','admin','candidate','interviewer'].includes(booking.access) && ['scheduled','in_progress','evaluated','reviewed','correction_requested','no_show'].includes(booking.status))) && <CalendarDownload booking={booking}/>}
-    <details className="recruit-disclosure"><summary>Interview requirements and rubric</summary>
+    <details className="recruit-disclosure" open={booking.access==='interviewer' || staff}><summary>Company evaluation criteria & interview instructions</summary>
       <p>{booking.job_snapshot.description}</p><p>{booking.job_snapshot.instructions}</p>
+      <p>Score each skill against the maximum shown and provide observed evidence. Leave a score blank when it was not observed.</p>
       <ul>{booking.job_snapshot.criteria.map(criterion=><li key={criterion.id}><strong>{criterion.label} / {criterion.max_score}</strong><p>{criterion.guidance}</p></li>)}</ul>
     </details>
     {booking.access==='candidate' && ['awaiting_assignment','offered','declined','scheduled'].includes(booking.status) && <details className="recruit-disclosure"><summary>Update my availability</summary>
@@ -176,7 +183,8 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
       </Form>
     </details>}
     {staff && ['awaiting_assignment','declined','offered','scheduled'].includes(booking.status) && <>
-      <ResourceStatus resource={pool}/>{pool.data && <Assignment key={JSON.stringify([booking._id,booking.interviewer_id,booking.start,booking.end,booking.meeting_url])} booking={booking} professionals={pool.data.items} onRefresh={onRefresh}/>}
+      <ResourceStatus resource={pool}/>{pool.data && <><Assignment key={JSON.stringify([booking._id,booking.allocation_id,booking.start,booking.end,booking.meeting_url,allocationOffset])} booking={booking} allocations={pool.data.items} preferredAllocationId={params.get('allocation') || ''} onRefresh={onRefresh}/>
+        {(allocationOffset>0 || pool.data.has_more) && <nav className="recruit-inline-actions" aria-label="Accepted batch pages"><button type="button" className="text-action" disabled={pool.loading || !allocationOffset} onClick={()=>setAllocationOffset(value=>Math.max(0,value-20))}>Previous accepted batches</button><button type="button" className="text-action" disabled={pool.loading || !pool.data.has_more} onClick={()=>setAllocationOffset(value=>value+20)}>Next accepted batches</button></nav>}</>}
     </>}
     {booking.quote && <details className="recruit-disclosure" open={booking.status==='offered'}><summary>{booking.access==='interviewer'?'Agreed compensation':'Quotation & test payment status'}</summary>
       <p className="recruit-help">Test records only. Real payments and payouts are disabled.</p>
@@ -225,7 +233,7 @@ export default function InterviewDetail({bookingId,revision,onRefresh,onClose,is
 function nextStep(booking) {
   const staff=['owner','recruiter','admin'].includes(booking.access);
   if(booking.status==='invited')return 'The candidate must accept their verified-email invitation and share availability before scheduling.';
-  if(['awaiting_assignment','declined'].includes(booking.status))return staff?'Next: choose an approved professional and offer a time within both availability windows.':'The company will coordinate a suitable interviewer and schedule.';
+  if(['awaiting_assignment','declined'].includes(booking.status))return staff?'Book this student from an accepted interview batch. If none is available, publish interview work and accept an application first.':'The company will book your interview with the professional allocated to its interview batch.';
   if(booking.status==='offered')return booking.access==='interviewer'?'Review the role, rubric, schedule and approved compensation before accepting this offer.':!staff?'The company and professional are confirming this offer. Your schedule becomes confirmed after the professional accepts.':!booking.quote?'Next: a platform administrator creates an explicit test quotation for this assignment.':!booking.quote.approved_at?'Next: the company owner approves the test quotation.':'The professional must accept this offer to confirm the schedule.';
   if(['scheduled','in_progress'].includes(booking.status)){
     if(booking.access==='interviewer' && booking.interviewer_joined_at)return booking.candidate_joined_at?'Both participants confirmed attendance. Finish the call in the meeting app, then submit the professional evaluation below.':'Your attendance is confirmed. Wait for the candidate to confirm attendance before submitting the evaluation.';

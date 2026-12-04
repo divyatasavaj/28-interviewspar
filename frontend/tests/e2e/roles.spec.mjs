@@ -81,7 +81,7 @@ test('company next-step links filter interviews and keep context after opening o
   await page.getByRole('link',{name:/Candidates to book \(/}).click();
   await expect(page).toHaveURL(/stage=interviews/);
   await expect(page.getByLabel('Filter progress')).toHaveValue('awaiting_assignment');
-  await page.getByRole('button',{name:'Assign interviewer',exact:true}).first().click();
+  await page.getByRole('button',{name:'Book accepted interview work',exact:true}).first().click();
   await expect(page.getByText('Your next step',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close details',exact:true}).click();
   await expect(page.getByLabel('Filter progress')).toHaveValue('awaiting_assignment');
@@ -98,6 +98,29 @@ test('interviewer can find availability without losing their assignment workspac
   await expect(page.getByRole('heading',{name:'Interviewer profile & availability',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'My interviews',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Assigned interviews',exact:true})).toBeVisible();
+});
+
+test('company can share its scorecard and preview the complete work budget',async({page})=>{
+  await login(page,'company');
+  await page.getByRole('button',{name:/1 Choose a role/}).click();
+  await expect(page.getByRole('region',{name:'Company evaluation scorecard'})).toBeVisible();
+  await page.getByRole('button',{name:'Post interview work',exact:true}).click();
+  await page.getByText('Post interview work',{exact:true}).click();
+  await expect(page.getByLabel('Hiring role and evaluation scorecard')).not.toHaveValue('');
+  await page.getByLabel('Number of candidate interviews').fill('2');
+  await page.getByLabel('Offered compensation per interview (INR)').fill('500');
+  await expect(page.getByText(/Total offered compensation:.*1,000/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Scorecard shared with every applicant',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Publish interview work',exact:true})).toBeVisible();
+});
+
+test('interviewer sees the posted pay and evaluation criteria before applying',async({page})=>{
+  await login(page,'interviewer');
+  await page.getByRole('button',{name:'Find work',exact:true}).click();
+  await expect(page.getByText(/per interview.*total offered compensation/).first()).toBeVisible();
+  await page.getByText('Evaluation criteria and interview instructions',{exact:true}).first().click();
+  await expect(page.getByRole('region',{name:'Company evaluation scorecard'}).first()).toBeVisible();
+  await expect(page.getByText('This work is allocated to you.',{exact:true})).toBeVisible();
 });
 
 test('account security and privacy review remain in existing pages',async({page})=>{

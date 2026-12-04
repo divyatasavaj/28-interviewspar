@@ -59,6 +59,12 @@ def create_quote(booking_id: str, body: schema.Quote, db=Depends(recruitment_db)
         policy = get_record(db, "recruitment_pricing", body.policy_id, session)
         if not policy.get("active") or policy["mode"] != "test":
             raise HTTPException(409, "Choose an active test pricing policy.")
+        policy = dict(policy)
+        allocation = booking.get("allocation_snapshot")
+        if booking.get("allocation_id"):
+            if not allocation or (policy["currency"], policy["currency_decimals"]) != (allocation["currency"], allocation["currency_decimals"]):
+                raise HTTPException(409, "Choose a pricing policy in the accepted batch's currency.")
+            policy["base_fee_minor"] = allocation["fee_per_interview_minor"]
         org = get_record(db, "recruitment_organizations", booking["org_id"], session)
         row = {
             "_id": identifier(), "booking_id": booking_id, "policy_id": policy["_id"],
@@ -68,6 +74,7 @@ def create_quote(booking_id: str, body: schema.Quote, db=Depends(recruitment_db)
             "customer_snapshot": {field: org.get(field, "") for field in ("name", "legal_name", "address", "gstin", "state_code")},
             "service_description": booking["job_snapshot"]["title"] + " · " + booking["round_label"],
             "interviewer_id": booking["interviewer_id"], "approved_at": None,
+            "allocation_id": booking.get("allocation_id"),
         }
         db.recruitment_quotes.insert_one(row, session=session)
         booking["quote_id"] = row["_id"]

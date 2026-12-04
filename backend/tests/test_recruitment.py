@@ -132,7 +132,7 @@ class RecruitmentBoundaryTests(unittest.TestCase):
 
     def test_schedule_requires_aware_ordered_times_and_https_without_credentials(self):
         start = datetime.now(timezone.utc) + timedelta(days=1)
-        body = {"version": 0, "interviewer_id": "expert", "start": start,
+        body = {"version": 0, "allocation_id": "accepted-batch", "start": start,
                 "end": start + timedelta(minutes=30), "meeting_url": "https://meet.example.com/room"}
         Assignment(**body)
         for overrides in [{"start": start.replace(tzinfo=None)}, {"end": start},
@@ -140,6 +140,8 @@ class RecruitmentBoundaryTests(unittest.TestCase):
                           {"meeting_url": "https://user:password@example.com"}]:
             with self.subTest(overrides=overrides), self.assertRaises(ValidationError):
                 Assignment(**{**body, **overrides})
+        with self.assertRaises(ValidationError):
+            Assignment(**{**body, "interviewer_id": "arbitrary-expert"})
 
     def test_evidence_is_required_even_when_a_criterion_was_not_observed(self):
         self.assertIsNone(Rating(criterion_id="api", evidence="Not observed in the agreed interview.").score)

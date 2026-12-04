@@ -86,8 +86,17 @@ class Database:
              "expertise": ["Backend"], "availability": [window()]},
         ])
         self.users = Collection([{"_id": ObjectId(EXPERT), "email_verified": True}])
+        self.recruitment_interviewer_opportunities = Collection([{
+            "_id":"award", "org_id":"company", "opening_id":"role", "status":"allocated",
+            "allocated_interviewer_id":EXPERT, "allocated_application_id":"application", "booked_interviews":0,
+            "allocation_snapshot":{"opening_id":"role", "planned_interviews":3, "fee_per_interview_minor":50000,
+                "evaluation_criteria":[{"id":"api", "label":"API design", "max_score":5,"guidance":"Explain API tradeoffs with evidence."}]},
+        }])
+        self.recruitment_interviewer_applications = Collection([{
+            "_id":"application", "opportunity_id":"award", "interviewer_id":EXPERT, "status":"accepted",
+        }])
         self.recruitment_bookings = Collection([
-            {"_id": "booking", "org_id": "company", "org_name": "Synthetic company", "version": 2,
+            {"_id": "booking", "org_id": "company", "job_id":"role", "org_name": "Synthetic company", "version": 2,
              "candidate_user_id": "candidate", "candidate_email": "candidate@example.com",
              "college_id": "college", "college_consent": True,
              "interviewer_id": EXPERT, "status": "scheduled", "start": window()["start"],
@@ -153,7 +162,7 @@ class SchedulingHttpTests(unittest.TestCase):
         self.client.close()
 
     def slots(self, query=""):
-        return self.client.get("/api/recruitment/bookings/booking/slots?interviewer_id=" + EXPERT + query)
+        return self.client.get("/api/recruitment/bookings/booking/slots?allocation_id=award" + query)
 
     def calendar(self):
         return self.client.get("/api/recruitment/bookings/booking/calendar")

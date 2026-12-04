@@ -204,10 +204,10 @@ def workflow_event(db, actor, event, entity_id, session=None):
                 (
                     entity["interviewer_id"],
                     {"self": entity["interviewer_id"]},
-                    "/recruitment?view=professional",
+                    "/recruitment?view=professional&section=opportunities",
                 )
             )
-        title = "Interviewer application updated"
+        title = "Interview work allocated" if event == "interviewer_application_accepted" else "Interviewer application updated"
     elif event.startswith("ownership_transfer_"):
         entity_type = "ownership_transfer"
         entity = db.recruitment_ownership_transfers.find_one(

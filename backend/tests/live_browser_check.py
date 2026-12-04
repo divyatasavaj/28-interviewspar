@@ -131,7 +131,7 @@ def run():
                     else:
                         raise RuntimeError("Disposable test startup timed out.")
                 result = subprocess.run(
-                    [shutil.which("npm"), "run", "test:browser"],
+                    [shutil.which("npm"), "run", "test:browser", "--", *sys.argv[1:]],
                     cwd=ROOT / "frontend",
                     env=env,
                 )

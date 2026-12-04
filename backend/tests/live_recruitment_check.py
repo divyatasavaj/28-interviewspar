@@ -145,17 +145,29 @@ def run(client, db):
     def action(actor, name, record=bid, **extra):
         row = booking(actor,record)
         return call("POST",f"/bookings/{record}/actions",actor,{"version":row["version"],"action":name,**extra})
+    awards={}
+    def award(actor, job_id, org_id, count=20, fee=100000):
+        posting=call("POST",f"/organizations/{org_id}/interviewer-opportunities",actor,{
+            "title":"Interview batch "+str(len(awards))+" "+job_id[:10],"domain":"Backend","expertise":["Backend"],
+            "min_experience_years":1,"planned_interviews":count,"fee_per_interview_minor":fee,
+            "description":"Conduct backend interviews using the company scorecard and provide evidence for every rating.","opening_id":job_id},201)
+        application=call("POST",f"/interviewer-opportunities/{posting['_id']}/applications",expert,{
+            "note":"I can complete these backend interviews using the published evaluation criteria.","share_consent":True,"conflict_clear":True,"accept_terms":True,"opportunity_version":posting["version"]},201)
+        call("POST",f"/interviewer-applications/{application['_id']}/actions",actor,{"version":application["version"],"action":"accept"})
+        awards[job_id]=posting["_id"]
+        return posting["_id"]
+    allocation_id=award(owner,job["_id"],org["_id"])
     def assign(actor, record, begin, finish):
         row = booking(actor,record)
         return call("POST",f"/bookings/{record}/assignment",actor,{"version":row["version"],
-            "interviewer_id":expert["id"],"start":begin.isoformat(),"end":finish.isoformat(),
+            "allocation_id":awards[row["job_id"]],"start":begin.isoformat(),"end":finish.isoformat(),
             "meeting_url":"https://meet.example.com/private-room"})
 
     from app.recruitment.notifications import deliver_notifications
     for person in [candidate, expert]:
         call("PUT", "/notification-settings", person, {"email_enabled": True})
-    slots = call("GET", f"/bookings/{bid}/slots?interviewer_id={expert['id']}&duration_minutes=30", owner)
-    call("GET", f"/bookings/{bid}/slots?interviewer_id={expert['id']}", candidate, status=403)
+    slots = call("GET", f"/bookings/{bid}/slots?allocation_id={allocation_id}&duration_minutes=30", owner)
+    call("GET", f"/bookings/{bid}/slots?allocation_id={allocation_id}", candidate, status=403)
     check("Suggested slots intersect both calendars and are company-scoped", bool(slots["items"]) and slots["timezone"] == "UTC")
 
     row = assign(recruiter,bid,start,end)
@@ -307,6 +319,7 @@ def run(client, db):
           len(progress)==1 and progress[0]["evaluation"] is None and "meeting_url" not in progress[0])
 
     other_job = call("POST",f"/organizations/{other['_id']}/openings",outsider,{**opening,"partner_college_ids":[]},201)
+    award(outsider,other_job["_id"],other["_id"])
     race_invites = [(owner,invite_accept(owner,job["_id"],candidate,"Second round"),candidate),
                     (outsider,invite_accept(outsider,other_job["_id"],candidate2),candidate2)]
     for actor, invitation, person in race_invites:
@@ -315,7 +328,7 @@ def run(client, db):
         actor, invitation, _ = args
         row = booking(actor,invitation["booking_id"])
         response = client.post("/api/recruitment/bookings/"+row["_id"]+"/assignment",headers=actor["headers"],json={
-            "version":row["version"],"interviewer_id":expert["id"],"start":(start+timedelta(hours=2)).isoformat(),
+            "version":row["version"],"allocation_id":awards[row["job_id"]],"start":(start+timedelta(hours=2)).isoformat(),
             "end":(end+timedelta(hours=2)).isoformat(),"meeting_url":"https://meet.example.com/race"})
         return response.status_code
     with ThreadPoolExecutor(max_workers=2) as workers:
@@ -340,7 +353,7 @@ def run(client, db):
     call("POST",f"/invitations/{expired['id']}/accept",candidate2,{"consent":True,"availability":windows})
     call("POST",f"/professionals/{expert['id']}/verification",operator,{"status":"suspended","note":"Synthetic quality review suspension."})
     row = booking(owner,expired["booking_id"])
-    call("POST",f"/bookings/{row['_id']}/assignment",owner,{"version":row["version"],"interviewer_id":expert["id"],
+    call("POST",f"/bookings/{row['_id']}/assignment",owner,{"version":row["version"],"allocation_id":allocation_id,
          "start":(start+timedelta(hours=4)).isoformat(),"end":(end+timedelta(hours=4)).isoformat(),"meeting_url":"https://meet.example.com/room"},409)
     call("POST",f"/professionals/{expert['id']}/verification",operator,{"status":"approved","note":"Synthetic review completed; approval restored."})
     assign(owner,row["_id"],start+timedelta(hours=4),end+timedelta(hours=4))
@@ -350,7 +363,7 @@ def run(client, db):
     call("POST",f"/bookings/{row['_id']}/quote/approve",owner,{"version":booking(owner,row["_id"])["version"]})
     call("POST",f"/bookings/{row['_id']}/finance-events",operator,{**collect,"idempotency_key":"zero-collection"},201)
     call("POST",f"/bookings/{row['_id']}/quote",operator,{"version":booking(owner,row["_id"])["version"],"policy_id":policy["_id"]},409)
-    check("Expired invitations recover through renewal, suspensions block new work and zero-value collections lock pricing")
+    check("Expired invitations recover, suspensions block work and a zero policy cannot override the awarded fee",booking(owner,row["_id"])["quote"]["company_subtotal_minor"]>0)
 
     decline = call("POST",f"/organizations/{college['_id']}/students",college_owner,{"name":"Declining student","email":candidate2["email"]},201)
     call("POST",f"/invitations/{decline['id']}/decline",candidate2,{})

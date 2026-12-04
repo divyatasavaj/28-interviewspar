@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app.recruitment.core import get_record, key, now, require_booking_staff, role_for_booking
 from app.recruitment.interviews import OCCUPIED, approved_professional
+from app.recruitment.allocation_booking import booking_allocation
 from app.recruitment.scheduling import CONFIRMED_STATES, SLOT_HORIZON, calendar_document, suggested_slots
 from app.routes.auth import require_user
 from app.routes.recruitment import recruitment_db
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/recruitment", tags=["recruitment scheduling"])
 
 
 @router.get("/bookings/{booking_id}/slots")
-def slots(booking_id: str, response: Response, interviewer_id: str = Query(min_length=1, max_length=128),
+def slots(booking_id: str, response: Response, allocation_id: str = Query(min_length=1, max_length=128),
           duration_minutes: int = Query(default=30, ge=10, le=120),
           db=Depends(recruitment_db), user=Depends(require_user)):
     response.headers["Cache-Control"] = "no-store"
@@ -19,6 +20,8 @@ def slots(booking_id: str, response: Response, interviewer_id: str = Query(min_l
     require_booking_staff(db, booking, user)
     if booking["status"] not in {"awaiting_assignment", "offered", "declined", "scheduled"}:
         raise HTTPException(409, "This interview cannot be assigned or rescheduled in its current state.")
+    allocation = booking_allocation(db, booking, allocation_id)
+    interviewer_id = allocation["allocated_interviewer_id"]
     professional = approved_professional(db, interviewer_id, None)
     if professional["email"] == booking["candidate_email"]:
         raise HTTPException(409, "A candidate cannot conduct their own interview.")

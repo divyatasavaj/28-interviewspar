@@ -6,7 +6,7 @@ import AuditTrail from './AuditTrail';
 import {Field,Form,InvitationLink,ResourceStatus} from './shared';
 import OrganizationApproval from './OrganizationApproval';
 import OrganizationPartners from './Partners';
-import CompanyInterviewerOpportunities from './InterviewerOpportunities';
+import CompanyInterviewerOpportunities,{EvaluationRubric} from './InterviewerOpportunities';
 import CollegeStudents from './CollegeStudents';
 import {dateLabel,names,request,statusLabel,text} from '../../utils/recruitment';
 import {useResource} from './useRecruitmentResource';
@@ -98,8 +98,8 @@ function PendingInvitations({organization,onRefresh}) {
 
 function CriteriaFields({criteria=[]}) {
   const [rows,setRows]=useState(()=>criteria.length?criteria:[{id:crypto.randomUUID()}]);
-  return <section className="recruit-criteria"><h3>Evaluation criteria</h3>
-    <p>Choose the skills to observe, the score scale, and the evidence the interviewer should collect.</p>
+  return <section className="recruit-criteria"><h3>Evaluation scorecard for interviewers</h3>
+    <p>Tell the interviewer exactly what to assess: name each job-related skill, set its maximum score and describe the evidence you expect. This scorecard is shared in your work posting and used in the candidate evaluation.</p>
     {rows.map((row,index)=><section className="recruit-rating" key={row.id}>
       <input type="hidden" name="criterion_id" value={row.id}/>
       <div className="recruit-fields">
@@ -138,7 +138,7 @@ function OpeningForm({orgId,onRefresh,job,templates=[],initiallyOpen=false}) {
         <Field label="Required skills (comma separated)" name="skills" maxLength={1000} defaultValue={preset?.skills.join(', ')}/>
       </div>
       <Field label="Role and responsibilities"><textarea required name="description" minLength={20} maxLength={10000} rows={4} defaultValue={preset?.description}/></Field>
-      <Field label="Candidate/interviewer instructions"><textarea name="instructions" maxLength={4000} rows={3} defaultValue={preset?.instructions}/></Field>
+      <Field label="Interview format and instructions"><textarea name="instructions" maxLength={4000} rows={3} defaultValue={preset?.instructions} placeholder="e.g. 30 minutes: Python/API discussion, one coding task, then questions. Explain every score using observed evidence."/></Field>
       <CriteriaFields criteria={preset?.criteria}/>
       <p className="recruit-help">Define job-related criteria. Each invitation keeps its own copy, so later openings cannot change an agreed rubric.</p>
       <p className="recruit-help">To interview college students, use Partners to connect with a verified college and agree a request for this opening.</p>
@@ -241,7 +241,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
   const section=['work','partners','interviewers','settings'].includes(params.get('section'))?params.get('section'):'work';
   const work=section==='work';
   const company=organization.kind==='company';
-  const changeSection=next=>setParams(current=>{const query=new URLSearchParams(current);query.set('section',next);['status','q','offset','sort'].forEach(key=>query.delete(key));return query;});
+  const changeSection=next=>setParams(current=>{const query=new URLSearchParams(current);query.set('section',next);if(next==='interviewers' && job)query.set('opening',job._id);['status','q','offset','sort'].forEach(key=>query.delete(key));return query;});
   const [openingPage,setOpeningPage]=useState({offset:0,q:'',status:'all'});
   const jobs=useResource(work && company?'/organizations/'+organization._id+'/openings?'+new URLSearchParams({...openingPage,limit:'25'}):null,revision);
   const {resource:bookings,filters,setFilters}=useBookingList(work && company?'/organizations/'+organization._id+'/bookings':null,revision);
@@ -261,7 +261,7 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
   };
   return <>
     <header className="recruit-org-heading"><h2>{organization.name}</h2><p>{company?'Company workspace':'College placements'} · {statusLabel(organization.access)} · {organization.verification==='approved'?'Verified organization':statusLabel(organization.verification)}</p></header>
-    <nav className="page-tabs" aria-label="Organization workflow">{[['work',company?'Hiring':'Students'],['partners','Partners'],...(company?[['interviewers','Find interviewers']]:[]),['settings','Settings & team']].map(([key,label])=><button key={key} type="button" aria-current={section===key?'page':undefined} onClick={()=>changeSection(key)}>{label}</button>)}</nav>
+    <nav className="page-tabs" aria-label="Organization workflow">{[['work',company?'Hiring':'Students'],['partners','Partners'],...(company?[['interviewers','Interviewer postings']]:[]),['settings','Settings & team']].map(([key,label])=><button key={key} type="button" aria-current={section===key?'page':undefined} onClick={()=>changeSection(key)}>{label}</button>)}</nav>
     {work && organization.verification!=='approved' && <OrganizationApproval organization={organization} onRefresh={onRefresh}/>}
     {section==='partners' && <OrganizationPartners organization={organization} revision={revision} onRefresh={onRefresh}/>}
     {section==='interviewers' && company && <CompanyInterviewerOpportunities organization={organization} revision={revision} onRefresh={onRefresh}/>}
@@ -281,8 +281,8 @@ export default function Organizations({organization,revision,onRefresh,onOpen}) 
       {jobs.data && !jobs.data.items.length && <div className="role-flow-next"><div><strong>{openingPage.q || openingPage.status!=='all'?'No roles match this search':'Create your first hiring role'}</strong><p>{openingPage.q || openingPage.status!=='all'?'Clear the search to see your roles.':'Add the role once, then invite candidates to it.'}</p></div>{(openingPage.q || openingPage.status!=='all') && <button type="button" className="text-action" onClick={()=>setOpeningPage({offset:0,q:'',status:'all'})}>Show all roles</button>}{stage!=='roles' && <button type="button" className="text-action" onClick={()=>changeStage('roles')}>Create role</button>}</div>}
       {stage==='roles' && <>
         {writable && <OpeningForm orgId={organization._id} templates={templates.data?.items || []} onRefresh={createdOpening} initiallyOpen={!jobs.data?.items.length}/>}
-        {job && <section className="recruit-panel"><h3>{job.title}</h3><p>{job.description}</p><p className="recruit-help">{job.domain} · {job.experience} · {job.skills.join(', ')}</p><details className="recruit-disclosure"><summary>Evaluation criteria & instructions</summary><p>{job.instructions}</p><ul>{job.criteria.map(row=><li key={row.id}><strong>{row.label} / {row.max_score}</strong><p>{row.guidance}</p></li>)}</ul></details><button type="button" className="spar-button primary" onClick={()=>changeStage('invite')}>Continue to candidates</button></section>}
-        {job && writable && <details className="recruit-panel recruit-disclosure"><summary>Edit role, save template or close opening</summary>
+        {job && <section className="recruit-panel"><h3>{job.title}</h3><p>{job.description}</p><p className="recruit-help">{job.domain} · {job.experience} · {job.skills.join(', ')}</p><EvaluationRubric criteria={job.criteria} instructions={job.instructions}/><div className="recruit-inline-actions"><button type="button" className="spar-button primary" onClick={()=>changeSection('interviewers')}>Post interview work</button><button type="button" className="text-action" onClick={()=>changeStage('invite')}>Invite candidates</button></div></section>}
+        {job && writable && <details className="recruit-panel recruit-disclosure"><summary>Edit role and evaluation scorecard</summary>
           {job.status==='open' && <OpeningForm key={job._id+':'+job.version} orgId={organization._id} job={job} onRefresh={onRefresh}/>}
           <SaveTemplate key={job._id+':'+job.version} organization={organization} job={job} onRefresh={onRefresh}/>
           {job.status==='open' && <Form submit={()=>request('/openings/'+job._id+'/close',{version:job.version})} onDone={onRefresh} button="Close opening"/>}

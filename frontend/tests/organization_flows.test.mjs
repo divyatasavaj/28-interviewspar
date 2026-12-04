@@ -26,7 +26,7 @@ test('onboarding makes waiting approval clear and gives only owners the request 
 });
 
 test('assignment and feedback actions follow the participant and current stage',()=>{
-  assert.equal(bookingActionLabel({access:'owner',status:'awaiting_assignment'}),'Assign interviewer');
+  assert.equal(bookingActionLabel({access:'owner',status:'awaiting_assignment'}),'Book accepted interview work');
   assert.equal(bookingActionLabel({access:'candidate',status:'awaiting_assignment'}),'Open interview');
   assert.equal(bookingActionLabel({access:'viewer',status:'awaiting_assignment'}),'Open interview');
   assert.equal(bookingActionLabel({access:'interviewer',status:'offered'}),'Review interview offer');

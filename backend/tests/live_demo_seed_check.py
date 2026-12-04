@@ -96,6 +96,20 @@ def run(client, db, fixtures):
     bookings = call(f"/recruitment/organizations/{org_id}/bookings?limit=100", "company")["items"]
     check("Company opens populated jobs, reusable rubrics and candidate states",
           bool(jobs["items"] and templates["items"] and len(bookings) >= 6))
+    awards = call(f"/recruitment/work-allocations?org_id={org_id}", "company")["items"]
+    award = next(row for row in awards if row["_id"] == manifest["workflow_examples"]["allocated_opportunity_id"])
+    check("Company's awarded batch fixes interviewer, student count, offered pay and rubric",
+          award["allocated_interviewer_id"] == str(users["interviewer"]["_id"])
+          and award["fee_per_interview_minor"] == 100000
+          and award["total_fee_minor"] == award["planned_interviews"] * 100000
+          and award["evaluation_criteria"] == jobs["items"][0]["criteria"]
+          and award["booked_interviews"] < award["planned_interviews"])
+    expert_awards = call("/recruitment/work-allocations", "interviewer")["items"]
+    board = call("/recruitment/interviewer-opportunities", "interviewer")["items"]
+    check("Interviewer sees their accepted batch and another complete open posting",
+          any(row["_id"] == award["_id"] for row in expert_awards)
+          and any(row["terms_complete"] and row["evaluation_criteria"] and row["fee_per_interview_minor"] for row in board))
+    call(f"/recruitment/work-allocations?org_id={org_id}", "candidate", 404)
     quoted = next(row for row in bookings if row.get("quote"))
     statement = call(f"/recruitment/bookings/{quoted['_id']}/statement", "company")
     check("Seeded finance opens an explicitly simulated statement",
@@ -105,6 +119,7 @@ def run(client, db, fixtures):
     check("Candidate and interviewer histories are scoped and populated", bool(candidate and expert))
     for row in candidate:
         assert "internal_notes" not in (row.get("evaluation") or {})
+        assert "allocation_snapshot" not in row
         if not row["feedback_released"]:
             assert not row.get("evaluation")
     check("Candidates see only explicitly released feedback without internal notes")
@@ -117,7 +132,8 @@ def run(client, db, fixtures):
     check("Confirmed candidate calendar export works", "STATUS:CONFIRMED" in exported["content"])
     waiting = next(row for row in bookings if row["status"] == "awaiting_assignment")
     profile = users["interviewer"]
-    slots = call(f"/recruitment/bookings/{waiting['_id']}/slots?interviewer_id={profile['_id']}&duration_minutes=30", "company")
+    allocation_id = manifest["workflow_examples"]["allocated_opportunity_id"]
+    slots = call(f"/recruitment/bookings/{waiting['_id']}/slots?allocation_id={allocation_id}&duration_minutes=30", "company")
     check("Waiting interview has shared free slots to try", bool(slots["items"]))
 
     college = call("/recruitment/workspace", "college")

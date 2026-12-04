@@ -155,7 +155,7 @@ class OrganizationReview(Verification):
 
 class Assignment(Window):
     version: int = Field(ge=0)
-    interviewer_id: str
+    allocation_id: str = Field(min_length=1, max_length=128)
     meeting_url: str = Field(max_length=2000)
 
     @field_validator("meeting_url")

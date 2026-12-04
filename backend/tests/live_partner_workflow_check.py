@@ -134,24 +134,24 @@ def run(client, db):
     call("POST",f"/professionals/{expert['id']}/verification",operator,{"status":"approved","note":message})
     vacancy=call("POST",f"/organizations/{company['_id']}/interviewer-opportunities",owner,
         {"title":"Backend interview engagement","domain":"Backend","expertise":["Backend","SQL"],
-         "min_experience_years":3,"planned_interviews":10,"description":"Conduct evidence-based backend interviews for an early-career hiring batch.","opening_id":first["_id"]},201)
+         "min_experience_years":3,"planned_interviews":10,"fee_per_interview_minor":100000,"description":"Conduct evidence-based backend interviews for an early-career hiring batch.","opening_id":first["_id"]},201)
     call("GET","/interviewer-opportunities",student,status=403)
     board=call("GET","/interviewer-opportunities",expert)
     application=call("POST",f"/interviewer-opportunities/{vacancy['_id']}/applications",expert,
-        {"note":"I have relevant backend interviewing experience and can cover this batch.","share_consent":True,"conflict_clear":True},201)
+        {"note":"I have relevant backend interviewing experience and can cover this batch.","share_consent":True,"conflict_clear":True,"accept_terms":True,"opportunity_version":vacancy["version"]},201)
     call("GET",f"/interviewer-opportunities/{vacancy['_id']}/applications",outsider,status=404)
     applicants=call("GET",f"/interviewer-opportunities/{vacancy['_id']}/applications",owner)
     check("Approved professionals apply with consent; public work and company applicant lists omit private verification evidence",
           len(board["items"])==1 and len(applicants["items"])==1 and "PRIVATE" not in str(applicants))
-    call("POST",f"/interviewer-applications/{application['_id']}/actions",owner,{"version":application["version"],"action":"shortlist"})
-    preferred=call("GET",f"/professionals?org_id={company['_id']}",owner)["items"]
-    check("Shortlisting suggests an interviewer without automatically assigning candidates",any(row["_id"]==expert["id"] and row["preferred"] for row in preferred))
+    call("POST",f"/interviewer-applications/{application['_id']}/actions",owner,{"version":application["version"],"action":"accept"})
+    allocated=call("GET",f"/work-allocations?org_id={company['_id']}",owner)["items"]
+    check("Accepting the application allocates the whole posted batch and agreed scorecard",len(allocated)==1 and allocated[0]["allocated_interviewer_id"]==expert["id"] and allocated[0]["total_fee_minor"]==1000000)
     bid=referral["booking_id"]
     def booking(actor=owner,record=bid):
         return call("GET",f"/bookings/{record}",actor)
     def action(actor,name,**extra):
         return call("POST",f"/bookings/{bid}/actions",actor,{"version":booking(actor)["version"],"action":name,**extra})
-    assignment={"version":booking()["version"],"interviewer_id":expert["id"],"start":begin.isoformat(),
+    assignment={"version":booking()["version"],"allocation_id":vacancy["_id"],"start":begin.isoformat(),
         "end":(begin+timedelta(minutes=30)).isoformat(),"meeting_url":"https://example.com/private-interview-room"}
     call("POST",f"/bookings/{bid}/assignment",outsider,assignment,404)
     offered=call("POST",f"/bookings/{bid}/assignment",owner,assignment)
@@ -159,7 +159,7 @@ def run(client, db):
     call("POST",f"/invitations/{direct['id']}/accept",student,{"consent":True,"availability":windows})
     overlap={**assignment,"version":booking(owner,direct["booking_id"])["version"]}
     call("POST",f"/bookings/{direct['booking_id']}/assignment",owner,overlap,409)
-    check("Company explicitly assigns each accepted candidate; outsider and overlapping appointments are refused",offered["status"]=="offered")
+    check("Company books students from accepted work; outsider and overlapping appointments are refused",offered["status"]=="offered")
 
     section()
     quotation_queue=call("GET","/quote-queue",operator)

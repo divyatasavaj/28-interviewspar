@@ -48,13 +48,15 @@ test('hiring staff can inspect attendance without confirming on behalf of partic
   assert.equal(render(Attendance,{booking:{...booking,status:'reviewed'}}),'');
 });
 
-test('missing domain expertise explains the next step instead of showing an unusable assignment form',()=>{
-  const html=render(Assignment,{booking,professionals:[{_id:'other',name:'Other expert',headline:'HR interviewer',expertise:['HR'],availability:[]} ]});
-  assert.match(html,/No approved interviewer currently matches Backend/);
-  assert.match(html,/administrator/);
+test('scheduling requires accepted work rather than an arbitrary interviewer selection',()=>{
+  const html=render(Assignment,{booking,allocations:[]});
+  assert.match(html,/No accepted batch with available capacity/);
+  assert.match(html,/Post interview work and accept an application/);
   assert.doesNotMatch(html,/<form|Offer interview assignment/);
-  const available=render(Assignment,{booking,professionals:[{_id:'expert',name:'Backend expert',headline:'Backend interviewer',expertise:['backend'],availability:[]} ]});
+  const available=render(Assignment,{booking,allocations:[{_id:'award',title:'Backend interview batch',allocated_interviewer_name:'Backend expert',remaining_interviews:5,allocation_snapshot:{fee_per_interview_minor:50000},interviewer_profile:{name:'Backend expert',availability:[]}}]});
   assert.match(available,/Backend expert/);
+  assert.match(available,/Accepted interview batch/);
+  assert.doesNotMatch(available,/Verified interviewer|Choose matching expertise/);
   assert.match(available,/Offer interview assignment/);
 });
 

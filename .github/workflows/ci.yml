@@ -58,6 +58,7 @@ jobs:
           python backend/tests/live_recruitment_check.py
           python backend/tests/live_recruitment_listing_check.py
           python backend/tests/live_partner_workflow_check.py
+          python backend/tests/live_work_allocation_check.py
           python backend/tests/live_demo_seed_check.py
           python backend/tests/live_release_check.py
       - name: Install test browser

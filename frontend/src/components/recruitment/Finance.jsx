@@ -8,7 +8,7 @@ export function PricingForm({onRefresh}) {
   const [commissionType,setCommissionType]=useState('bps');
   return <details className="recruit-panel recruit-disclosure">
     <summary>Create a test pricing policy</summary>
-    <p>Rates below are explicit test assumptions. No real collection or payout is enabled. Each saved policy is a new version; existing quotations retain their prices.</p>
+    <p>Rates below are explicit test assumptions. No real collection or payout is enabled. Each saved policy is a new version; existing quotations retain their prices. Accepted work uses the company's posted interviewer rate; this policy adds its configured fees and deductions.</p>
     <Form submit={form=>request('/pricing',{
       name:text(form,'name'),currency:'INR',currency_decimals:2,
       base_fee_minor:amountToMinor(text(form,'base')),
@@ -23,7 +23,7 @@ export function PricingForm({onRefresh}) {
     })} onDone={onRefresh} button="Save new test policy">
       <div className="recruit-fields">
         <Field label="Policy name" name="name" minLength={2} maxLength={120}/>
-        <Field label="Base interviewer fee (₹)" name="base" inputMode="decimal"/>
+        <Field label="Fallback fee for older interviews (₹)" name="base" inputMode="decimal"/>
         <Field label="Company service fee type"><select value={companyType} onChange={event=>setCompanyType(event.target.value)}><option value="fixed">Fixed amount</option><option value="bps">Percentage</option></select></Field>
         <Field label={'Company service fee ('+(companyType==='fixed'?'₹':'%')+')'} name="company_fee" inputMode="decimal"/>
         <Field label="Interviewer commission type"><select value={commissionType} onChange={event=>setCommissionType(event.target.value)}><option value="bps">Percentage</option><option value="fixed">Fixed amount</option></select></Field>

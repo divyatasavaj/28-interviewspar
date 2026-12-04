@@ -22,6 +22,9 @@ class Collection:
     def find_one(self, query, **kwargs):
         return next((deepcopy(row) for row in self.rows if all(row.get(name) == value for name, value in query.items())), None)
 
+    def find(self, query, **kwargs):
+        return [deepcopy(row) for row in self.rows if all(row.get(name) == value for name, value in query.items())]
+
     def insert_one(self, row, **kwargs):
         self.db.writes += 1
         self.rows.append(deepcopy(row))
@@ -72,7 +75,9 @@ class DemoWorkflowTests(unittest.TestCase):
         self.college = {"_id": "college", "name": "DEMO College", "kind": "college", "verification": "approved", "demo_seed": DEMO_SEED}
         self.db.recruitment_organizations.rows = [self.company, self.college]
         self.job = {"_id": "job", "org_id": "company", "title": "DEMO Backend role", "domain": "Backend",
-                    "status": "open", "partner_college_ids": ["college"], "demo_seed": DEMO_SEED}
+                    "status": "open", "partner_college_ids": ["college"], "demo_seed": DEMO_SEED,
+                    "criteria": [{"id": "api", "label": "API reasoning", "max_score": 5, "guidance": "Explain API validation using concrete examples."}],
+                    "instructions": "Discuss tradeoffs and show edge-case reasoning."}
         self.db.recruitment_openings.rows = [self.job]
         self.manifest = {"_id": DEMO_SEED, "demo_seed": DEMO_SEED, "status": "ready", "database": self.db.name,
                          "accounts": {role: {**account, "id": str(self.users[role]["_id"])} for role, account in ACCOUNTS.items()},

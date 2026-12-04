@@ -186,6 +186,8 @@ def booking_view(db, booking, user, session=None):
     if role in {"owner", "recruiter", "viewer", "admin", "candidate", "invitee"}:
         output["availability"] = booking.get("availability", [])
     if role in {"owner", "recruiter", "viewer", "admin", "interviewer"}:
+        output["allocation_id"] = booking.get("allocation_id")
+        output["allocation_snapshot"] = booking.get("allocation_snapshot")
         output["evaluation"] = booking.get("evaluation")
         output["correction_note"] = booking.get("correction_note")
         output["evaluation_history"] = booking.get("evaluation_history", [])

@@ -5,6 +5,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.recruitment import schemas as schema
+from app.recruitment.allocation_booking import booking_allocation, reserve_allocation, release_reservation
 from app.recruitment.core import (
     audit, booking_resources, booking_view, gate_resources, get_record, key, now, org_access,
     require_booking_staff, role_for_booking, save_booking, transact, user_id,
@@ -81,30 +82,37 @@ def assign(booking_id: str, body: schema.Assignment, db=Depends(recruitment_db),
         org_access(db, booking["org_id"], user, write=True, session=session, approved=True)
         if booking["status"] not in {"awaiting_assignment", "offered", "declined", "scheduled"}:
             raise HTTPException(409, "This interview cannot be assigned or rescheduled in its current state.")
-        gate_resources(db, booking_resources(booking, body.interviewer_id), session)
-        professional = approved_professional(db, body.interviewer_id, session)
+        allocation = booking_allocation(db, booking, body.allocation_id, session)
+        professional_id = allocation["allocated_interviewer_id"]
+        gate_resources(db, booking_resources(booking, professional_id) + ["opportunity:" + value for value in filter(None, [body.allocation_id, booking.get("allocation_id")])], session)
+        professional = approved_professional(db, professional_id, session)
+        from app.recruitment.opportunities import matching
+        if not matching(professional, allocation):
+            raise HTTPException(409, "The allocated interviewer no longer meets the posting's verified requirements.")
         if professional["email"] == booking["candidate_email"]:
             raise HTTPException(409, "A candidate cannot conduct their own interview.")
-        independent_professional(db, booking, body.interviewer_id, session)
+        independent_professional(db, booking, professional_id, session)
         if booking["job_snapshot"]["domain"].casefold() not in {item.casefold() for item in professional["expertise"]}:
             raise HTTPException(422, "Choose a verified interviewer with matching domain expertise.")
         if body.start <= now():
             raise HTTPException(422, "Choose a future interview time.")
         if not fits(booking["availability"], body.start, body.end) or not fits(professional["availability"], body.start, body.end):
             raise HTTPException(409, "The complete appointment must fit both availability windows.")
-        check_conflicts(db, booking, body.interviewer_id, body.start, body.end, session)
+        check_conflicts(db, booking, professional_id, body.start, body.end, session)
         previous_interviewer_id = booking.get("interviewer_id")
-        changing_professional = previous_interviewer_id != body.interviewer_id
-        if changing_professional and booking["finance"]["collection_status"] not in {"pending", "test_failed"}:
+        changing_terms = booking.get("allocation_id") != body.allocation_id
+        changing_professional = previous_interviewer_id != professional_id
+        if (changing_professional or changing_terms) and booking["finance"]["collection_status"] not in {"pending", "test_failed"}:
             raise HTTPException(409, "Resolve the collected test charge before changing the paid assignment.")
-        if changing_professional:
+        if changing_professional or changing_terms:
             booking["quote_id"] = None
-        booking.update(interviewer_id=body.interviewer_id, interviewer_name=professional["name"],
+        reserve_allocation(db, booking, allocation, session)
+        booking.update(interviewer_id=professional_id, interviewer_name=professional["name"],
                        start=body.start, end=body.end, meeting_url=body.meeting_url, status="offered",
                        candidate_joined_at=None, interviewer_joined_at=None)
         save_booking(db, booking, body.version, session)
         audit(db, user, "assignment_offered", booking_id, booking["org_id"],
-              {"interviewer_id": body.interviewer_id, "previous_interviewer_id": previous_interviewer_id,
+              {"interviewer_id": professional_id, "allocation_id": body.allocation_id, "previous_interviewer_id": previous_interviewer_id,
                "start": body.start, "end": body.end}, session)
         return booking_view(db, booking, user, session)
     return transact(db, schedule)
@@ -115,7 +123,7 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
     def action(session):
         booking = get_record(db, "recruitment_bookings", booking_id, session)
         access = role_for_booking(db, booking, user, session)
-        gate_resources(db, booking_resources(booking) + ["organization:" + booking["org_id"]], session)
+        gate_resources(db, booking_resources(booking) + ["organization:" + booking["org_id"]] + (["opportunity:" + booking["allocation_id"]] if booking.get("allocation_id") else []), session)
         operation = body.action
         status = booking["status"]
         staff_operations = {"no_show", "request_correction", "review", "release_feedback", "shortlist", "hold", "reject", "hire"}
@@ -133,6 +141,8 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
                 if company.get("verification") != "approved":
                     raise HTTPException(409, "The company needs current platform approval before this interview offer can be confirmed.")
                 independent_professional(db, booking, user_id(user), session)
+                if booking.get("allocation_id"):
+                    booking_allocation(db, booking, booking["allocation_id"], session)
                 if not body.conflict_clear:
                     raise HTTPException(422, "Confirm that you have no conflict of interest before accepting.")
                 quote = db.recruitment_quotes.find_one({"_id": booking.get("quote_id")}, session=session)
@@ -162,6 +172,8 @@ def booking_action(booking_id: str, body: schema.Action, db=Depends(recruitment_
                 raise HTTPException(409, "This interview can no longer be cancelled.")
             if len(body.note) < 5:
                 raise HTTPException(422, "Provide the cancellation reason.")
+            if not booking.get("candidate_joined_at") and not booking.get("interviewer_joined_at"):
+                release_reservation(db, booking, session)
             booking.update(status="cancelled", cancellation_note=body.note)
             db.recruitment_invitations.update_many({"booking_id": booking_id, "status": "pending"},
                                                    {"$set": {"status": "cancelled"}}, session=session)

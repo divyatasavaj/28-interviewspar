@@ -101,11 +101,15 @@ def upgrade_demo_workflows(db, manifest, stamp):
                 job = jobs[0]
                 inputs = {"title": "Backend technical interviewer", "domain": job["domain"],
                           "expertise": [job["domain"]], "min_experience_years": 2, "planned_interviews": 5,
+                          "fee_per_interview_minor": 100000,
                           "description": "Conduct 30-minute Python and SQL interviews for early-career candidates. Use the agreed rubric and provide clear evidence and practical feedback.",
                           "opening_id": job["_id"]}
                 opportunity = {"_id": key(DEMO_SEED, "interviewer-opportunity"), **inputs,
                                "title_key": inputs["title"].casefold(), "org_id": company_id,
                                "company_name": company["name"], "opening_title": job["title"], "status": "open", "version": 0,
+                               "currency": "INR", "currency_decimals": 2, "total_fee_minor": 500000,
+                               "evaluation_criteria": deepcopy(job.get("criteria", [])),
+                               "evaluation_instructions": job.get("instructions", ""),
                                "created_at": stamp_created, "created_by": str(people["company"]["_id"])}
                 planned.append(("recruitment_interviewer_opportunities", opportunity))
 
