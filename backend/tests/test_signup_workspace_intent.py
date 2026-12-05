@@ -4,7 +4,7 @@ from copy import deepcopy
 import os
 from types import SimpleNamespace
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 os.environ.setdefault("MONGODB_URL", "mongodb://127.0.0.1:27017")
 os.environ.setdefault("JWT_SECRET", "test-workspace-intent-secret-with-enough-entropy")
@@ -65,11 +65,12 @@ class SignupWorkspaceIntentTests(unittest.TestCase):
             with self.subTest(intent=intent):
                 email = intent + "@example.com"
                 created = self.signup(email=email, workspace_intent=intent, recruitment_admin=True,
-                    workspace={"admin": True}, professional_status="approved", role="owner")
+                    workspace={"admin": True}, professional_status="approved", role="owner", admin_password_only_login=True)
                 self.assertEqual(created.status_code, 201, created.text)
                 stored = self.users[-1]
                 self.assertEqual(stored["workspace_intent"], intent)
                 self.assertNotIn("recruitment_admin", stored)
+                self.assertNotIn("admin_password_only_login", stored)
                 self.assertNotIn("role", stored)
                 self.assertNotIn("workspace", stored)
                 signed_in = self.client.post("/api/auth/login", json={"email": email, "password": "Practice-pass-823"})
@@ -110,6 +111,33 @@ class SignupWorkspaceIntentTests(unittest.TestCase):
         for value in (None, "admin", {"admin": True}):
             with self.subTest(value=value):
                 self.assertEqual(saved_workspace_intent({"workspace_intent": value}), "learner")
+
+    def test_only_trusted_explicit_admin_exception_allows_direct_password_login(self):
+        self.signup()
+        user = self.users[0]
+        user['recruitment_admin'] = True
+        credentials = {'email': 'person@example.com', 'password': 'Practice-pass-823'}
+        challenge = {'mfa_required': True, 'enrollment_required': True, 'challenge_token': 'restricted-setup'}
+        with patch.dict(os.environ, {'ADMIN_MFA_REQUIRED': 'true'}), patch(
+            'app.routes.account_security.issue_challenge', return_value=challenge
+        ) as issue:
+            for invalid in (None, False, 'true', 1):
+                user['admin_password_only_login'] = invalid
+                result = self.client.post('/api/auth/login', json=credentials)
+                self.assertTrue(result.json()['mfa_required'])
+                self.assertIsNone(result.json()['access_token'])
+            issue.reset_mock()
+            user['admin_password_only_login'] = True
+            result = self.client.post('/api/auth/login', json=credentials)
+            self.assertEqual(result.status_code, 200)
+            self.assertFalse(result.json()['mfa_required'])
+            issue.assert_not_called()
+            token = result.json()['access_token']
+            current = self.client.get('/api/auth/me', headers={'Authorization': 'Bearer ' + token})
+            self.assertEqual(current.status_code, 200)
+            self.assertTrue(current.json()['workspace']['admin'])
+            user['mfa'] = {'enabled': True}
+            self.assertTrue(self.client.post('/api/auth/login', json=credentials).json()['mfa_required'])
 
 
 if __name__ == "__main__":

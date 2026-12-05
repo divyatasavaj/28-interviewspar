@@ -79,6 +79,13 @@ transactional database. The local demo automatically keeps its own persistent MF
 key under ignored `backend/.demo/`; admin enforcement stays optional for testing.
 No script enrolls or changes an existing person's authenticator automatically.
 
+A trusted operator may explicitly set `admin_password_only_login=true` on one
+administrator account when its owner requests password-only access. This private
+account setting is not accepted by signup or profile updates. Disable any existing
+factor, clear pending enrollment and increment `token_version` in the same audited
+transaction. Remove the exception to restore mandatory enrollment. Other accounts
+retain the configured administrator policy.
+
 ## Encrypted backup and isolated restore
 
 For small installations the included snapshot tool caps plaintext at 64 MB. It

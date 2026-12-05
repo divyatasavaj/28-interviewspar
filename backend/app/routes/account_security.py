@@ -40,6 +40,7 @@ def epoch(value):
 def required(user):
     return (
         user.get("recruitment_admin") is True
+        and user.get("admin_password_only_login") is not True
         and os.getenv("ADMIN_MFA_REQUIRED", "false").lower() == "true"
     )
 
