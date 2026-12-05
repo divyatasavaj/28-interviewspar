@@ -78,13 +78,16 @@ class WorkspaceNavigationTests(unittest.TestCase):
         ]
         self.db.recruitment_organizations.rows = [
             {"_id": name, "name": "Synthetic " + name, "kind": "college" if name == "college" else "company",
+             "verification": "pending" if name == "company" else "approved", "registration_application": name == "company",
              "gstin": "private", "billing_address": "private", "verification_note": "private"}
             for name in ["company", "college", "former", "private"]
         ]
         facts = workspace_facts(self.db, self.user)
         self.assertEqual(facts["organizations"], [
-            {"id": "company", "name": "Synthetic company", "kind": "company", "access": "viewer"},
-            {"id": "college", "name": "Synthetic college", "kind": "college", "access": "owner"},
+            {"id": "company", "name": "Synthetic company", "kind": "company", "access": "viewer",
+             "verification": "pending", "registration_application": True},
+            {"id": "college", "name": "Synthetic college", "kind": "college", "access": "owner",
+             "verification": "approved", "registration_application": False},
         ])
 
     def test_capabilities_overlap_and_completed_history_is_not_lost_behind_recent_bookings(self):

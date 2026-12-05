@@ -6,10 +6,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { login, setToken } from "../api/auth"
 import {useWorkspace} from '../WorkspaceContext'
 import {workspaceHome} from '../utils/workspaceNavigation'
+import {registrationPath,validRegistrationIntent} from '../utils/registration'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
+  const purpose=validRegistrationIntent(new URLSearchParams(search).get('workspace'))
   const {refresh} = useWorkspace()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -58,14 +60,14 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout purpose={purpose}>
           <h1 className="text-3xl font-extrabold text-gray-900">Welcome back.</h1>
           <p className="text-gray-500 mt-2 mb-8">Sign in to continue in your workspace.</p>
 
           {error === "no_user" ? (
             <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-700 text-sm rounded-xl px-4 py-3 mb-6">
               No user found with this email.{" "}
-              <Link to="/signup" state={state} className="font-semibold underline hover:text-amber-800">
+              <Link to={registrationPath(purpose)} state={state} className="font-semibold underline hover:text-amber-800">
                 Sign up
               </Link>{" "}
               to create an account.
@@ -121,7 +123,7 @@ export default function Login() {
           <div className="flex items-center justify-between mt-8">
             <p className="text-sm text-gray-500">
               No account?{" "}
-              <Link to="/signup" state={state} className="font-semibold text-primary hover:underline">
+              <Link to={registrationPath(purpose)} state={state} className="font-semibold text-primary hover:underline">
                 Sign up
               </Link>
             </p>

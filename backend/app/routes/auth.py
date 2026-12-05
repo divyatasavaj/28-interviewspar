@@ -6,7 +6,7 @@ from pymongo.errors import DuplicateKeyError
 from app.auth import create_access_token, decode_token, hash_password, verify_password
 from app.database import get_db
 from app.policies import signup_acceptance
-from app.workspace import workspace_facts
+from app.workspace import saved_workspace_intent, workspace_facts
 from app.schemas import (
     SignupRequest,
     LoginRequest,
@@ -46,6 +46,7 @@ def user_response(user, db):
         id=str(user["_id"]),
         name=user["name"],
         email=user["email"],
+        workspace_intent=saved_workspace_intent(user),
         email_verified=user.get("email_verified", False),
         resume_status=(
             "present"
@@ -68,6 +69,7 @@ def signup(body: SignupRequest, db=Depends(get_db)):
     user = {
         "name": body.name.strip(),
         "email": email,
+        "workspace_intent": body.workspace_intent,
         "hashed_password": hash_password(body.password),
         "resume": None,
         "token_version": 0,

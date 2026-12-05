@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool, field_validator, model_validator
 
 
 class Input(BaseModel):
@@ -33,6 +33,17 @@ class Organization(Input):
     @classmethod
     def website_url(cls, value):
         return https_url(value) if value else ""
+
+
+class OrganizationCreate(Organization):
+    registration_application: StrictBool = False
+    review_message: str = Field(default="", max_length=2000)
+
+    @model_validator(mode="after")
+    def application_evidence(self):
+        if self.registration_application and len(self.review_message) < 20:
+            raise ValueError("Explain who you represent in 20–2000 characters for platform review.")
+        return self
 
 
 def https_url(value):

@@ -1,6 +1,15 @@
 """Small, server-derived navigation facts; resource authorization stays in its routes."""
 
 from datetime import datetime, timezone
+from typing import get_args
+
+from app.schemas import WorkspaceIntent
+
+
+def saved_workspace_intent(user) -> WorkspaceIntent:
+    """Return an onboarding preference, never an authorization capability."""
+    value = user.get("workspace_intent")
+    return value if value in get_args(WorkspaceIntent) else "learner"
 
 
 def workspace_facts(db, user):
@@ -15,9 +24,11 @@ def workspace_facts(db, user):
     if memberships:
         organizations = [
             {"id": row["_id"], "name": row["name"], "kind": row["kind"],
-             "access": memberships[row["_id"]]}
+             "access": memberships[row["_id"]], "verification": row.get("verification"),
+             "registration_application": row.get("registration_application") is True}
             for row in db.recruitment_organizations.find(
-                {"_id": {"$in": list(memberships)}}, {"name": 1, "kind": 1}
+                {"_id": {"$in": list(memberships)}},
+                {"name": 1, "kind": 1, "verification": 1, "registration_application": 1}
             )
         ]
     professional = db.recruitment_professionals.find_one({"_id": uid}, {"status": 1})

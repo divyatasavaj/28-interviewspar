@@ -13,6 +13,7 @@ import {dateLabel} from '../utils/recruitment';
 import {acceptedInvitationDestination,recruitmentView} from '../utils/recruitmentNavigation';
 import {useResource} from '../components/recruitment/useRecruitmentResource';
 import {useWorkspace} from '../WorkspaceContext';
+import {pendingOrganizationApplication} from '../utils/workspaceNavigation';
 import '../styles/recruitment.css';
 
 export default function Recruitment() {
@@ -22,6 +23,7 @@ export default function Recruitment() {
   const [params]=useSearchParams();
   const location=useLocation(),navigate=useNavigate();
   const requestedView=params.get('view');
+  const setupKind=['company','college','interviewer'].includes(params.get('kind'))?params.get('kind'):null;
   const organizationId=params.get('org');
   const bookingId=params.get('interview');
   const invitationId=params.get('invite');
@@ -79,12 +81,16 @@ export default function Recruitment() {
   };
   const user=workspace.data?.user;
   const selectedOrganization=workspace.data?.organizations.find(org=>org._id===selectedId);
+  const application=pendingOrganizationApplication(workspace.data?.organizations,setupKind);
   const headings={
     inbox:['My interviews','Accept invitations, share availability, join interviews and view released feedback.'],
     organizations:selectedOrganization?.kind==='college'?['College placements','Invite students → Screen → Refer to a company → Track progress.']:['Company hiring','Create role → Post interview work → Accept an applicant → Book students → Review.'],
     professional:['Interviewer workspace','Find posted work → Apply → Complete allocated interviews → Submit evaluations.'],
     admin:['Platform administration','Verify organizations and interviewers → Prepare quotes → Resolve issues.'],
-    setup:['Set up a workspace','Choose this only if you want to hire, coordinate placements or conduct interviews.'],
+    setup:setupKind?[
+      setupKind==='interviewer'?'Register as an interviewer':`Register your ${setupKind}`,
+      setupKind==='interviewer'?'Complete your professional profile → Submit for review → Find interview work after approval.':'Add organization details → Request platform approval → Open your workspace.',
+    ]:['Set up a workspace','Choose this only if you want to hire, coordinate placements or conduct interviews.'],
   };
   const [title,description]=headings[view];
   const showList=!invitationId && !bookingId;
@@ -96,7 +102,6 @@ export default function Recruitment() {
       <ResourceStatus resource={workspace}/>
       {notice && <div className="recruit-save-notice" role="status"><span>{notice}</span><button type="button" className="text-action" aria-label="Dismiss confirmation" onClick={()=>setNotice('')}>Dismiss</button></div>}
       {workspace.data && <>
-        {!user.email_verified && <p className="recruit-test-banner">Verify your email before creating or managing an organization, accepting invitations, or receiving professional approval. <Link className="text-action" to="/account?tab=profile">Open email verification</Link></p>}
         {showList && view!=='setup' && <div className="recruit-workflow-overview"><ActionSummary revision={revision}/><Notifications revision={revision} onOpen={openInterview} onChange={refresh}/></div>}
         {(invitationId || bookingId) && <div ref={detail} className="recruit-detail-anchor" tabIndex={-1} aria-label={invitationId?'Invitation details':'Interview details'}>
           {invitationId && <><button className="text-action" type="button" onClick={()=>change({view:'inbox'})}>← Back to invitations</button><InvitationReview key={invitationId} invitationId={invitationId} token={token} revision={revision} onDone={afterAcceptance}/></>}
@@ -110,10 +115,11 @@ export default function Recruitment() {
           {organization.data && <Organizations key={organization.data._id} organization={organization.data} revision={revision} onRefresh={refreshWorkspace} onOpen={openInterview}/>}
         </>}
         {showList && view==='setup' && <>
-          {params.get('kind')!=='interviewer' && <section className="recruit-panel"><h2>Company or college</h2><p>Create your organization → Request platform approval → Connect with partners → Conduct interviews.</p>
-            <OrganizationCreator defaultKind={params.get('kind')==='college'?'college':'company'} initiallyOpen={['company','college'].includes(params.get('kind'))} onCreated={org=>{refreshWorkspace();change({view:'organizations',org:org._id});}}/>
+          {setupKind!=='interviewer' && <section className="recruit-panel"><h2>{application?'Application received':setupKind?`${setupKind==='college'?'College':'Company'} profile`:'Company or college'}</h2>
+            {application?<div role="status"><p><strong>{application.name}</strong></p><p>Your {setupKind} application is with our platform team for review. Your submitted details are saved.</p><p className="recruit-help">Application status: Under review. We’ll update this status after the platform review.</p></div>:<><p>{setupKind?'Your account is created. Add your organization details for platform review.':'Create your organization → Request platform approval → Connect with partners → Conduct interviews.'}</p>
+            <OrganizationCreator key={setupKind || 'organization'} fixedKind={setupKind} defaultKind={setupKind==='college'?'college':'company'} initiallyOpen={Boolean(setupKind)} onCreated={org=>{refreshWorkspace();if(!setupKind)change({view:'organizations',org:org._id});}}/></>}
           </section>}
-          {!['company','college'].includes(params.get('kind')) && <details className="recruit-panel recruit-disclosure" open={params.get('kind')==='interviewer'}><summary>Conduct interviews as a professional</summary><ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/></details>}
+          {setupKind==='interviewer'?<ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/>:!setupKind && <details className="recruit-panel recruit-disclosure"><summary>Conduct interviews as a professional</summary><ProfessionalWork applicationOnly workspace={workspace.data} revision={revision} onRefresh={refreshWorkspace}/></details>}
         </>}
         {showList && view==='admin' && user.admin && <Administration revision={revision} onRefresh={refresh} onOpen={openInterview} userId={user.id}/>}
         {showList && !!cases.data?.items.length && view!=='admin' && <details className="recruit-panel recruit-disclosure"><summary>My support cases</summary>

@@ -15,11 +15,11 @@ import {useBookingList} from './useBookingList';
 import '../../styles/role-flow.css';
 export {BookingTable} from './BookingList';
 
-function OrganizationFields({organization,defaultKind='company'}) {
+function OrganizationFields({organization,defaultKind='company',fixedKind}) {
   return <>
     <div className="recruit-fields">
       <Field label="Organization name" name="name" minLength={2} maxLength={160} defaultValue={organization?.name}/>
-      {!organization && <Field label="Organization type"><select name="kind" defaultValue={defaultKind}><option value="company">Hiring company</option><option value="college">College / placement team</option></select></Field>}
+      {!organization && (fixedKind?<><input type="hidden" name="kind" value={fixedKind}/><p className="recruit-help">Organization type: {fixedKind==='college'?'College / placement team':'Hiring company'}</p></>:<Field label="Organization type"><select name="kind" defaultValue={defaultKind}><option value="company">Hiring company</option><option value="college">College / placement team</option></select></Field>)}
       <Field label="Website (HTTPS)" name="website" type="url" required={false} maxLength={300} defaultValue={organization?.website}/>
     </div>
     <details className="recruit-disclosure"><summary>Billing & tax details (optional)</summary><div className="recruit-fields">
@@ -39,11 +39,14 @@ function organizationValues(form,organization) {
   };
 }
 
-export function OrganizationCreator({onCreated,defaultKind='company',initiallyOpen=false}) {
+export function OrganizationCreator({onCreated,defaultKind='company',initiallyOpen=false,fixedKind}) {
+  const kind=['company','college'].includes(fixedKind)?fixedKind:null;
+  const label=kind?`Submit ${kind} application`:'Create organization';
   return <details className="recruit-panel recruit-disclosure" open={initiallyOpen}>
-    <summary>Create an organization</summary>
-    <Form submit={form=>request('/organizations',organizationValues(form))} onDone={onCreated} button="Create organization">
-      <OrganizationFields defaultKind={defaultKind}/>
+    <summary>{kind?`${kind==='college'?'College':'Company'} details`:'Create an organization'}</summary>
+    <Form submit={form=>request('/organizations',{...organizationValues(form),...(kind?{kind,registration_application:true,review_message:text(form,'review_message')}:{})})} onDone={onCreated} button={label}>
+      <OrganizationFields defaultKind={defaultKind} fixedKind={kind}/>
+      {kind && <Field label="Tell us about your organization"><textarea name="review_message" required minLength={20} maxLength={2000} rows={3} placeholder="Describe your organization, your role and how our team can confirm your connection."/></Field>}
     </Form>
   </details>;
 }

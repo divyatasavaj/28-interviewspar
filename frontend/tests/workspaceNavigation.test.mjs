@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isPracticeAccount,isPracticePath,workspaceAccountLinks,workspaceHome,workspaceMainLinks,workspaceSections,
+  isPracticeAccount,isPracticePath,pendingOrganizationApplication,pendingWorkspaceSetup,workspaceAccountLinks,workspaceHome,workspaceMainLinks,workspaceSections,
 } from '../src/utils/workspaceNavigation.js';
 
 const account = workspace => ({name:'A person',workspace});
@@ -75,4 +75,67 @@ test('demo labels and email patterns cannot grant company or administrator navig
   const untrustedLabels={name:'Admin',email:'demo.admin@example.com',demo_role:'admin',workspace:{}};
   assert.equal(workspaceHome(untrustedLabels),'/dashboard');
   assert.deepEqual(workspaceSections(untrustedLabels).map(({id})=>id),['inbox']);
+});
+
+test('unfinished role registrations resume setup with a visible navigation action',()=>{
+  for(const intent of ['company','college','interviewer']) {
+    const user={...account({}),workspace_intent:intent};
+    const path=`/recruitment?view=setup&kind=${intent}`;
+    assert.equal(workspaceHome(user),path);
+    assert.equal(isPracticeAccount(user),false);
+    assert.deepEqual(workspaceSections(user),[{id:'setup',label:`Complete ${intent} setup`,to:path}]);
+    assert.equal(pendingWorkspaceSetup(user),intent);
+    assert.deepEqual(workspaceMainLinks(user,at('/recruitment')),[[`Complete ${intent} setup`,path]]);
+  }
+});
+
+test('registration intent never overrides existing access or creates privileged sections',()=>{
+  assert.equal(workspaceHome({...roles.admin,workspace_intent:'company'}),'/recruitment?view=admin');
+  assert.equal(workspaceHome({...roles.college,workspace_intent:'interviewer'}),'/recruitment?view=organizations');
+  assert.equal(workspaceHome({...roles.interviewer,workspace_intent:'company'}),'/recruitment?view=professional');
+  for(const intent of ['company','college','interviewer']) {
+    const sections=workspaceSections({...account({}),workspace_intent:intent});
+    assert.equal(sections.some(section=>['organizations','professional','admin'].includes(section.id)),false);
+  }
+  for(const invalid of ['admin','owner','verified','',null]) {
+    assert.equal(workspaceHome({...account({}),workspace_intent:invalid}),'/dashboard');
+  }
+});
+
+test('submitted company college and interviewer profiles stop advertising incomplete setup',()=>{
+  for(const intent of ['company','college']) {
+    const user={...account({organizations:[{id:intent,kind:intent,access:'owner'}]}),workspace_intent:intent};
+    assert.equal(workspaceHome(user),'/recruitment?view=organizations');
+    assert.equal(pendingWorkspaceSetup(user),null);
+    assert.equal(workspaceSections(user).some(section=>section.id==='setup'),false);
+  }
+  const interviewer={...account({professional_status:'pending'}),workspace_intent:'interviewer'};
+  assert.equal(workspaceHome(interviewer),'/recruitment?view=professional');
+  assert.equal(pendingWorkspaceSetup(interviewer),null);
+});
+
+test('pending owner applications open their receipt without ready-to-hire navigation',()=>{
+  for(const kind of ['company','college']) {
+    const organization={id:'application',kind,access:'owner',verification:'pending',registration_application:true};
+    const user={...account({organizations:[organization]}),workspace_intent:kind};
+    assert.equal(workspaceHome(user),`/recruitment?view=setup&kind=${kind}`);
+    assert.equal(isPracticeAccount(user),false);
+    assert.deepEqual(workspaceSections(user).map(row=>row.id),[`application-${kind}`]);
+    assert.equal(pendingOrganizationApplication([organization],kind),organization);
+    assert.equal(pendingOrganizationApplication([organization],'interviewer'),null);
+    for(const changed of [{access:'viewer'},{verification:'approved'},{registration_application:false},{kind:kind==='company'?'college':'company'}]) {
+      assert.equal(pendingOrganizationApplication([{...organization,...changed}],kind),null);
+    }
+  }
+});
+
+test('existing work stays primary when another organization application is under review',()=>{
+  const pending={id:'application',kind:'company',access:'owner',verification:'pending',registration_application:true};
+  const actual={id:'college-active',kind:'college',access:'owner',verification:'approved'};
+  const mixed={...account({organizations:[pending,actual]}),workspace_intent:'company'};
+  assert.equal(workspaceHome(mixed),'/recruitment?view=organizations&org=college-active');
+  assert.deepEqual(workspaceSections(mixed).map(row=>row.id),['organizations','application-company']);
+  assert.equal(workspaceHome(account({organizations:[pending],professional_status:'approved'})),'/recruitment?view=professional');
+  assert.equal(workspaceHome(account({organizations:[pending],admin:true})),'/recruitment?view=admin');
+  assert.equal(workspaceHome(account({organizations:[{...pending,verification:'approved'}]})),'/recruitment?view=organizations');
 });

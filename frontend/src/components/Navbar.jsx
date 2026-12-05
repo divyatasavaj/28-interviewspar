@@ -44,7 +44,7 @@ export default function Navbar() {
   ) : (
     <>
       <Link className="public-login" to="/login">Log in</Link>
-      <Link className="spar-button" to="/signup">Start practicing <UiIcon name="arrow" /></Link>
+      <Link className="spar-button" to="/signup">Create account <UiIcon name="arrow" /></Link>
     </>
   )
 

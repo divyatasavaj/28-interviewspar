@@ -74,10 +74,22 @@ def directory(db=Depends(recruitment_db), user=Depends(require_user)):
 
 
 @router.post("/organizations", status_code=201)
-def create_organization(body: schema.Organization, db=Depends(recruitment_db), user=Depends(require_user)):
-    verified(user)
-    org = {"_id": identifier(), **body.model_dump(), "created_at": now(), "verification": "unverified", "version": 0}
+def create_organization(body: schema.OrganizationCreate, db=Depends(recruitment_db), user=Depends(require_user)):
+    if not body.registration_application:
+        verified(user)
+    stamp = now()
+    org = {"_id": identifier(), **body.model_dump(exclude={"registration_application", "review_message"}),
+           "created_at": stamp, "verification": "unverified", "version": 0}
+    if body.registration_application:
+        org.update(registration_application=True, verification="pending", approval_request={
+            "message": body.review_message, "requested_at": stamp, "requested_by": user_id(user),
+        })
     def create(session):
+        if body.registration_application:
+            gate_resources(db, ["organization-registration:" + user_id(user) + ":" + body.kind], session)
+            if db.recruitment_organizations.find_one({"kind": body.kind, "verification": "pending",
+                    "approval_request.requested_by": user_id(user)}, session=session):
+                raise HTTPException(409, "You already have an application of this type awaiting platform review.")
         db.recruitment_organizations.insert_one(org, session=session)
         db.recruitment_memberships.insert_one({
             "_id": key(org["_id"], user_id(user)), "org_id": org["_id"],
@@ -85,6 +97,8 @@ def create_organization(body: schema.Organization, db=Depends(recruitment_db), u
             "role": "owner", "active": True, "created_at": now(),
         }, session=session)
         audit(db, user, "organization_created", org["_id"], org["_id"], session=session)
+        if body.registration_application:
+            audit(db, user, "organization_approval_requested", org["_id"], org["_id"], session=session)
         return {**org, "access": "owner"}
     return transact(db, create)
 

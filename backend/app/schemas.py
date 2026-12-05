@@ -1,15 +1,18 @@
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, StrictBool, field_validator
 
 
 # ── Auth ──
 
+WorkspaceIntent = Literal["learner", "company", "college", "interviewer"]
+
 
 class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     password: str
+    workspace_intent: WorkspaceIntent = "learner"
     accepted_terms: StrictBool = False
     terms_version: str = Field(default="", max_length=80)
     privacy_version: str = Field(default="", max_length=80)
@@ -49,6 +52,8 @@ class WorkspaceOrganization(BaseModel):
     name: str
     kind: str
     access: str
+    verification: str | None = None
+    registration_application: bool = False
 
 
 class WorkspaceFacts(BaseModel):
@@ -65,6 +70,7 @@ class UserResponse(BaseModel):
     id: str
     name: str
     email: str
+    workspace_intent: WorkspaceIntent = "learner"
     email_verified: bool = False
     resume_status: str = "none"
     target_role: Optional[str] = "Software Engineer"

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom"
 import Navbar from "../components/Navbar"
 import Hero from "../components/Hero"
 import Features from "../components/Features"
+import JoinOptions from "../components/JoinOptions"
 
 export default function Home() {
   return (
@@ -9,6 +10,7 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero />
+        <JoinOptions />
         <Features />
       </main>
       <footer className="site-footer">
@@ -17,6 +19,7 @@ export default function Home() {
           <Link to="/student-guide">Student guide</Link>
           <Link to="/resources">Resources</Link>
           <Link to="/contact">Contact us</Link>
+          <Link to="/signup">Create an account</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
         </div>
