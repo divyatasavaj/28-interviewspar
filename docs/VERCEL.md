@@ -1,5 +1,20 @@
 # Vercel deployment
 
+Current test release: [IntroSpace](https://introspace-eta.vercel.app), published
+to the owner's `introspace` project. The frontend and API are online, using a
+separate production database. Local sample accounts were not copied. Deployment
+currently uses the signed-in CLI; automatic Git deployment is not connected.
+Email delivery, an online isolated code runner and a frequent scheduler still
+require operator configuration. Payments remain disabled.
+
+Role entry points share one registration screen:
+[Company](https://introspace-eta.vercel.app/signup?workspace=company),
+[College](https://introspace-eta.vercel.app/signup?workspace=college), and
+[Interviewer](https://introspace-eta.vercel.app/signup?workspace=interviewer).
+Company/college registration submits a pending organization application directly
+to platform review; it does not activate hiring or bypass identity and access
+checks. The account's saved intent resumes unfinished setup or its review receipt.
+
 Deploy branch **`b3`** from the **repository root**, using the checked-in
 `vercel.json`. This uses [Vercel Services](https://vercel.com/docs/services)
 (currently Beta) to ship the existing frontend and API together in one project.

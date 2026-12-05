@@ -1,15 +1,28 @@
 # InterviewSpar repair checklist — branch b3
 
+## Clear role registration — 5 December 2026
+
+- [x] Add visible Student/Candidate, Company, College and Interviewer registration choices.
+- [x] Explain role-specific setup and retain the selected role without granting privileges.
+- [x] Verify setup, returning sign-in, mobile layouts and publish the changes to Vercel.
+
+Verified: 393 backend tests, 126 frontend tests, 35 isolated registration/interview
+acceptance checks, production build and lint. Live role links, keyboard selection,
+mobile layouts and signup policy loading pass. Signup intent grants no privileges;
+organization applications enter platform review with duplicate protection.
+
 ## Vercel hosting — 5 December 2026
 
 - [x] Configure one Vercel project for the frontend and FastAPI with shared `/api` routing.
 - [x] Keep deployment secrets, demo databases and local dependencies out of uploads.
 - [x] Align resume upload limits with Vercel and provide authenticated scheduled maintenance.
 - [x] Verify the production frontend build, 380 backend tests and 120 frontend tests.
-- [ ] Publish to the owner's Vercel account and verify the live website and API.
+- [x] Publish to the owner's Vercel account and verify the live website and API.
 
-Deployment setup is ready; account access must permit project creation before
-publishing. Follow the [Vercel guide](docs/VERCEL.md) for private settings and checks.
+Published at https://introspace-eta.vercel.app. The public homepage, deep links,
+API health/readiness and protected endpoints pass. Email delivery, an online code
+runner and a reminder scheduler still need operator configuration. Follow the
+[Vercel guide](docs/VERCEL.md) for private settings and checks.
 
 ## Posted interviewer work and company scorecards — 4 December 2026
 
