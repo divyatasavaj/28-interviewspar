@@ -403,6 +403,21 @@ function ResumeView() {
               </div>
             )}
 
+            {data.education?.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold text-gray-600 mb-2 uppercase tracking-wider">Education</h4>
+                <div className="space-y-3">
+                  {data.education.map((item, i) => (
+                    <div key={i} className="bg-gray-50 rounded-xl p-3.5 border border-gray-100">
+                      <p className="text-xs font-bold text-gray-900">{item.institution || "Institution not specified"}</p>
+                      {item.degree && <p className="text-xs text-gray-600 mt-1">{item.degree}</p>}
+                      {item.year && <p className="text-xs text-gray-400 mt-1">{item.year}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {data.work_experience && data.work_experience.length > 0 && (
               <div>
                 <h4 className="text-xs font-bold text-gray-600 mb-2 uppercase tracking-wider">Experience</h4>

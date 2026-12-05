@@ -13,6 +13,14 @@ function ProfessionalProfile({profile,onRefresh}) {
       <h2>{profile?.status==='approved'?'Interviewer profile & availability':'Professional interviewer application'}</h2>
       {profile?.status!=='approved' && <p>Share your experience. Our team verifies your profile before you can accept interviews.</p>}
       {profile && <p>Application status: <strong>{statusLabel(profile.status)}</strong> · {profile.headline}</p>}
+      {profile?.status==='approved' && <div aria-label="Professional background">
+        <dl className="recruit-fields">
+          <div><dt><strong>Relevant experience</strong></dt><dd>{profile.experience_years} years</dd></div>
+          <div><dt><strong>Interview domains</strong></dt><dd>{profile.expertise.join(', ')}</dd></div>
+        </dl>
+        {profile.professional_url && <p><a className="text-action" href={profile.professional_url} target="_blank" rel="noopener noreferrer">Professional profile</a></p>}
+        <h3>Experience and interviewing background</h3><p>{profile.evidence}</p>
+      </div>}
       {profile?.verification_note && <div className="role-flow-next"><div><strong>Review from our team</strong><p>{profile.verification_note}</p></div></div>}
       {(!profile || ['pending','rejected'].includes(profile.status)) && <Form submit={form=>request('/professional',{
         headline:text(form,'headline'),experience_years:Number(text(form,'experience')),
